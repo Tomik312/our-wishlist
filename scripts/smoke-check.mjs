@@ -97,7 +97,7 @@ assert.match(html, /data-filter="all"[\s\S]*?data-filter="active"[\s\S]*?data-fi
 assert.match(html, /filterBar\.addEventListener\("touchend", handleWishFilterActivation, \{ passive: false \}\)/, 'Filter buttons must support direct touch events in Telegram WebViews');
 assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActivation\)/, 'Filter buttons must retain mouse and keyboard click activation');
 assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
-assert.match(html, /button\.style\.backgroundColor = selected \? "rgba\(224, 139, 170, \.18\)" : "transparent"/, 'Selected filter state must use a dark-compatible pink tint inline for WebView compatibility');
+
 assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
 assert.match(html, /id="wishSearch"[\s\S]*?type="text"[\s\S]*?inputmode="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
 assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
@@ -377,8 +377,34 @@ assert.match(darkTheme, /\.app-topbar\s*\{[^}]*background:\s*rgba\(31, 26, 36, \
 assert.match(darkTheme, /\.wish-search input,[\s\S]*?background:\s*#302834\s*!important/s, 'Search, sort and edit fields must use dark input surfaces');
 assert.match(darkTheme, /\.wish-menu-popover\s*\{[^}]*background:\s*rgba\(43, 35, 48, \.98\)\s*!important/s, 'Context menus must use dark surfaces');
 assert.match(darkTheme, /data-state="connected"\]\s*\{[^}]*background:\s*#20392e\s*!important/s, 'Connected status must retain a readable dark-green state');
-assert.match(html, /telegram\.setHeaderColor\("#211b25"\)/, 'Telegram header color must match the dark topbar');
-assert.match(html, /telegram\.setBackgroundColor\("#17131b"\)/, 'Telegram background color must match the dark canvas');
-assert.match(html, /button\.style\.backgroundColor = selected \? "rgba\(224, 139, 170, \.18\)" : "transparent"/, 'Selected filters must use a dark-compatible pink tint');
+assert.match(html, /telegram\.setHeaderColor\(isLight \? "#ffffff" : "#211b25"\)/, 'Telegram header color must follow the selected theme');
+assert.match(html, /telegram\.setBackgroundColor\(isLight \? "#f5f1f5" : "#17131b"\)/, 'Telegram background color must follow the selected theme');
 
-assert.doesNotMatch(html, /color-scheme:\s*light/i, 'The app must not retain an explicit light color scheme');
+
+assert.match(html, /color-scheme:\s*light/i, 'The app must include a light native-control color scheme');
+assert.match(html, /color-scheme:\s*dark/i, 'The app must retain a dark native-control color scheme');
+
+
+// Persistent theme switch — desktop/mobile control, light/dark palettes and Telegram chrome.
+assert.match(html, /<html lang="ru" data-theme="dark">/, 'Dark mode must remain the default theme');
+assert.match(html, /id="themeToggle"[\s\S]*?aria-pressed="true"/, 'A labelled theme toggle must be available in the top navigation');
+assert.match(html, /id="themeToggleIcon"/, 'The theme toggle must expose its current icon');
+assert.match(html, /our-wishlist-theme-v1/, 'Theme preference must use a dedicated local storage key');
+assert.match(html, /function applyTheme\(theme, options = \{\}\)/, 'Theme changes must be handled through one theme controller');
+assert.match(html, /localStorage\.getItem\("our-wishlist-theme-v1"\)/, 'Saved theme must be restored before rendering the page');
+assert.match(html, /localStorage\.setItem\(THEME_STORAGE_KEY, nextTheme\)/, 'Theme selection must persist across app restarts');
+assert.match(html, /themeToggle\.addEventListener\("click"/, 'Theme toggle must respond to a direct click or tap');
+assert.match(html, /window\.addEventListener\("storage"/, 'Theme selection must synchronize across open tabs');
+assert.match(html, /applyTelegramTheme\(\)[\s\S]*?setHeaderColor\(isLight \? "#ffffff" : "#211b25"\)/, 'Telegram header color must track the active theme');
+assert.match(html, /setBackgroundColor\(isLight \? "#f5f1f5" : "#17131b"\)/, 'Telegram background color must track the active theme');
+assert.match(html, /const isLightTheme = document\.documentElement\.dataset\.theme === "light"/, 'Selected filter styling must adapt to light and dark modes');
+
+const themeStylesStart = html.lastIndexOf('/* Theme switch control');
+assert.notEqual(themeStylesStart, -1, 'Theme toggle and light theme styles must be present');
+const themeStyles = html.slice(themeStylesStart);
+assert.match(themeStyles, /\.theme-toggle\s*\{[^}]*min-width:\s*44px/s, 'Theme toggle must have a comfortable touch target');
+assert.match(themeStyles, /html\[data-theme="light"\]\s+body\s*\{[^}]*background:[\s\S]*?#f5f1f5/s, 'Light mode must restore a light page canvas');
+assert.match(themeStyles, /html\[data-theme="light"\]\s+\.app-view \.panel\s*\{[^}]*background:\s*#ffffff\s*!important/s, 'Light mode must restore white content cards');
+assert.match(themeStyles, /html\[data-theme="light"\]\s+\.app-sidebar\s*\{[^}]*background:\s*rgba\(255, 255, 255, \.97\)\s*!important/s, 'Light mode must restore a light navigation drawer');
+assert.match(themeStyles, /html\[data-theme="light"\]\s+\.wish-search input,[\s\S]*?background:\s*#f0edf2\s*!important/s, 'Light mode must restore light input surfaces');
+assert.match(themeStyles, /@media \(max-width: 380px\)[\s\S]*?\.theme-toggle[\s\S]*?min-height:\s*42px/s, 'Theme toggle must remain usable on narrow mobile screens');
