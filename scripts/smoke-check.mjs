@@ -624,10 +624,10 @@ assert.doesNotMatch(html, /elements\.participantList|elements\.participantsCount
 
 // Optional external links: validation, persistence, editing and rendering.
 assert.match(html, /id="wishUrlDisclosure"[\s\S]*?id="wishUrlInput"[^>]*maxlength="2048"/, 'The add form must expose an optional URL field with a length limit');
-assert.match(html, /addWish\(elements\.input\.value, elements\.wishUrlInput\.value\)/, 'New wishes must pass the optional URL through the add flow');
+assert.match(html, /addWish\(elements\.input\.value, elements\.wishUrlInput\.value, elements\.descriptionInput\.value\)/, 'New wishes must pass their optional URL and description through the add flow');
 assert.match(html, /elements\.wishUrlInput\.value = ""[\s\S]*?elements\.wishUrlDisclosure\.open = false/, 'Successful wish creation must clear and collapse the optional URL field');
 assert.match(html, /url: cleanUrl \|\| null/, 'Wishes without a URL must be stored with a nullable URL');
-assert.match(html, /wish\.url = nextUrl[\s\S]*?\.update\(\{ text: cleanText, url: nextUrl \}\)/, 'Wish editing must update or clear the optional URL');
+assert.match(html, /wish\.url = nextUrl[\s\S]*?\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)/, 'Wish editing must update or clear the optional URL and description');
 assert.match(html, /url: item\.url \|\| null/, 'Older wishes without URLs must load as null URL values');
 assert.match(html, /url: row\.url \|\| null/, 'Realtime updates must propagate the URL to every participant');
 assert.match(html, /const safeWishUrl = normalizeWishUrl\(wish\.url\);[\s\S]*?if \(safeWishUrl\) \{[\s\S]*?link\.target = "_blank";[\s\S]*?link\.rel = "noopener noreferrer";/s, 'A wish must render an external link only when a valid URL exists');
