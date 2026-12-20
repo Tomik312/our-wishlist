@@ -672,6 +672,7 @@ assert.match(html, /id="connectionExitActions"[\s\S]*?id="exitRoomButton"/, 'The
 assert.match(html, /id="connectionExitConfirm"[\s\S]*?id="cancelExitRoomButton"[\s\S]*?id="confirmExitRoomButton"/, 'The exit action must require an explicit confirmation with a cancel option');
 assert.match(html, /Список и все желания останутся сохранены[\s\S]*?Отключение произойдёт только на этом устройстве/, 'The confirmation must clearly explain that only this device disconnects and shared data remains');
 assert.match(html, /elements\.connectionExitActions\.hidden = !connected/, 'The exit action must be visible only while connected');
+assert.match(html, /\.connection-exit-actions\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'The exit confirmation must span the full width of the connection card grid');
 assert.match(html, /elements\.exitRoom\.addEventListener\("click"/, 'The exit action must open its confirmation');
 assert.match(html, /elements\.cancelExitRoom\.addEventListener\("click"/, 'The user must be able to cancel the exit');
 assert.match(html, /elements\.confirmExitRoom\.addEventListener\("click"/, 'The confirmed action must invoke the local disconnect');
