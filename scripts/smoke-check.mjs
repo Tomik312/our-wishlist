@@ -626,6 +626,10 @@ assert.match(html, /url: row\.url \|\| null/, 'Realtime updates must propagate t
 assert.match(html, /const safeWishUrl = normalizeWishUrl\(wish\.url\);[\s\S]*?if \(safeWishUrl\) \{[\s\S]*?link\.target = "_blank";[\s\S]*?link\.rel = "noopener noreferrer";/s, 'A wish must render an external link only when a valid URL exists');
 assert.match(html, /function normalizeWishUrl\(value\)/, 'Wish URLs must be normalized before persistence and rendering');
 assert.match(html, /if \(parsed\.username \|\| parsed\.password\) return null/, 'Wish URLs must reject embedded credentials');
+assert.match(html, /if \(isEditing\) row\.classList\.add\("is-editing"\)/, 'Wish editing must expose a dedicated layout state');
+assert.match(html, /\.app-view \.wish-link\s*\{[^}]*min-height:\s*44px/s, 'The external link must have a comfortable mobile tap target');
+assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.wish\.is-editing\s*\{[^}]*display:\s*grid[\s\S]*?grid-template-columns:\s*44px minmax\(0, 1fr\)/s, 'The mobile edit form must give both input fields enough width');
+
 assert.match(html, /telegram\.openLink|telegram\.openTelegramLink/, 'Telegram Mini Apps must open supported external and Telegram links through their native methods');
 assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
 assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
