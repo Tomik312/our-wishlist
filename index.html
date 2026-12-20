@@ -6172,6 +6172,184 @@
         transition: none;
       }
     }
+
+    
+    /* Mobile-first foundation: Telegram Mini App and phone layouts are the primary surface. */
+    @media (max-width: 760px) {
+      html, body {
+        width: 100%;
+        min-width: 320px;
+        overflow-x: hidden;
+      }
+
+      body {
+        min-height: 100dvh;
+        min-height: var(--tg-viewport-stable-height, 100dvh);
+        padding: 0;
+      }
+
+      .app-shell {
+        display: block;
+        width: 100%;
+        min-height: var(--tg-viewport-stable-height, 100dvh);
+      }
+
+      .app-main { width: 100%; min-width: 0; }
+      .app-topbar {
+        display: flex;
+        gap: 9px;
+        min-height: calc(58px + env(safe-area-inset-top, 0px));
+        padding:
+          env(safe-area-inset-top, 0px)
+          max(12px, env(safe-area-inset-right, 0px))
+          0
+          max(12px, env(safe-area-inset-left, 0px));
+      }
+
+      .app-topbar-breadcrumb {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+
+      .app-topbar-breadcrumb strong,
+      .app-topbar-breadcrumb > span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .sidebar-toggle,
+      .theme-toggle,
+      .sidebar-close {
+        flex: 0 0 44px;
+        width: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+      }
+
+      .app-content {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding:
+          16px
+          max(12px, env(safe-area-inset-right, 0px))
+          max(30px, env(safe-area-inset-bottom, 0px))
+          max(12px, env(safe-area-inset-left, 0px));
+      }
+
+      .page-heading { margin: 0 0 14px; }
+      .page-heading h1 { font-size: clamp(27px, 7.5vw, 34px); }
+      .app-view .panel {
+        min-width: 0;
+        margin-bottom: 12px;
+        border-radius: 19px;
+      }
+
+      .app-view .list-card,
+      .app-view .add-card,
+      .app-view .participants-card,
+      .app-view .progress-card,
+      .app-view .connection-card {
+        min-width: 0;
+        padding: 14px;
+      }
+
+      .app-view .wish-list {
+        min-width: 0;
+        padding-inline: 0;
+        gap: 9px;
+      }
+
+      .app-view .wish {
+        min-width: 0;
+        min-height: 60px;
+        gap: 8px;
+        padding: 8px;
+        transform: none;
+      }
+
+      .app-view .wish:active { transform: none; }
+      .app-view .wish-text { min-width: 0; font-size: 14px; }
+      .app-view .wish-actions { flex: 0 0 auto; }
+
+      .app-view .check-button,
+      .app-view .wish-more-button,
+      .app-view .wish-edit-action {
+        flex: 0 0 44px;
+        width: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+      }
+
+      .app-view .wish-search input,
+      .app-view .wish-input,
+      .app-view .wish-edit-input,
+      .app-view .wish-sort select {
+        min-width: 0;
+        min-height: 48px;
+        font-size: 16px;
+      }
+
+      .app-view .wish-filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .app-view .wish-filter {
+        min-width: 0;
+        min-height: 48px;
+        padding-inline: 4px;
+        white-space: normal;
+      }
+
+      .app-view .add-wish-composer {
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+      }
+
+      .app-view .participants-list { grid-template-columns: minmax(0, 1fr); }
+      .app-view .connection-card { grid-template-columns: minmax(0, 1fr); }
+      .app-view .connection-actions { min-width: 0; }
+      .app-view .join-row { min-width: 0; }
+      .app-view .invite-actions { min-width: 0; }
+    }
+
+    @media (max-width: 380px) {
+      .app-content {
+        padding-right: max(10px, env(safe-area-inset-right, 0px));
+        padding-left: max(10px, env(safe-area-inset-left, 0px));
+      }
+
+      .app-view .list-card,
+      .app-view .progress-card,
+      .app-view .participants-card,
+      .app-view .connection-card { padding: 12px; }
+
+      .app-view .wish { gap: 6px; padding: 7px; }
+      .app-view .wish-text { font-size: 13px; }
+      .app-topbar { gap: 7px; }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .app-view .panel:hover,
+      .app-view .participant:hover,
+      .app-view .wish:hover {
+        transform: none;
+        box-shadow: none;
+      }
+
+      .app-view .wish,
+      .app-view .participant { -webkit-tap-highlight-color: transparent; }
+    }
+
 </style>
 </head>
 <body>

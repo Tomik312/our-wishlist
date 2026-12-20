@@ -441,3 +441,17 @@ assert.match(themeStyles, /html\[data-theme="light"\]\s+\.app-view \.panel\s*\{[
 assert.match(themeStyles, /html\[data-theme="light"\]\s+\.app-sidebar\s*\{[^}]*background:\s*rgba\(255, 255, 255, \.97\)\s*!important/s, 'Light mode must restore a light navigation drawer');
 assert.match(themeStyles, /html\[data-theme="light"\]\s+\.wish-search input,[\s\S]*?background:\s*#f0edf2\s*!important/s, 'Light mode must restore light input surfaces');
 assert.match(themeStyles, /@media \(max-width: 380px\)[\s\S]*?\.theme-toggle[\s\S]*?min-height:\s*42px/s, 'Theme toggle must remain usable on narrow mobile screens');
+
+
+// Mobile-first foundation: phone/Telegram layout is the primary interaction target.
+const mobileFirstStart = html.lastIndexOf('/* Mobile-first foundation: Telegram Mini App and phone layouts are the primary surface. */');
+assert.notEqual(mobileFirstStart, -1, 'A final mobile-first foundation block must be present');
+const mobileFirstStyles = html.slice(mobileFirstStart, html.lastIndexOf('</style>'));
+assert.match(mobileFirstStyles, /@media \(max-width: 760px\)[\s\S]*?\.app-shell\s*\{[^}]*display:\s*block/s, 'Mobile layout must use a full-width single-column app shell');
+assert.match(mobileFirstStyles, /\.app-content\s*\{[^}]*width:\s*100%[\s\S]*?max-width:\s*none/s, 'Mobile content must use the available phone width');
+assert.match(mobileFirstStyles, /\.sidebar-toggle,[\s\S]*?\.theme-toggle,[\s\S]*?min-width:\s*44px/s, 'Mobile navigation and theme controls must have 44px touch targets');
+assert.match(mobileFirstStyles, /\.app-view \.wish\s*\{[^}]*min-height:\s*60px/s, 'Wish rows must retain a comfortable mobile touch surface');
+assert.match(mobileFirstStyles, /\.app-view \.wish:active\s*\{\s*transform:\s*none/s, 'Wish rows must not expose dark gaps while being tapped');
+assert.match(mobileFirstStyles, /\.app-view \.wish-filters\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s, 'Wish filters must remain evenly sized on phones');
+assert.match(mobileFirstStyles, /\.app-view \.participants-list\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Participant cards must stack on phones');
+assert.match(mobileFirstStyles, /env\(safe-area-inset-bottom, 0px\)/, 'Mobile content must respect the device bottom safe area');
