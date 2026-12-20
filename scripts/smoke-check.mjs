@@ -138,6 +138,7 @@ assert.match(html, /Не удалось сохранить изменение[\s
 assert.match(html, /async function syncDeletedWishes\(\)/, 'Missed deletes must be reconciled automatically');
 assert.match(html, /\.from\("wishlist_items"\)\s*\.select\("id"\)\s*\.eq\("room_id", requestedRoomId\)/, 'Fallback sync must fetch only wish IDs in the active room');
 assert.match(html, /setInterval\(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS\)/, 'Fallback sync must run periodically while the room is open');
+assert.match(html, /const DELETE_SYNC_INTERVAL_MS = 15000;/, 'Fallback polling must stay lightweight; Realtime remains the primary sync path');
 assert.match(html, /document\.addEventListener\("visibilitychange"/, 'Fallback sync must run when the Mini App becomes visible');
 assert.match(html, /startDeletionSync\(\)/, 'Fallback sync must start after connecting to a room');
 assert.match(html, /telegram-web-app\.js/, 'Telegram Mini App SDK must remain');
