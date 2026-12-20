@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#b5a6b8">
+  <meta name="theme-color" content="#17131b">
   <title>Список наших желаний 💗</title>
 
   <!-- Официальный SDK Telegram Mini Apps -->
@@ -13,7 +13,7 @@
 
   <style>
     :root {
-      color-scheme: light;
+      color-scheme: dark;
       --ink: #51434c;
       --muted: #927f8b;
       --pink: #f4a9bd;
@@ -2632,17 +2632,17 @@
 
     /* OurWishlist — iOS-inspired visual system: restrained surfaces, grouped rows, clear hierarchy. */
     :root {
-      color-scheme: light;
-      --ios-background: #b5a6b8;
-      --ios-surface: #ffffff;
-      --ios-secondary-surface: #eee8ef;
-      --ios-label: #302830;
-      --ios-secondary-label: #8d828a;
-      --ios-separator: rgba(61, 43, 54, .105);
+      color-scheme: dark;
+      --ios-background: #17131b;
+      --ios-surface: #241e29;
+      --ios-secondary-surface: #302834;
+      --ios-label: #f5edf5;
+      --ios-secondary-label: #b8aab9;
+      --ios-separator: rgba(244, 224, 240, .13);
       --ios-accent: #d77d9d;
-      --ios-accent-strong: #c96586;
-      --ios-accent-tint: #fff0f5;
-      --ios-shadow: 0 8px 26px rgba(47, 33, 41, .055);
+      --ios-accent-strong: #df82a4;
+      --ios-accent-tint: #3a2734;
+      --ios-shadow: 0 16px 42px rgba(0, 0, 0, .24);
     }
 
     html { scroll-behavior: smooth; }
@@ -2657,7 +2657,7 @@
 
     .app-shell {
       color: var(--ios-label);
-      background: linear-gradient(135deg, #c6b8c9 0%, var(--ios-background) 52%, #a99aaf 100%);
+      background: linear-gradient(135deg, #211b25 0%, var(--ios-background) 54%, #120f16 100%);
     }
 
     .app-sidebar {
@@ -3008,7 +3008,7 @@
     .wish-filters {
       border: 0;
       border-radius: 14px;
-      background: #f0edf0;
+      background: #302633;
       padding: 4px;
     }
 
@@ -4709,6 +4709,573 @@
       }
     }
 
+
+
+    /* OurWishlist — Dark theme: deep plum surfaces, readable text and restrained pink accents. */
+    :root {
+      color-scheme: dark;
+      --ink: #f5edf5;
+      --muted: #b8aab9;
+      --cream: #241e29;
+      --line: rgba(244, 224, 240, .13);
+    }
+
+    html {
+      color-scheme: dark;
+      background: #17131b;
+      scrollbar-color: #514253 #1d1822;
+    }
+
+    body {
+      color: var(--ios-label) !important;
+      background:
+        radial-gradient(ellipse at 8% 0%, rgba(116, 64, 91, .16), transparent 34%),
+        radial-gradient(ellipse at 94% 16%, rgba(84, 61, 101, .14), transparent 32%),
+        #17131b !important;
+    }
+
+    .app-shell {
+      color: var(--ios-label) !important;
+      background: linear-gradient(135deg, #211b25 0%, #17131b 54%, #120f16 100%) !important;
+    }
+
+    .app-sidebar {
+      border-color: var(--ios-separator) !important;
+      background: rgba(32, 26, 37, .97) !important;
+      box-shadow: 16px 0 42px rgba(0, 0, 0, .28) !important;
+    }
+
+    .sidebar-brand-mark {
+      border-color: rgba(224, 139, 170, .22) !important;
+      color: #f2a6c0 !important;
+      background: #3a2734 !important;
+    }
+
+    .sidebar-brand-copy strong,
+    .app-topbar-breadcrumb strong {
+      color: #f7eff6 !important;
+    }
+
+    .sidebar-brand-copy small,
+    .sidebar-label,
+    .app-topbar-breadcrumb,
+    .app-topbar-breadcrumb > span:last-child {
+      color: #b9acba !important;
+    }
+
+    .sidebar-link {
+      color: #d6cad6 !important;
+    }
+
+    .sidebar-icon {
+      color: #e39ab5 !important;
+      background: #342733 !important;
+    }
+
+    .sidebar-link.is-active {
+      border-color: rgba(224, 139, 170, .2) !important;
+      color: #ffe4ef !important;
+      background: #442b3a !important;
+      box-shadow: inset 0 0 0 1px rgba(224, 139, 170, .08) !important;
+    }
+
+    .sidebar-link.is-active .sidebar-icon {
+      color: #ffe5ef !important;
+      background: #654056 !important;
+    }
+
+    .sidebar-link:not(.is-active):hover {
+      color: #fff0f6 !important;
+      background: #302632 !important;
+    }
+
+    .sidebar-badge {
+      color: #f4c4d6 !important;
+      background: #49303e !important;
+    }
+
+    .sidebar-bottom {
+      border-color: var(--ios-separator) !important;
+      color: var(--ios-secondary-label) !important;
+      background: #2a2330 !important;
+    }
+
+    .sidebar-bottom-mark {
+      color: #f0a2bd !important;
+      background: #432d3a !important;
+    }
+
+    .sidebar-bottom strong {
+      color: #f4eaf3 !important;
+    }
+
+    .app-topbar {
+      border-bottom-color: var(--ios-separator) !important;
+      color: var(--ios-secondary-label) !important;
+      background: rgba(31, 26, 36, .9) !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .12) !important;
+      backdrop-filter: blur(22px) saturate(1.25) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(1.25) !important;
+    }
+
+    .app-topbar-tag {
+      border-color: rgba(224, 139, 170, .2) !important;
+      color: #eab0c5 !important;
+      background: #342631 !important;
+    }
+
+    .sidebar-toggle,
+    .sidebar-close {
+      border-color: var(--ios-separator) !important;
+      color: #eadfea !important;
+      background: #302834 !important;
+    }
+
+    .sidebar-toggle:hover,
+    .sidebar-close:hover {
+      color: #fff0f6 !important;
+      background: #403342 !important;
+    }
+
+    .sidebar-backdrop {
+      background: rgba(4, 3, 6, .68) !important;
+    }
+
+    .page-heading h1,
+    .page-heading h1 strong {
+      color: #f8f0f7 !important;
+    }
+
+    .page-heading h1 span,
+    .page-eyebrow {
+      color: #e99ab7 !important;
+    }
+
+    .page-heading > p:last-child {
+      color: #b8aab9 !important;
+    }
+
+    .app-view .panel {
+      border-color: var(--ios-separator) !important;
+      background: #241e29 !important;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, .22) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    .app-view .progress-card,
+    .app-view .participants-card,
+    .app-view .connection-card,
+    .app-view .list-card,
+    .app-view .add-card {
+      background: #241e29 !important;
+    }
+
+    .app-view .section-heading h2,
+    .app-view .add-card h2,
+    #viewParticipants .participants-card .section-heading h2,
+    #viewConnection .connection-card .section-heading h2 {
+      color: #f5edf5 !important;
+    }
+
+    .app-view .section-heading > .tiny-label,
+    .app-view .tiny-label,
+    .app-view .progress-note,
+    #viewParticipants .participants-card > .participants-hint {
+      color: #b8aab9 !important;
+    }
+
+    .app-view .progress-title,
+    #viewWishes .progress-title {
+      color: #f6eef5 !important;
+    }
+
+    .app-view .progress-count {
+      border-color: rgba(224, 139, 170, .2) !important;
+      color: #f1b3ca !important;
+      background: #412b39 !important;
+    }
+
+    .app-view .progress-track {
+      border: 0 !important;
+      background: #403443 !important;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, .28) !important;
+    }
+
+    .app-view .progress-fill {
+      background: linear-gradient(90deg, #d8789b, #eda5bd 65%, #e8b99e) !important;
+    }
+
+    .app-view .wish-list {
+      border-color: var(--ios-separator) !important;
+      background: #211b25 !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025) !important;
+    }
+
+    .app-view .wish {
+      border-bottom-color: var(--ios-separator) !important;
+      color: #f5edf5 !important;
+      background: transparent !important;
+    }
+
+    .app-view .wish.done {
+      border-color: var(--ios-separator) !important;
+      background: #2a222d !important;
+    }
+
+    .app-view .wish-text,
+    .app-view .wish-edit-input {
+      color: #f4eaf3 !important;
+    }
+
+    .app-view .done .wish-text {
+      color: #b3a4b2 !important;
+      text-decoration-color: #ca88a4 !important;
+    }
+
+    .app-view .check-button {
+      border-color: #726174 !important;
+      color: #fff !important;
+      background: #302734 !important;
+    }
+
+    .app-view .done .check-button {
+      border-color: #df82a4 !important;
+      color: #fff !important;
+      background: #c96789 !important;
+    }
+
+    .app-view .wish:hover {
+      background: #2d2430 !important;
+    }
+
+    .wish-more-button {
+      border-color: transparent !important;
+      color: #eadce8 !important;
+      background: #352a39 !important;
+    }
+
+    .wish-more-button:hover,
+    .wish-menu[open] .wish-more-button {
+      color: #ffdce9 !important;
+      background: #4a3041 !important;
+    }
+
+    .wish-menu-popover {
+      border-color: rgba(244, 224, 240, .15) !important;
+      color: #f4eaf3 !important;
+      background: rgba(43, 35, 48, .98) !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .38) !important;
+      backdrop-filter: blur(20px) saturate(1.15) !important;
+    }
+
+    .wish-menu-item {
+      color: #f1e7f0 !important;
+    }
+
+    .wish-menu-item:hover {
+      background: #403342 !important;
+    }
+
+    .wish-menu-item.danger {
+      color: #ff9db7 !important;
+    }
+
+    .wish-search label,
+    .wish-sort label {
+      color: #baadba !important;
+    }
+
+    .wish-search input,
+    .wish-sort select,
+    .app-view .wish-input,
+    .app-view .wish-edit-input,
+    .add-wish-composer .wish-input,
+    #viewConnection .join-row .wish-input {
+      border-color: #493d4d !important;
+      color: #f7eff6 !important;
+      background: #302834 !important;
+      box-shadow: none !important;
+      color-scheme: dark;
+    }
+
+    .wish-search input::placeholder,
+    .app-view .wish-input::placeholder,
+    .app-view .wish-edit-input::placeholder,
+    #viewConnection .join-row .wish-input::placeholder {
+      color: #a99ba9 !important;
+    }
+
+    .wish-search input:focus,
+    .wish-sort select:focus,
+    .app-view .wish-input:focus,
+    .app-view .wish-edit-input:focus {
+      border-color: rgba(224, 139, 170, .65) !important;
+      outline: 3px solid rgba(224, 139, 170, .17) !important;
+      outline-offset: 1px !important;
+    }
+
+    .wish-filters {
+      border-color: rgba(244, 224, 240, .08) !important;
+      background: #302633 !important;
+    }
+
+    .wish-filter {
+      color: #c2b5c3 !important;
+    }
+
+    .wish-filter.active {
+      border-color: rgba(224, 139, 170, .2) !important;
+      color: #ffe5ef !important;
+      background: #4a3041 !important;
+      box-shadow: inset 0 0 0 1px rgba(224, 139, 170, .08) !important;
+    }
+
+    .filter-count {
+      color: #f1b9cc !important;
+      background: #4a3041 !important;
+    }
+
+    #viewWishes .wish-filter.active .filter-count {
+      color: #ffe7f0 !important;
+      background: #604052 !important;
+    }
+
+    .app-view .add-wish-toggle,
+    .section-heading .add-wish-toggle {
+      border-color: rgba(224, 139, 170, .28) !important;
+      color: #ffdce9 !important;
+      background: #3b2937 !important;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, .14) !important;
+    }
+
+    .app-view .add-wish-toggle:hover {
+      background: #493043 !important;
+    }
+
+    .add-wish-plus,
+    .section-heading .add-wish-plus {
+      color: #fff !important;
+      background: #d8789b !important;
+    }
+
+    .add-wish-composer {
+      border-color: var(--ios-separator) !important;
+      background: #29222e !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .28) !important;
+    }
+
+    .app-view .add-card {
+      border-color: var(--ios-separator) !important;
+      background: #241e29 !important;
+    }
+
+    .app-view .add-button,
+    .app-view .connection-button:not(.secondary),
+    #viewConnection .connection-actions > .connection-button {
+      border-color: #df82a4 !important;
+      color: #fff !important;
+      background: #c96789 !important;
+      box-shadow: 0 8px 22px rgba(153, 57, 91, .22) !important;
+    }
+
+    .app-view .connection-button.secondary,
+    .connection-button.secondary,
+    #viewConnection .join-row .connection-button,
+    #viewConnection .invite-actions .connection-button {
+      border-color: #493d4d !important;
+      color: #f0e5ef !important;
+      background: #342a37 !important;
+      box-shadow: none !important;
+    }
+
+    .app-view .connection-button.secondary:hover,
+    #viewConnection .join-row .connection-button:hover,
+    #viewConnection .invite-actions .connection-button:hover {
+      border-color: rgba(224, 139, 170, .38) !important;
+      color: #ffe6ef !important;
+      background: #453242 !important;
+    }
+
+    .app-view .connection-help,
+    #viewConnection .connection-help {
+      border-color: var(--ios-separator) !important;
+      color: #c4b7c5 !important;
+      background: #2a2330 !important;
+    }
+
+    #viewConnection .connection-help::before {
+      border-color: rgba(224, 139, 170, .22) !important;
+      color: #f0a8c0 !important;
+      background: #3b2b3a !important;
+    }
+
+    .app-view .invite-code-wrap,
+    #viewConnection .invite-code-wrap,
+    .app-view .connection-card .invite-code-wrap {
+      border-color: rgba(224, 139, 170, .2) !important;
+      background: linear-gradient(145deg, #302430, #29212d) !important;
+    }
+
+    #viewConnection .invite-code-wrap > .tiny-label {
+      color: #bdafbd !important;
+    }
+
+    .app-view .invite-code-row strong,
+    #viewConnection .invite-code-row strong {
+      border-color: #4b3b4d !important;
+      color: #f2b4ca !important;
+      background: #372b3b !important;
+    }
+
+    .app-view .participant,
+    #viewParticipants .participant {
+      border-color: var(--ios-separator) !important;
+      color: #f5edf5 !important;
+      background: #2a2330 !important;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, .14) !important;
+    }
+
+    .participant-avatar,
+    #viewParticipants .participant-avatar {
+      border-color: rgba(224, 139, 170, .2) !important;
+      color: #ffdce9 !important;
+      background: linear-gradient(145deg, #563447, #3b2d40) !important;
+      box-shadow: none !important;
+    }
+
+    .participant-name,
+    #viewParticipants .participant-name {
+      color: #f4eaf3 !important;
+    }
+
+    .participant-state,
+    #viewParticipants .participant-state {
+      color: #b8aab9 !important;
+    }
+
+    .participant-state.online,
+    #viewParticipants .participant-state.online {
+      color: #8edbb2 !important;
+    }
+
+    .participant-state.online::before,
+    #viewParticipants .participant-state.online::before {
+      background: #77d6a2 !important;
+      box-shadow: 0 0 0 3px rgba(119, 214, 162, .16) !important;
+    }
+
+    #viewParticipants .participants-list > .participants-hint {
+      border-color: rgba(224, 139, 170, .3) !important;
+      color: #bbaeba !important;
+      background: #2a2330 !important;
+    }
+
+    #viewParticipants .participants-card > .participants-hint::before {
+      color: #84d7aa !important;
+    }
+
+    #viewConnection .connection-status {
+      border-color: #493d4d !important;
+      color: #c4b7c5 !important;
+      background: #302834 !important;
+    }
+
+    #viewConnection .connection-status[data-state="connected"] {
+      border-color: rgba(110, 211, 158, .24) !important;
+      color: #9ce5bc !important;
+      background: #20392e !important;
+    }
+
+    #viewConnection .connection-status[data-state="loading"] {
+      border-color: rgba(224, 139, 170, .28) !important;
+      color: #f3b2c9 !important;
+      background: #432b3a !important;
+    }
+
+    #viewConnection .connection-status[data-state="error"] {
+      border-color: rgba(255, 137, 160, .28) !important;
+      color: #ffb5c6 !important;
+      background: #482733 !important;
+    }
+
+    .app-view .empty,
+    #viewParticipants .participants-list > .participants-hint {
+      border-color: rgba(224, 139, 170, .24) !important;
+      color: #b8aab9 !important;
+      background: linear-gradient(145deg, #2b2430, #241e29) !important;
+    }
+
+    .app-view .empty strong {
+      color: #f4eaf3 !important;
+    }
+
+    .app-view .empty-emoji {
+      background: #402b3a !important;
+    }
+
+    .app-view .loading-state {
+      border-color: var(--ios-separator) !important;
+      color: #b9acba !important;
+      background: #26202b !important;
+    }
+
+    .loading-state::before {
+      border-color: #493646 !important;
+      border-top-color: #e08baa !important;
+    }
+
+    .toast {
+      border-color: rgba(244, 224, 240, .14) !important;
+      color: #f7eff6 !important;
+      background: rgba(43, 35, 48, .96) !important;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, .35) !important;
+      backdrop-filter: blur(18px) !important;
+      -webkit-backdrop-filter: blur(18px) !important;
+    }
+
+    .footer-note {
+      color: #a99baa !important;
+    }
+
+    #viewWishes .wish-sort::after {
+      color: #b8a9b8 !important;
+    }
+
+    #viewWishes .wish-search-clear {
+      color: #eadce8 !important;
+      background: #3a2f3d !important;
+    }
+
+    #viewWishes .wish-search-clear:hover {
+      background: #4b3648 !important;
+    }
+
+    select option {
+      color: #f4eaf3;
+      background: #302834;
+    }
+
+    ::selection {
+      color: #fff;
+      background: #9f5574;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline-color: rgba(224, 139, 170, .72) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-view .panel,
+      .app-view .wish,
+      .sidebar-link,
+      .toast {
+        transition: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -5170,9 +5737,9 @@
           const selected = button.dataset.filter === activeWishFilter;
           button.classList.toggle("active", selected);
           button.setAttribute("aria-pressed", String(selected));
-          button.style.backgroundColor = selected ? "#fff" : "transparent";
-          button.style.color = selected ? "#9a526e" : "#947b87";
-          button.style.boxShadow = selected ? "0 2px 8px rgba(151, 105, 127, .10)" : "none";
+          button.style.backgroundColor = selected ? "rgba(224, 139, 170, .18)" : "transparent";
+          button.style.color = selected ? "#f7dce8" : "#c2b5c3";
+          button.style.boxShadow = selected ? "inset 0 0 0 1px rgba(224, 139, 170, .18)" : "none";
           const count = button.querySelector(".filter-count");
           if (count) count.textContent = String(counts[button.dataset.filter] ?? 0);
         });
@@ -6054,8 +6621,8 @@
           try {
             telegram.ready();
             telegram.expand();
-            if (typeof telegram.setHeaderColor === "function") telegram.setHeaderColor("#b5a6b8");
-            if (typeof telegram.setBackgroundColor === "function") telegram.setBackgroundColor("#b5a6b8");
+            if (typeof telegram.setHeaderColor === "function") telegram.setHeaderColor("#211b25");
+            if (typeof telegram.setBackgroundColor === "function") telegram.setBackgroundColor("#17131b");
           } catch (error) {
             console.warn("Telegram WebApp init:", error);
           }
