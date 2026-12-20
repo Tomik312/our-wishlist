@@ -631,6 +631,9 @@ assert.match(html, /\.app-view \.wish-link\s*\{[^}]*min-height:\s*44px/s, 'The e
 assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.wish\.is-editing\s*\{[^}]*display:\s*grid[\s\S]*?grid-template-columns:\s*44px minmax\(0, 1fr\)/s, 'The mobile edit form must give both input fields enough width');
 
 assert.match(html, /telegram\.openLink|telegram\.openTelegramLink/, 'Telegram Mini Apps must open supported external and Telegram links through their native methods');
+assert.match(html, /const telegramHosts = \["t\.me", "telegram\.me", "telegram\.dog"\]/, 'Telegram invite links must be detected separately from ordinary external websites');
+assert.match(html, /const openMethod = isTelegramLink\s*\?\s*telegram\.openTelegramLink\s*:\s*telegram\.openLink/, 'Telegram links must open in Telegram while product and website links use the external-link method');
+
 assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
 assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
 assert.match(wishUrlMigration, /add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The production migration must constrain stored wish URLs to HTTP and HTTPS');
