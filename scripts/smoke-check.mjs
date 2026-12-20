@@ -810,3 +810,14 @@ assert.match(html, /class="mobile-bottom-nav"/, "Mobile users must have persiste
 assert.match(html, /class="sidebar-link mobile-nav-link[^"]*"[^>]*data-view="wishes"/, "Mobile wishes navigation must use the existing view router");
 assert.match(html, /class="sidebar-link mobile-nav-link[^"]*"[^>]*data-view="connection"/, "Mobile sharing navigation must use the existing view router");
 assert.match(html, /data-theme="light"/, "The first-run visual default must be the light theme");
+
+
+// Wish description must be persisted and synchronized without changing room RLS.
+assert.match(html, /id="wishDescriptionInput"/, "The add form must expose an optional description field");
+assert.match(html, /async function addWish\(textValue, urlValue = "", descriptionValue = ""\)/, "Adding a wish must accept its description");
+assert.match(html, /room_id: roomId, text: cleanText, done: false, url: cleanUrl \|\| null, description: cleanDescription/, "Wish descriptions must be saved with the existing room item");
+assert.match(html, /select\("id, text, done, url, description, created_at"\)/, "Wish descriptions must load with the existing list");
+assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descriptions must be normalized");
+assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
+assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \}\)/, "Editing a wish must persist its description");
+assert.match(html, /className = "wish-description"/, "Wish cards must render an optional description");
