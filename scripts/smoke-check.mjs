@@ -86,7 +86,6 @@ assert.match(html, /\.select\("id, text, done, created_at"\)/, 'Wish creation ti
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
 assert.match(html, /visibleWishes = getSortedWishes\(wishes\.filter/, 'Sorting must be applied after the current wish filter');
 assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => setWishSort\(elements\.sortSelect\.value\)\)/, 'Sorting control must update the visible list');
-assert.match(html, /visibleWishes = getSortedWishes\(wishes\.filter/, 'Wishlist filters must only affect the displayed items before sorting');
 assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /className = "edit-button"/, 'Each wish must offer an edit action');
 assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be available');
