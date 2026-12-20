@@ -7079,6 +7079,11 @@
     .wishlist-tools-popover .wish-sort { align-items: stretch; flex-direction: column; gap: 6px; }
     .wishlist-tools-popover .wish-sort select { width: 100%; }
     .wishlist-tools-popover .wish-search input { min-height: 42px; }
+    /* Explicitly hide the popover when details is closed; authored display:grid
+       otherwise overrides the browser's built-in closed-details hiding rule. */
+    #wishlistTools:not([open]) > .wishlist-tools-popover { display: none !important; }
+    #wishlistTools[open] > .wishlist-tools-popover { display: grid; }
+
     .app-view .wish { min-height: 54px; gap: 8px; padding: 7px 9px; border-radius: 14px; box-shadow: none; }
     .app-view .wish .check-button {
       flex: 0 0 36px; width: 36px; min-width: 36px; height: 36px; min-height: 36px; border-radius: 10px;
