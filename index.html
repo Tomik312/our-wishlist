@@ -7055,7 +7055,83 @@
       }
     }
 
-</style>
+
+    /* Compact wishlist controls, quieter overflow action and smaller wish rows. */
+    #wishlistSection { position: relative; }
+    #wishlistSection > .wishlist-tools { position: absolute; top: 14px; right: 16px; z-index: 18; }
+    .wishlist-tools-toggle {
+      display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+      border: 0; border-radius: 9px; color: var(--ios-secondary-label, #b8aab9);
+      background: transparent; box-shadow: none; font-size: 25px; font-weight: 700;
+      line-height: 1; letter-spacing: 1px; cursor: pointer; list-style: none; touch-action: manipulation;
+    }
+    .wishlist-tools-toggle::-webkit-details-marker { display: none; }
+    .wishlist-tools-toggle::marker { content: ""; }
+    .wishlist-tools[open] > .wishlist-tools-toggle { color: var(--ios-label, #f5edf5); background: transparent; }
+    .wishlist-tools-popover {
+      position: absolute; top: calc(100% + 7px); right: 0; display: grid; gap: 12px;
+      width: min(290px, calc(100vw - 42px)); padding: 14px;
+      border: 1px solid var(--ios-separator, rgba(244,224,240,.13)); border-radius: 15px;
+      background: var(--ios-surface, #241e29); box-shadow: 0 16px 38px rgba(0,0,0,.24);
+    }
+    .wishlist-tools-popover .wish-search, .wishlist-tools-popover .wish-sort { margin: 0; }
+    .wishlist-tools-popover .wish-sort { align-items: stretch; flex-direction: column; gap: 6px; }
+    .wishlist-tools-popover .wish-sort select { width: 100%; }
+    .wishlist-tools-popover .wish-search input { min-height: 42px; }
+    .app-view .wish { min-height: 54px; gap: 8px; padding: 7px 9px; border-radius: 14px; box-shadow: none; }
+    .app-view .wish .check-button {
+      flex: 0 0 36px; width: 36px; min-width: 36px; height: 36px; min-height: 36px; border-radius: 10px;
+    }
+    .app-view .wish-text { font-size: 13px; line-height: 1.32; }
+    .app-view .wish-more-button {
+      width: 34px; height: 34px; border: 0 !important; border-radius: 8px;
+      color: var(--ios-secondary-label, #b8aab9) !important; background: transparent !important;
+      box-shadow: none !important; font-size: 22px;
+    }
+    .app-view .wish-menu[open] .wish-more-button {
+      border: 0 !important; color: var(--ios-label, #f5edf5) !important;
+      background: transparent !important; box-shadow: none !important;
+    }
+    .home-presence {
+      display: grid; grid-column: 1 / -1; gap: 9px; min-width: 0; margin: 0 0 4px;
+      padding: 0 0 12px; border-bottom: 1px solid var(--ios-separator, rgba(244,224,240,.13));
+    }
+    .home-presence-heading {
+      display: flex; align-items: center; justify-content: space-between;
+      color: var(--ios-label, #f5edf5); font-size: 12px; font-weight: 700;
+    }
+    .home-presence-heading span:last-child { color: var(--ios-secondary-label, #b8aab9); font-size: 11px; font-weight: 500; }
+    .home-participants-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+    .home-participant { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+    .home-participant-avatar {
+      display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center;
+      overflow: hidden; border-radius: 50%; color: #f5edf5; background: #493344; font-size: 11px; font-weight: 700;
+    }
+    .home-participant-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .home-participant-info { display: grid; gap: 2px; min-width: 0; }
+    .home-participant-name {
+      max-width: 150px; overflow: hidden; color: var(--ios-label, #f5edf5);
+      font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .home-participant-state { color: var(--ios-secondary-label, #b8aab9); font-size: 10px; white-space: nowrap; }
+    .home-participant-state.online { color: #75c99c; }
+    .home-presence-empty { color: var(--ios-secondary-label, #b8aab9); font-size: 11px; }
+    html[data-theme="light"] .wishlist-tools-popover {
+      background: #ffffff; border-color: rgba(61,43,54,.12); box-shadow: 0 16px 38px rgba(70,49,60,.14);
+    }
+    html[data-theme="light"] .wishlist-tools-toggle { color: #766b76; }
+    html[data-theme="light"] .home-presence-heading, html[data-theme="light"] .home-participant-name { color: #302833; }
+    html[data-theme="light"] .home-presence-heading span:last-child,
+    html[data-theme="light"] .home-presence-empty, html[data-theme="light"] .home-participant-state { color: #887b87; }
+    #viewWishes[hidden], #viewParticipants[hidden], #viewConnection[hidden] { display: none !important; }
+    @media (max-width: 760px) {
+      #wishlistSection > .wishlist-tools { top: 10px; right: 10px; }
+      .wishlist-tools-toggle { width: 40px; height: 40px; }
+      .wishlist-tools-popover { width: min(280px, calc(100vw - 34px)); }
+      .app-view .wish { min-height: 52px; padding: 7px 8px; }
+    }
+
+  </style>
 </head>
 <body>
     <main class="app-shell" id="appShell">
@@ -7116,22 +7192,36 @@
               </div>
               <p class="progress-note" id="progressNote" aria-live="polite">Добавьте первую общую мечту</p>
             </div>
-            <div class="wish-search">
-              <label for="wishSearch">Найти желание</label>
-              <div class="wish-search-control">
-                <input id="wishSearch" type="text" inputmode="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
-                <button id="wishSearchClear" class="wish-search-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+            <section class="home-presence" aria-label="Участники общего списка">
+              <div class="home-presence-heading">
+                <span>Вместе</span>
+                <span id="homeParticipantsCount">0 из 2</span>
               </div>
-            </div>
-            <div class="wish-sort">
-              <label for="wishSort">Сортировать желания</label>
-              <select id="wishSort" aria-label="Сортировка желаний">
-                <option value="newest">Сначала новые</option>
-                <option value="oldest">Сначала старые</option>
-                <option value="active-first">Сначала активные</option>
-                <option value="done-first">Сначала выполненные</option>
-              </select>
-            </div>
+              <div class="home-participants-list" id="homeParticipantList">
+                <span class="home-presence-empty">Участники появятся после входа в общий список</span>
+              </div>
+            </section>
+            <details class="wishlist-tools" id="wishlistTools">
+              <summary class="wishlist-tools-toggle" aria-label="Поиск и сортировка желаний" title="Поиск и сортировка">···</summary>
+              <div class="wishlist-tools-popover">
+                <div class="wish-search">
+                  <label for="wishSearch">Найти желание</label>
+                  <div class="wish-search-control">
+                    <input id="wishSearch" type="text" inputmode="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
+                    <button id="wishSearchClear" class="wish-search-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+                  </div>
+                </div>
+                <div class="wish-sort">
+                  <label for="wishSort">Сортировать желания</label>
+                  <select id="wishSort" aria-label="Сортировка желаний">
+                    <option value="newest">Сначала новые</option>
+                    <option value="oldest">Сначала старые</option>
+                    <option value="active-first">Сначала активные</option>
+                    <option value="done-first">Сначала выполненные</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <div class="wish-filters" role="group" aria-label="Фильтр желаний">
               <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
               <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
@@ -7306,7 +7396,10 @@
       function setAppView(viewName) {
         if (!appViews[viewName]) return;
         Object.entries(appViews).forEach(([name, node]) => {
-          node.hidden = name !== viewName;
+          const isActive = name === viewName;
+          node.hidden = !isActive;
+          node.setAttribute("aria-hidden", String(!isActive));
+          node.inert = !isActive;
         });
         appNavLinks.forEach(link => {
           const active = link.dataset.view === viewName;
@@ -7874,54 +7967,63 @@
       }
 
       function renderParticipants() {
-        if (!elements.participantList) return;
-        elements.participantList.replaceChildren();
+        const targets = [
+          { node: elements.participantList, compact: false },
+          { node: $("homeParticipantList"), compact: true }
+        ].filter(target => target.node);
         const profiles = roomProfiles.slice();
         const onlineIds = presenceUsers;
-        elements.participantsCount.textContent = profiles.length + " из 2 участников";
-        if (!profiles.length) {
-          const hint = document.createElement("div");
-          hint.className = "participants-hint";
-          hint.textContent = "Профили появятся, когда участники откроют приложение в Telegram.";
-          elements.participantList.appendChild(hint);
-          return;
-        }
+        if (elements.participantsCount) elements.participantsCount.textContent = profiles.length + " из 2 участников";
+        const homeCount = $("homeParticipantsCount");
+        if (homeCount) homeCount.textContent = profiles.length + " из 2";
 
-        profiles.forEach(profile => {
-          const card = document.createElement("div");
-          card.className = "participant";
-          const avatar = document.createElement("div");
-          avatar.className = "participant-avatar";
-          const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
-          if (profile.photo_url) {
-            const img = document.createElement("img");
-            img.src = profile.photo_url;
-            img.alt = "";
-            img.referrerPolicy = "no-referrer";
-            img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
-            avatar.appendChild(img);
-          } else {
-            avatar.textContent = initials || "💗";
+        targets.forEach(({ node, compact }) => {
+          node.replaceChildren();
+          if (!profiles.length) {
+            const hint = document.createElement("div");
+            hint.className = compact ? "home-presence-empty" : "participants-hint";
+            hint.textContent = compact
+              ? "Участники появятся после входа в общий список"
+              : "Профили появятся, когда участники откроют приложение в Telegram.";
+            node.appendChild(hint);
+            return;
           }
-          const info = document.createElement("div");
-          info.className = "participant-info";
-          const name = document.createElement("div");
-          name.className = "participant-name";
-          name.textContent = profile.display_name || "Участник";
-          const state = document.createElement("div");
-          const isOnline = onlineIds.has(profile.user_id);
-          state.className = "participant-state" + (isOnline ? " online" : "");
-          state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
-          info.append(name, state);
-          card.append(avatar, info);
-          elements.participantList.appendChild(card);
+          profiles.forEach(profile => {
+            const card = document.createElement("div");
+            card.className = compact ? "home-participant" : "participant";
+            const avatar = document.createElement("div");
+            avatar.className = compact ? "home-participant-avatar" : "participant-avatar";
+            const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+            if (profile.photo_url) {
+              const img = document.createElement("img");
+              img.src = profile.photo_url;
+              img.alt = "";
+              img.referrerPolicy = "no-referrer";
+              img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
+              avatar.appendChild(img);
+            } else {
+              avatar.textContent = initials || "💗";
+            }
+            const info = document.createElement("div");
+            info.className = compact ? "home-participant-info" : "participant-info";
+            const name = document.createElement("div");
+            name.className = compact ? "home-participant-name" : "participant-name";
+            name.textContent = profile.display_name || "Участник";
+            const state = document.createElement("div");
+            const isOnline = onlineIds.has(profile.user_id);
+            state.className = (compact ? "home-participant-state" : "participant-state") + (isOnline ? " online" : "");
+            state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
+            info.append(name, state);
+            card.append(avatar, info);
+            node.appendChild(card);
+          });
+          if (!compact && profiles.length < 2) {
+            const waiting = document.createElement("div");
+            waiting.className = "participants-hint";
+            waiting.textContent = "Второй участник появится здесь после первого открытия Mini App.";
+            node.appendChild(waiting);
+          }
         });
-        if (profiles.length < 2) {
-          const waiting = document.createElement("div");
-          waiting.className = "participants-hint";
-          waiting.textContent = "Второй участник появится здесь после первого открытия Mini App.";
-          elements.participantList.appendChild(waiting);
-        }
       }
 
       async function notifyRoom(event, wishText) {
