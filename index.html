@@ -1,9 +1,22 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17131b">
+  <script id="themePreferenceBootstrap">
+    (() => {
+      try {
+        const savedTheme = window.localStorage.getItem("our-wishlist-theme-v1");
+        const theme = savedTheme === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.content = theme === "light" ? "#f5f1f5" : "#17131b";
+      } catch (_) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
   <title>Список наших желаний 💗</title>
 
   <!-- Официальный SDK Telegram Mini Apps -->
@@ -5276,6 +5289,624 @@
       }
     }
 
+
+
+    /* Theme switch control — always visible in the top navigation on desktop and mobile. */
+    .theme-toggle {
+      display: grid;
+      flex: 0 0 44px;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border: 1px solid rgba(244, 224, 240, .15);
+      border-radius: 14px;
+      color: #ffe4ef;
+      background: #302834;
+      box-shadow: none;
+      font-size: 23px;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: rgba(224, 139, 170, .42);
+      color: #fff;
+      background: #443244;
+    }
+
+    .theme-toggle:active { transform: scale(.95); }
+
+    .theme-toggle:focus-visible {
+      outline: 3px solid rgba(224, 139, 170, .72);
+      outline-offset: 2px;
+    }
+
+    /* Light theme — a complete matching surface set, not just a lighter page background. */
+    html[data-theme="light"] {
+      color-scheme: light !important;
+      --ios-background: #f5f1f5;
+      --ios-surface: #ffffff;
+      --ios-secondary-surface: #f0edf2;
+      --ios-label: #302830;
+      --ios-secondary-label: #766b76;
+      --ios-separator: rgba(61, 43, 54, .12);
+      --ios-accent: #d77d9d;
+      --ios-accent-strong: #c96586;
+      --ios-accent-tint: #fff0f5;
+      --ios-shadow: 0 8px 26px rgba(47, 33, 41, .07);
+      --ink: #302830;
+      --muted: #887b87;
+      --cream: #ffffff;
+      --line: rgba(61, 43, 54, .12);
+      background: #f5f1f5 !important;
+      scrollbar-color: #d6cbd6 #f5f1f5 !important;
+    }
+
+    html[data-theme="light"] body {
+      color: #302830 !important;
+      background:
+        radial-gradient(ellipse at 8% 0%, rgba(255, 224, 235, .62), transparent 34%),
+        radial-gradient(ellipse at 94% 16%, rgba(239, 226, 246, .54), transparent 32%),
+        #f5f1f5 !important;
+    }
+
+    html[data-theme="light"] .app-shell {
+      color: #302830 !important;
+      background: linear-gradient(135deg, #fff8fb 0%, #f5f1f5 54%, #eee8f2 100%) !important;
+    }
+
+    html[data-theme="light"] .app-sidebar {
+      border-color: rgba(61, 43, 54, .12) !important;
+      background: rgba(255, 255, 255, .97) !important;
+      box-shadow: 16px 0 42px rgba(44, 31, 39, .12) !important;
+    }
+
+    html[data-theme="light"] .sidebar-brand-mark {
+      border-color: rgba(215, 125, 157, .2) !important;
+      color: #bd5f82 !important;
+      background: #fff0f5 !important;
+    }
+
+    html[data-theme="light"] .sidebar-brand-copy strong,
+    html[data-theme="light"] .app-topbar-breadcrumb strong {
+      color: #302830 !important;
+    }
+
+    html[data-theme="light"] .sidebar-brand-copy small,
+    html[data-theme="light"] .sidebar-label,
+    html[data-theme="light"] .app-topbar-breadcrumb,
+    html[data-theme="light"] .app-topbar-breadcrumb > span:last-child {
+      color: #887b87 !important;
+    }
+
+    html[data-theme="light"] .sidebar-link {
+      color: #635763 !important;
+    }
+
+    html[data-theme="light"] .sidebar-icon {
+      color: #b85d7e !important;
+      background: #f7eff4 !important;
+    }
+
+    html[data-theme="light"] .sidebar-link.is-active {
+      border-color: rgba(201, 101, 134, .16) !important;
+      color: #9e4e6d !important;
+      background: #fff0f5 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-theme="light"] .sidebar-link.is-active .sidebar-icon {
+      color: #a64e70 !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .sidebar-link:not(.is-active):hover {
+      color: #5d4d57 !important;
+      background: #f5f1f4 !important;
+    }
+
+    html[data-theme="light"] .sidebar-badge {
+      color: #a64e70 !important;
+      background: #f8e7ee !important;
+    }
+
+    html[data-theme="light"] .sidebar-bottom {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #766b76 !important;
+      background: #f8f6f8 !important;
+    }
+
+    html[data-theme="light"] .sidebar-bottom-mark {
+      color: #bd5f82 !important;
+      background: #f8eaf0 !important;
+    }
+
+    html[data-theme="light"] .sidebar-bottom strong {
+      color: #514550 !important;
+    }
+
+    html[data-theme="light"] .app-topbar {
+      border-bottom-color: rgba(61, 43, 54, .12) !important;
+      color: #766b76 !important;
+      background: rgba(250, 248, 250, .91) !important;
+      box-shadow: 0 5px 20px rgba(47, 33, 41, .045) !important;
+    }
+
+    html[data-theme="light"] .app-topbar-tag {
+      border-color: rgba(201, 101, 134, .17) !important;
+      color: #9c5e76 !important;
+      background: rgba(255, 255, 255, .82) !important;
+    }
+
+    html[data-theme="light"] .sidebar-toggle,
+    html[data-theme="light"] .sidebar-close {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #665a63 !important;
+      background: rgba(255, 255, 255, .96) !important;
+    }
+
+    html[data-theme="light"] .sidebar-toggle:hover,
+    html[data-theme="light"] .sidebar-close:hover {
+      color: #5d4d57 !important;
+      background: #f5f1f4 !important;
+    }
+
+    html[data-theme="light"] .sidebar-backdrop {
+      background: rgba(38, 28, 35, .3) !important;
+    }
+
+    html[data-theme="light"] .page-heading h1,
+    html[data-theme="light"] .page-heading h1 strong {
+      color: #302830 !important;
+    }
+
+    html[data-theme="light"] .page-heading h1 span,
+    html[data-theme="light"] .page-eyebrow {
+      color: #b85d7e !important;
+    }
+
+    html[data-theme="light"] .page-heading > p:last-child {
+      color: #766b76 !important;
+    }
+
+    html[data-theme="light"] .app-view .panel {
+      border-color: rgba(61, 43, 54, .12) !important;
+      background: #ffffff !important;
+      box-shadow: 0 8px 26px rgba(47, 33, 41, .07) !important;
+    }
+
+    html[data-theme="light"] .app-view .progress-card,
+    html[data-theme="light"] .app-view .participants-card,
+    html[data-theme="light"] .app-view .connection-card,
+    html[data-theme="light"] .app-view .list-card,
+    html[data-theme="light"] .app-view .add-card {
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .app-view .section-heading h2,
+    html[data-theme="light"] .app-view .add-card h2,
+    html[data-theme="light"] #viewParticipants .participants-card .section-heading h2,
+    html[data-theme="light"] #viewConnection .connection-card .section-heading h2 {
+      color: #302830 !important;
+    }
+
+    html[data-theme="light"] .app-view .section-heading > .tiny-label,
+    html[data-theme="light"] .app-view .tiny-label,
+    html[data-theme="light"] .app-view .progress-note,
+    html[data-theme="light"] #viewParticipants .participants-card > .participants-hint {
+      color: #887b87 !important;
+    }
+
+    html[data-theme="light"] .app-view .progress-title,
+    html[data-theme="light"] #viewWishes .progress-title {
+      color: #302830 !important;
+    }
+
+    html[data-theme="light"] .app-view .progress-count {
+      border-color: rgba(201, 101, 134, .18) !important;
+      color: #a64e70 !important;
+      background: #fff0f5 !important;
+    }
+
+    html[data-theme="light"] .app-view .progress-track {
+      background: #eee8ef !important;
+      box-shadow: inset 0 1px 3px rgba(70, 48, 62, .06) !important;
+    }
+
+    html[data-theme="light"] .app-view .progress-fill {
+      background: linear-gradient(90deg, #d77d9d, #e7a3b8) !important;
+    }
+
+    html[data-theme="light"] .app-view .wish-list {
+      border-color: rgba(61, 43, 54, .12) !important;
+      background: #ffffff !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92) !important;
+    }
+
+    html[data-theme="light"] .app-view .wish {
+      border-bottom-color: rgba(61, 43, 54, .12) !important;
+      color: #302830 !important;
+      background: transparent !important;
+    }
+
+    html[data-theme="light"] .app-view .wish.done {
+      border-color: rgba(61, 43, 54, .12) !important;
+      background: #fffafd !important;
+    }
+
+    html[data-theme="light"] .app-view .wish-text,
+    html[data-theme="light"] .app-view .wish-edit-input {
+      color: #302830 !important;
+    }
+
+    html[data-theme="light"] .app-view .done .wish-text {
+      color: #958790 !important;
+      text-decoration-color: #c8a9b7 !important;
+    }
+
+    html[data-theme="light"] .app-view .check-button {
+      border-color: #d9cfd5 !important;
+      color: #ffffff !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .app-view .done .check-button {
+      border-color: #c96586 !important;
+      color: #ffffff !important;
+      background: #c96586 !important;
+    }
+
+    html[data-theme="light"] .app-view .wish:hover {
+      background: #fcf9fb !important;
+    }
+
+    html[data-theme="light"] .wish-more-button {
+      color: #71666e !important;
+      background: #f0edf2 !important;
+    }
+
+    html[data-theme="light"] .wish-more-button:hover,
+    html[data-theme="light"] .wish-menu[open] .wish-more-button {
+      color: #9e4e6d !important;
+      background: #fff0f5 !important;
+    }
+
+    html[data-theme="light"] .wish-menu-popover {
+      border-color: rgba(65, 46, 57, .12) !important;
+      color: #51454d !important;
+      background: rgba(255, 255, 255, .97) !important;
+      box-shadow: 0 14px 34px rgba(44, 31, 39, .16) !important;
+    }
+
+    html[data-theme="light"] .wish-menu-item {
+      color: #51454d !important;
+    }
+
+    html[data-theme="light"] .wish-menu-item:hover {
+      background: #f5f1f4 !important;
+    }
+
+    html[data-theme="light"] .wish-menu-item.danger {
+      color: #bf5478 !important;
+    }
+
+    html[data-theme="light"] .wish-search label,
+    html[data-theme="light"] .wish-sort label {
+      color: #766b76 !important;
+    }
+
+    html[data-theme="light"] .wish-search input,
+    html[data-theme="light"] .wish-sort select,
+    html[data-theme="light"] .app-view .wish-input,
+    html[data-theme="light"] .app-view .wish-edit-input,
+    html[data-theme="light"] .add-wish-composer .wish-input,
+    html[data-theme="light"] #viewConnection .join-row .wish-input {
+      border-color: rgba(61, 43, 54, .13) !important;
+      color: #302830 !important;
+      background: #f0edf2 !important;
+      color-scheme: light !important;
+    }
+
+    html[data-theme="light"] .wish-search input::placeholder,
+    html[data-theme="light"] .app-view .wish-input::placeholder,
+    html[data-theme="light"] .app-view .wish-edit-input::placeholder,
+    html[data-theme="light"] #viewConnection .join-row .wish-input::placeholder {
+      color: #948794 !important;
+    }
+
+    html[data-theme="light"] .wish-search input:focus,
+    html[data-theme="light"] .wish-sort select:focus,
+    html[data-theme="light"] .app-view .wish-input:focus,
+    html[data-theme="light"] .app-view .wish-edit-input:focus {
+      border-color: rgba(201, 101, 134, .48) !important;
+      outline: 3px solid rgba(201, 101, 134, .13) !important;
+    }
+
+    html[data-theme="light"] .wish-filters {
+      border-color: rgba(61, 43, 54, .06) !important;
+      background: #f0edf2 !important;
+    }
+
+    html[data-theme="light"] .wish-filter {
+      color: #81757e !important;
+    }
+
+    html[data-theme="light"] .wish-filter.active {
+      border-color: rgba(61, 43, 54, .045) !important;
+      color: #4d4149 !important;
+      background: #ffffff !important;
+      box-shadow: 0 1px 3px rgba(46, 32, 41, .09) !important;
+    }
+
+    html[data-theme="light"] .filter-count {
+      color: #9d5a74 !important;
+      background: #f7e8ee !important;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-filter.active .filter-count {
+      color: #a64e70 !important;
+      background: #fff0f5 !important;
+    }
+
+    html[data-theme="light"] .app-view .add-wish-toggle,
+    html[data-theme="light"] .section-heading .add-wish-toggle {
+      border-color: rgba(201, 101, 134, .2) !important;
+      color: #a64e70 !important;
+      background: #ffffff !important;
+      box-shadow: 0 2px 8px rgba(47, 33, 41, .045) !important;
+    }
+
+    html[data-theme="light"] .app-view .add-wish-toggle:hover {
+      background: #fff5f8 !important;
+    }
+
+    html[data-theme="light"] .add-wish-plus,
+    html[data-theme="light"] .section-heading .add-wish-plus {
+      color: #ffffff !important;
+      background: #d77d9d !important;
+    }
+
+    html[data-theme="light"] .add-wish-composer {
+      border-color: rgba(61, 43, 54, .12) !important;
+      background: rgba(255, 255, 255, .99) !important;
+      box-shadow: 0 16px 38px rgba(44, 31, 39, .13) !important;
+    }
+
+    html[data-theme="light"] .app-view .add-card {
+      border-color: rgba(61, 43, 54, .12) !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .app-view .add-button,
+    html[data-theme="light"] .app-view .connection-button:not(.secondary),
+    html[data-theme="light"] #viewConnection .connection-actions > .connection-button {
+      border-color: #c96586 !important;
+      color: #ffffff !important;
+      background: #c96586 !important;
+      box-shadow: 0 5px 14px rgba(201, 101, 134, .16) !important;
+    }
+
+    html[data-theme="light"] .app-view .connection-button.secondary,
+    html[data-theme="light"] .connection-button.secondary,
+    html[data-theme="light"] #viewConnection .join-row .connection-button,
+    html[data-theme="light"] #viewConnection .invite-actions .connection-button {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #645962 !important;
+      background: #f0edf2 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-theme="light"] .app-view .connection-button.secondary:hover,
+    html[data-theme="light"] #viewConnection .join-row .connection-button:hover,
+    html[data-theme="light"] #viewConnection .invite-actions .connection-button:hover {
+      border-color: rgba(201, 101, 134, .28) !important;
+      color: #9f5572 !important;
+      background: #fff8fb !important;
+    }
+
+    html[data-theme="light"] .app-view .connection-help,
+    html[data-theme="light"] #viewConnection .connection-help {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #71666e !important;
+      background: #f8f6f8 !important;
+    }
+
+    html[data-theme="light"] #viewConnection .connection-help::before {
+      border-color: rgba(201, 101, 134, .18) !important;
+      color: #c96586 !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .app-view .invite-code-wrap,
+    html[data-theme="light"] #viewConnection .invite-code-wrap,
+    html[data-theme="light"] .app-view .connection-card .invite-code-wrap {
+      border-color: rgba(201, 101, 134, .22) !important;
+      background: linear-gradient(145deg, #fffafd, #fff7fa) !important;
+    }
+
+    html[data-theme="light"] #viewConnection .invite-code-wrap > .tiny-label {
+      color: #887b87 !important;
+    }
+
+    html[data-theme="light"] .app-view .invite-code-row strong,
+    html[data-theme="light"] #viewConnection .invite-code-row strong {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #9f5572 !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .app-view .participant,
+    html[data-theme="light"] #viewParticipants .participant {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #302830 !important;
+      background: #ffffff !important;
+      box-shadow: 0 2px 8px rgba(47, 33, 41, .045) !important;
+    }
+
+    html[data-theme="light"] .participant-avatar,
+    html[data-theme="light"] #viewParticipants .participant-avatar {
+      border-color: rgba(201, 101, 134, .16) !important;
+      color: #a64e70 !important;
+      background: linear-gradient(145deg, #fff0f5, #f8f2f6) !important;
+      box-shadow: none !important;
+    }
+
+    html[data-theme="light"] .participant-name,
+    html[data-theme="light"] #viewParticipants .participant-name {
+      color: #302830 !important;
+    }
+
+    html[data-theme="light"] .participant-state,
+    html[data-theme="light"] #viewParticipants .participant-state {
+      color: #887b87 !important;
+    }
+
+    html[data-theme="light"] .participant-state.online,
+    html[data-theme="light"] #viewParticipants .participant-state.online {
+      color: #328363 !important;
+    }
+
+    html[data-theme="light"] .participant-state.online::before,
+    html[data-theme="light"] #viewParticipants .participant-state.online::before {
+      background: #69b58d !important;
+      box-shadow: 0 0 0 3px rgba(105, 181, 141, .13) !important;
+    }
+
+    html[data-theme="light"] #viewParticipants .participants-list > .participants-hint {
+      border-color: rgba(201, 101, 134, .24) !important;
+      color: #887b87 !important;
+      background: linear-gradient(145deg, #fffafd, #faf7f9) !important;
+    }
+
+    html[data-theme="light"] #viewParticipants .participants-card > .participants-hint::before {
+      color: #4aa47d !important;
+    }
+
+    html[data-theme="light"] #viewConnection .connection-status {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #766b76 !important;
+      background: #f0edf2 !important;
+    }
+
+    html[data-theme="light"] #viewConnection .connection-status[data-state="connected"] {
+      border-color: rgba(67, 159, 119, .2) !important;
+      color: #287b5a !important;
+      background: #eff8f3 !important;
+    }
+
+    html[data-theme="light"] #viewConnection .connection-status[data-state="loading"] {
+      border-color: rgba(201, 101, 134, .22) !important;
+      color: #a64e70 !important;
+      background: #fff2f6 !important;
+    }
+
+    html[data-theme="light"] #viewConnection .connection-status[data-state="error"] {
+      border-color: rgba(194, 84, 111, .22) !important;
+      color: #b54864 !important;
+      background: #fff1f3 !important;
+    }
+
+    html[data-theme="light"] .app-view .empty,
+    html[data-theme="light"] #viewParticipants .participants-list > .participants-hint {
+      border-color: rgba(201, 101, 134, .22) !important;
+      color: #887b87 !important;
+      background: linear-gradient(145deg, #fffafd, #faf7f9) !important;
+    }
+
+    html[data-theme="light"] .app-view .empty strong {
+      color: #50444c !important;
+    }
+
+    html[data-theme="light"] .app-view .empty-emoji {
+      background: #fff0f5 !important;
+    }
+
+    html[data-theme="light"] .app-view .loading-state {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #887b87 !important;
+      background: #faf8fa !important;
+    }
+
+    html[data-theme="light"] .loading-state::before {
+      border-color: #f3d9e2 !important;
+      border-top-color: #c96586 !important;
+    }
+
+    html[data-theme="light"] .toast {
+      border-color: rgba(65, 46, 57, .08) !important;
+      color: #654d59 !important;
+      background: rgba(255, 255, 255, .96) !important;
+      box-shadow: 0 14px 38px rgba(78, 47, 63, .14) !important;
+    }
+
+    html[data-theme="light"] .footer-note {
+      color: #988590 !important;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-sort::after {
+      color: #746973 !important;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-search-clear {
+      color: #8d7481 !important;
+      background: #f0edf2 !important;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-search-clear:hover {
+      background: #e9e2e9 !important;
+    }
+
+    html[data-theme="light"] select option {
+      color: #302830 !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] ::selection {
+      color: #ffffff !important;
+      background: #9f5574 !important;
+    }
+
+    html[data-theme="light"] button:focus-visible,
+    html[data-theme="light"] input:focus-visible,
+    html[data-theme="light"] select:focus-visible {
+      outline-color: rgba(201, 101, 134, .52) !important;
+    }
+
+    html[data-theme="light"] .theme-toggle {
+      border-color: rgba(61, 43, 54, .12) !important;
+      color: #a64e70 !important;
+      background: #ffffff !important;
+    }
+
+    html[data-theme="light"] .theme-toggle:hover {
+      border-color: rgba(201, 101, 134, .3) !important;
+      color: #8e4562 !important;
+      background: #fff5f8 !important;
+    }
+
+    @media (max-width: 380px) {
+      .theme-toggle {
+        flex-basis: 42px;
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        min-height: 42px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .theme-toggle {
+        transition: none !important;
+        transform: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -5313,6 +5944,9 @@
       <header class="app-topbar">
         <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Открыть меню" aria-controls="appSidebar" aria-expanded="false">☰</button>
         <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong><span aria-hidden="true">/</span><span id="appTopbarTitle">Главная</span></div>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включена тёмная тема. Переключить на светлую" aria-pressed="true" title="Переключить тему">
+          <span id="themeToggleIcon" aria-hidden="true">☼</span>
+        </button>
         <span class="app-topbar-tag">ВМЕСТЕ ♡</span>
       </header>
 
@@ -5563,6 +6197,68 @@
 
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+      const THEME_STORAGE_KEY = "our-wishlist-theme-v1";
+      const themeToggle = $("themeToggle");
+      const themeToggleIcon = $("themeToggleIcon");
+
+      function applyTelegramTheme() {
+        if (!telegram) return;
+        const isLight = document.documentElement.dataset.theme === "light";
+        try {
+          if (typeof telegram.setHeaderColor === "function") {
+            telegram.setHeaderColor(isLight ? "#ffffff" : "#211b25");
+          }
+          if (typeof telegram.setBackgroundColor === "function") {
+            telegram.setBackgroundColor(isLight ? "#f5f1f5" : "#17131b");
+          }
+        } catch (error) {
+          console.warn("Не удалось обновить цвета Telegram:", error);
+        }
+      }
+
+      function applyTheme(theme, options = {}) {
+        const nextTheme = theme === "light" ? "light" : "dark";
+        const isDark = nextTheme === "dark";
+        document.documentElement.dataset.theme = nextTheme;
+
+        if (themeToggle) {
+          const label = isDark
+            ? "Включена тёмная тема. Переключить на светлую"
+            : "Включена светлая тема. Переключить на тёмную";
+          themeToggle.setAttribute("aria-label", label);
+          themeToggle.setAttribute("title", label);
+          themeToggle.setAttribute("aria-pressed", String(isDark));
+        }
+        if (themeToggleIcon) themeToggleIcon.textContent = isDark ? "☼" : "☾";
+
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.content = isDark ? "#17131b" : "#f5f1f5";
+        applyTelegramTheme();
+
+        if (options.persist !== false) {
+          try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+          } catch (error) {
+            console.warn("Не удалось сохранить тему приложения:", error);
+          }
+        }
+      }
+
+      if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+          const currentTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+          applyTheme(currentTheme === "dark" ? "light" : "dark");
+        });
+      }
+
+      window.addEventListener("storage", event => {
+        if (event.key !== THEME_STORAGE_KEY) return;
+        applyTheme(event.newValue === "light" ? "light" : "dark", { persist: false });
+      });
+
+      applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark", { persist: false });
+
       let supabaseClient = null;
       let wishes = [];
       let activeWishFilter = "all";
@@ -5737,9 +6433,12 @@
           const selected = button.dataset.filter === activeWishFilter;
           button.classList.toggle("active", selected);
           button.setAttribute("aria-pressed", String(selected));
-          button.style.backgroundColor = selected ? "rgba(224, 139, 170, .18)" : "transparent";
-          button.style.color = selected ? "#f7dce8" : "#c2b5c3";
-          button.style.boxShadow = selected ? "inset 0 0 0 1px rgba(224, 139, 170, .18)" : "none";
+          const isLightTheme = document.documentElement.dataset.theme === "light";
+          button.style.backgroundColor = selected ? (isLightTheme ? "#ffffff" : "rgba(224, 139, 170, .18)") : "transparent";
+          button.style.color = selected ? (isLightTheme ? "#9a526e" : "#f7dce8") : (isLightTheme ? "#81757e" : "#c2b5c3");
+          button.style.boxShadow = selected
+            ? (isLightTheme ? "0 2px 8px rgba(151, 105, 127, .10)" : "inset 0 0 0 1px rgba(224, 139, 170, .18)")
+            : "none";
           const count = button.querySelector(".filter-count");
           if (count) count.textContent = String(counts[button.dataset.filter] ?? 0);
         });
@@ -6621,8 +7320,7 @@
           try {
             telegram.ready();
             telegram.expand();
-            if (typeof telegram.setHeaderColor === "function") telegram.setHeaderColor("#211b25");
-            if (typeof telegram.setBackgroundColor === "function") telegram.setBackgroundColor("#17131b");
+            applyTelegramTheme();
           } catch (error) {
             console.warn("Telegram WebApp init:", error);
           }
