@@ -807,6 +807,6 @@ assert.doesNotMatch(html, /touch-action:\s*pan-y\s*;/i,
 // Premium mobile-first home shell regression coverage.
 assert.match(html, /class="premium-hero"/, "The home screen must include the premium welcome hero");
 assert.match(html, /class="mobile-bottom-nav"/, "Mobile users must have persistent bottom navigation");
-assert.match(html, /class="sidebar-link mobile-nav-link"[^>]*data-view="wishes"/, "Mobile wishes navigation must use the existing view router");
-assert.match(html, /class="sidebar-link mobile-nav-link"[^>]*data-view="connection"/, "Mobile sharing navigation must use the existing view router");
+assert.match(html, /class="sidebar-link mobile-nav-link[^"]*"[^>]*data-view="wishes"/, "Mobile wishes navigation must use the existing view router");
+assert.match(html, /class="sidebar-link mobile-nav-link[^"]*"[^>]*data-view="connection"/, "Mobile sharing navigation must use the existing view router");
 assert.match(html, /data-theme="light"/, "The first-run visual default must be the light theme");

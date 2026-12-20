@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,12 +8,12 @@
     (() => {
       try {
         const savedTheme = window.localStorage.getItem("our-wishlist-theme-v1");
-        const theme = savedTheme === "light" ? "light" : "dark";
+        const theme = savedTheme === "dark" ? "dark" : "light";
         document.documentElement.dataset.theme = theme;
         const themeColor = document.querySelector('meta[name="theme-color"]');
         if (themeColor) themeColor.content = theme === "light" ? "#f5f1f5" : "#17131b";
       } catch (_) {
-        document.documentElement.dataset.theme = "dark";
+        document.documentElement.dataset.theme = "light";
       }
     })();
   </script>
@@ -7429,7 +7429,57 @@
       .connection-exit-confirm-actions { grid-template-columns: 1fr; }
     }
 
-  </style>
+  
+    /* Premium mobile-first home shell */
+    html[data-theme="light"] {
+      color-scheme: light; --ink: #40313a; --muted: #8d7b84; --pink: #e69ab3;
+      --pink-dark: #b95778; --cream: #fffdfc; --line: rgba(151,101,122,.14);
+      --shadow: 0 16px 42px rgba(98,59,78,.075);
+    }
+    body {
+      background: radial-gradient(ellipse at 10% 0%,rgba(255,222,232,.72),transparent 34%),
+        radial-gradient(ellipse at 96% 18%,rgba(255,237,220,.62),transparent 32%),
+        linear-gradient(145deg,#fcf8f7 0%,#fffaf7 54%,#f8f4fa 100%);
+    }
+    .app-shell { width:min(100%,1480px); margin:0 auto; border:1px solid rgba(255,255,255,.82); border-radius:26px; background:rgba(255,255,255,.34); box-shadow:0 22px 70px rgba(73,48,61,.07); }
+    .app-sidebar { background:rgba(255,255,255,.88); border-right-color:rgba(225,207,216,.7); }
+    .app-topbar { background:rgba(255,255,255,.78); border-bottom-color:rgba(225,207,216,.62); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+    .app-content { width:min(100%,1120px); margin-inline:auto; }
+    .premium-hero { position:relative; display:flex; align-items:center; justify-content:space-between; min-height:194px; padding:28px 34px; margin:4px 0 18px; overflow:hidden; border:1px solid rgba(255,255,255,.96); border-radius:25px; background:linear-gradient(112deg,rgba(255,255,255,.96),rgba(255,244,247,.93) 68%,rgba(250,237,243,.9)); box-shadow:0 15px 42px rgba(113,71,90,.055),inset 0 1px 0 #fff; }
+    .premium-hero-copy { position:relative; z-index:1; max-width:610px; }
+    .premium-hero-eyebrow { margin:0 0 11px; color:#b17e91; font-size:10px; font-weight:750; letter-spacing:1.65px; }
+    .premium-hero h1 { margin:0; color:#44323d; font:700 clamp(30px,3.3vw,43px)/1.14 Georgia,"Times New Roman",serif; letter-spacing:-1.05px; }
+    .premium-hero h1 em { color:#c36c8a; font-weight:600; }
+    .premium-hero-copy>p:last-child { max-width:440px; margin:11px 0 0; color:#907d87; font-size:13px; line-height:1.6; }
+    .premium-hero-art { position:relative; display:grid; flex:0 0 170px; place-items:center; width:170px; height:150px; margin-right:20px; }
+    .premium-hero-heart { position:relative; z-index:1; display:grid; place-items:center; width:100px; height:100px; border:1px solid #f3dbe4; border-radius:32px; color:#c36c8a; background:linear-gradient(145deg,#fff,#ffebf1); box-shadow:0 16px 38px rgba(181,102,133,.14); font-size:66px; transform:rotate(-8deg); }
+    .premium-hero-orbit { position:absolute; inset:5px 0; border:1px solid rgba(218,161,180,.45); border-radius:50%; transform:rotate(-22deg) scaleX(1.25); }
+    .premium-hero-spark { position:absolute; top:0; right:0; color:#d7a1a1; font-size:24px; }
+    .wish-progress,.home-presence,.list-card,.connection-card { border-color:rgba(255,255,255,.96); box-shadow:0 13px 36px rgba(113,71,90,.055),inset 0 1px 0 #fff; }
+    .mobile-bottom-nav { display:none; }
+    @media (min-width:761px) { body{padding:20px 24px 28px}.app-shell{min-height:calc(100dvh - 48px)}.app-content{padding:30px 34px 48px} }
+    @media (max-width:760px) {
+      body{padding:0;background:#fcf8f7}
+      .app-shell{width:100%;min-height:100dvh;min-height:var(--tg-viewport-stable-height,100dvh);border:0;border-radius:0;box-shadow:none;background:transparent}
+      .app-topbar{min-height:calc(58px + env(safe-area-inset-top,0px))}
+      .app-content{padding:15px 14px calc(112px + env(safe-area-inset-bottom,0px))}
+      .premium-hero{min-height:164px;padding:21px 19px;margin:0 0 13px;border-radius:21px}
+      .premium-hero h1{max-width:255px;font-size:clamp(27px,7vw,32px);line-height:1.13}
+      .premium-hero-copy>p:last-child{max-width:230px;margin-top:8px;font-size:11px}
+      .premium-hero-eyebrow{font-size:8px;letter-spacing:1.2px}
+      .premium-hero-art{position:absolute;right:-37px;bottom:-19px;width:132px;height:120px;margin:0;opacity:.58}
+      .premium-hero-heart{width:76px;height:76px;border-radius:24px;font-size:49px}
+      .premium-hero-spark{top:0;right:12px}
+      .mobile-bottom-nav{position:fixed;inset:auto 0 0;z-index:35;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:calc(68px + env(safe-area-inset-bottom,0px));padding:7px max(14px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border-top:1px solid rgba(230,216,223,.88);background:rgba(255,255,255,.94);box-shadow:0 -8px 26px rgba(77,51,64,.055);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+      .mobile-bottom-nav .mobile-nav-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:50px;padding:5px 8px;border:0;border-radius:13px;color:#9a8791;background:transparent;font-size:10px;font-weight:650;touch-action:manipulation}
+      .mobile-bottom-nav .mobile-nav-link.is-active{color:#a45170;background:#fff0f4}
+      .mobile-nav-icon{font-size:20px;line-height:1.1}
+      .toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+    }
+    @media (max-width:360px) { .app-content{padding-left:11px;padding-right:11px}.premium-hero{padding-left:15px;padding-right:15px}.premium-hero h1{max-width:232px;font-size:26px} }
+    @media (orientation:landscape) and (max-width:900px) { .premium-hero{min-height:138px}.premium-hero-art{right:18px;opacity:.48}.app-content{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))} }
+
+</style>
 </head>
 <body>
     <main class="app-shell" id="appShell">
@@ -7470,6 +7520,18 @@
 
       <div class="app-content">
         <section class="app-view" id="viewWishes" data-app-view="wishes">
+        <section class="premium-hero" aria-labelledby="premiumHeroTitle">
+          <div class="premium-hero-copy">
+            <p class="premium-hero-eyebrow">ВАШЕ ПРОСТРАНСТВО ДЛЯ МЕЧТ</p>
+            <h1 id="premiumHeroTitle">Мечты становятся <em>ближе вместе.</em></h1>
+            <p>Собирайте идеи, планы и маленькие радости в одном месте.</p>
+          </div>
+          <div class="premium-hero-art" aria-hidden="true">
+            <span class="premium-hero-orbit"></span>
+            <span class="premium-hero-heart">♡</span>
+            <span class="premium-hero-spark">✦</span>
+          </div>
+        </section>
           <section class="panel list-card" id="wishlistSection">
             <div class="wish-progress" id="wishProgress" aria-label="Сбывается вместе">
               <div class="progress-top">
@@ -7584,6 +7646,14 @@
         </section>
       </div>
     </div>
+    <nav class="mobile-bottom-nav" aria-label="Основная навигация">
+      <button class="sidebar-link mobile-nav-link is-active" type="button" data-view="wishes" aria-current="page">
+        <span class="mobile-nav-icon" aria-hidden="true">♡</span><span>Желания</span>
+      </button>
+      <button class="sidebar-link mobile-nav-link" type="button" data-view="connection">
+        <span class="mobile-nav-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
+      </button>
+    </nav>
   </main>
 
   <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
