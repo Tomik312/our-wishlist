@@ -3532,6 +3532,557 @@
       }
     }
 
+
+    /* Secondary screens — complete iOS treatment for participants, sharing and app states. */
+    #viewParticipants .participants-card,
+    #viewParticipants .participants-card,
+    #viewConnection .connection-card {
+      width: 100%;
+      margin-inline: auto;
+    }
+
+    #viewConnection .connection-card {
+      max-width: 980px;
+      border-color: var(--ios-separator);
+      box-shadow: 0 10px 30px rgba(47, 33, 41, .045);
+    }
+
+    #viewParticipants .participants-card .section-heading,
+    #viewConnection .connection-card .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--ios-separator);
+    }
+
+    #viewParticipants .participants-card .section-heading h2,
+    #viewConnection .connection-card .section-heading h2 {
+      min-width: 0;
+      margin: 0;
+      color: var(--ios-label);
+      font-size: 17px;
+      font-weight: 680;
+      letter-spacing: -.3px;
+      line-height: 1.3;
+    }
+
+    #viewParticipants .participants-card .tiny-label {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 999px;
+      color: var(--ios-secondary-label);
+      background: var(--ios-secondary-surface);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    #viewParticipants .participants-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #viewParticipants .participant {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+      min-height: 82px;
+      padding: 14px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 17px;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(47, 33, 41, .025);
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+
+    #viewParticipants .participant-avatar {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      border: 1px solid rgba(215, 125, 157, .14);
+      border-radius: 16px;
+      color: #a64e70;
+      background: linear-gradient(145deg, #fff0f5, #f8f2f6);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    #viewParticipants .participant-info {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    #viewParticipants .participant-name {
+      color: var(--ios-label);
+      font-size: 14px;
+      font-weight: 680;
+      letter-spacing: -.15px;
+    }
+
+    #viewParticipants .participant-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 0;
+      color: var(--ios-secondary-label);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    #viewParticipants .participant-state.online {
+      color: #328363;
+      font-weight: 620;
+      animation: none;
+    }
+
+    #viewParticipants .participants-list > .participants-hint {
+      display: grid;
+      grid-column: 1 / -1;
+      place-items: center;
+      min-height: 104px;
+      margin: 0;
+      padding: 20px;
+      border: 1px dashed rgba(201, 101, 134, .24);
+      border-radius: 16px;
+      color: var(--ios-secondary-label);
+      background: linear-gradient(145deg, #fffafd, #faf7f9);
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    #viewParticipants .participants-card > .participants-hint {
+      margin: 15px 2px 0;
+      color: var(--ios-secondary-label);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    #viewParticipants .participants-card > .participants-hint::before {
+      content: "●";
+      display: inline-block;
+      margin-right: 7px;
+      color: #4aa47d;
+      font-size: 9px;
+      vertical-align: 1px;
+    }
+
+    #viewConnection .connection-card {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(320px, 1.1fr);
+      align-items: start;
+      gap: 18px 26px;
+      padding: clamp(20px, 2.6vw, 30px);
+    }
+
+    #viewConnection .connection-card > .section-heading,
+    #viewConnection .connection-card > .invite-code-wrap {
+      grid-column: 1 / -1;
+    }
+
+    @supports selector(.connection-card:has(#connectionActions[hidden])) {
+      #viewConnection .connection-card:has(#connectionActions[hidden]) > .connection-help {
+        grid-column: 1 / -1;
+        min-height: auto;
+      }
+    }
+
+    #viewConnection .connection-card > .section-heading {
+      margin-bottom: 0;
+    }
+
+    #viewConnection .connection-status {
+      flex: 0 0 auto;
+      max-width: 48%;
+      padding: 7px 11px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 999px;
+      color: var(--ios-secondary-label);
+      background: var(--ios-secondary-surface);
+      font-size: 11px;
+      font-weight: 650;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #viewConnection .connection-status[data-state="connected"] {
+      border-color: rgba(67, 159, 119, .2);
+      color: #287b5a;
+      background: #eff8f3;
+    }
+
+    #viewConnection .connection-status[data-state="loading"] {
+      border-color: rgba(201, 101, 134, .22);
+      color: #a64e70;
+      background: #fff2f6;
+    }
+
+    #viewConnection .connection-status[data-state="error"] {
+      border-color: rgba(194, 84, 111, .22);
+      color: #b54864;
+      background: #fff1f3;
+    }
+
+    #viewConnection .connection-help {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-height: 100%;
+      margin: 0;
+      padding: 18px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 16px;
+      color: #71666e;
+      background: #f8f6f8;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    #viewConnection .connection-help::before {
+      content: "♡";
+      display: grid;
+      flex: 0 0 32px;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid rgba(215, 125, 157, .18);
+      border-radius: 11px;
+      color: var(--ios-accent-strong);
+      background: #fff;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    #viewConnection .connection-actions {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #viewConnection .connection-actions > .connection-button {
+      width: 100%;
+      min-height: 50px;
+      border: 1px solid var(--ios-accent-strong);
+      border-radius: 14px;
+      color: #fff;
+      background: var(--ios-accent-strong);
+      box-shadow: 0 5px 14px rgba(201, 101, 134, .16);
+      font-size: 13px;
+      font-weight: 680;
+      letter-spacing: -.1px;
+    }
+
+    #viewConnection .join-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      align-items: stretch;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    #viewConnection .join-row .wish-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      color: var(--ios-label);
+      background: var(--ios-secondary-surface);
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: .3px;
+      text-transform: uppercase;
+    }
+
+    #viewConnection .join-row .wish-input::placeholder {
+      color: #a59aa2;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    #viewConnection .join-row .connection-button {
+      min-width: 0;
+      min-height: 48px;
+      padding: 9px 13px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 13px;
+      color: #645962;
+      background: #fff;
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    #viewConnection .invite-code-wrap {
+      display: grid;
+      gap: 11px;
+      min-width: 0;
+      margin: 0;
+      padding: 18px;
+      border: 1px solid rgba(215, 125, 157, .22);
+      border-radius: 17px;
+      background: linear-gradient(145deg, #fffafd, #fff7fa);
+    }
+
+    #viewConnection .invite-code-wrap > .tiny-label {
+      color: var(--ios-secondary-label);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .25px;
+    }
+
+    #viewConnection .invite-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+      margin: 0;
+    }
+
+    #viewConnection .invite-code-row strong {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 150px;
+      min-height: 52px;
+      padding: 10px 16px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 13px;
+      color: #9f5572;
+      background: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(19px, 2.1vw, 24px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 2.5px;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+
+    #viewConnection .invite-actions {
+      display: flex;
+      flex: 0 1 auto;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    #viewConnection .invite-actions .connection-button {
+      min-width: 112px;
+      min-height: 48px;
+      padding: 9px 13px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 13px;
+      color: #645962;
+      background: #fff;
+      box-shadow: none;
+      font-size: 12px;
+      font-weight: 640;
+    }
+
+    #viewConnection .connection-button:focus-visible,
+    #viewConnection .wish-input:focus-visible {
+      outline: 3px solid rgba(201, 101, 134, .22);
+      outline-offset: 2px;
+    }
+
+    #viewConnection .connection-button:disabled {
+      box-shadow: none;
+      filter: none;
+    }
+
+    .app-view .empty {
+      display: grid;
+      justify-items: center;
+      gap: 9px;
+      min-height: 176px;
+      padding: 26px 18px;
+      border: 1px dashed rgba(201, 101, 134, .22);
+      border-radius: 16px;
+      color: var(--ios-secondary-label);
+      background: linear-gradient(145deg, #fffafd, #faf7f9);
+      text-align: center;
+    }
+
+    .app-view .empty-emoji {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      background: #fff0f5;
+      font-size: 21px;
+    }
+
+    .app-view .empty strong {
+      color: #50444c;
+      font-size: 14px;
+      font-weight: 680;
+    }
+
+    .app-view .empty > span:last-child {
+      max-width: 38ch;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .app-view .loading-state {
+      min-height: 124px;
+      align-content: center;
+      padding: 26px 16px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 15px;
+      background: #faf8fa;
+      font-size: 12px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      #viewParticipants .participant:hover {
+        transform: translateY(-1px);
+        border-color: rgba(201, 101, 134, .22);
+        box-shadow: 0 7px 18px rgba(47, 33, 41, .055);
+      }
+
+      #viewConnection .connection-actions > .connection-button:hover {
+        background: #bc5b7d;
+        box-shadow: 0 7px 18px rgba(201, 101, 134, .2);
+      }
+
+      #viewConnection .join-row .connection-button:hover,
+      #viewConnection .invite-actions .connection-button:hover {
+        border-color: rgba(201, 101, 134, .28);
+        color: #9f5572;
+        background: #fff8fb;
+      }
+    }
+
+    @media (max-width: 760px) {
+      #viewParticipants .participants-card,
+      #viewConnection .connection-card {
+        max-width: none;
+        padding: 16px;
+      }
+
+      #viewParticipants .participants-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      #viewParticipants .participant {
+        min-height: 76px;
+        padding: 12px;
+      }
+
+      #viewConnection .connection-card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      #viewConnection .connection-card > .section-heading,
+      #viewConnection .connection-card > .invite-code-wrap,
+      #viewConnection .connection-help,
+      #viewConnection .connection-actions {
+        grid-column: 1;
+      }
+
+      #viewConnection .connection-help {
+        min-height: auto;
+        padding: 14px;
+        font-size: 12px;
+      }
+
+      #viewConnection .connection-actions { gap: 10px; }
+
+      #viewConnection .invite-code-row {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      #viewConnection .invite-code-row strong {
+        width: 100%;
+        min-height: 50px;
+      }
+
+      #viewConnection .invite-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      #viewConnection .invite-actions .connection-button {
+        min-width: 0;
+        min-height: 46px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      #viewParticipants .participants-card .section-heading,
+      #viewConnection .connection-card .section-heading {
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      #viewParticipants .participants-card .section-heading h2,
+      #viewConnection .connection-card .section-heading h2 {
+        font-size: 15px;
+      }
+
+      #viewParticipants .participants-card .tiny-label,
+      #viewConnection .connection-status {
+        max-width: 48%;
+        padding: 6px 8px;
+        font-size: 10px;
+        white-space: normal;
+      }
+
+      #viewConnection .connection-card {
+        padding: 15px;
+      }
+
+      #viewConnection .invite-code-wrap { padding: 14px; }
+      #viewConnection .invite-actions { gap: 7px; }
+      #viewConnection .invite-actions .connection-button { padding-inline: 8px; }
+    }
+
+    @media (max-width: 350px) {
+      #viewConnection .join-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #viewConnection .join-row .connection-button { width: 100%; }
+
+      #viewConnection .invite-actions {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #viewParticipants .participants-card .section-heading,
+      #viewConnection .connection-card .section-heading {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #viewParticipants .participant,
+      #viewConnection .connection-button,
+      #viewConnection .connection-status {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>

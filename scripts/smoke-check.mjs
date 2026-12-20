@@ -303,3 +303,25 @@ assert.match(wishMenuRender, /window\.visualViewport/, 'Wish menu placement must
 assert.match(wishMenuRender, /spaceBelow < popoverHeight && spaceAbove >= popoverHeight/, 'Wish menu must flip upward when there is insufficient room below');
 assert.match(wishMenuRender, /otherMenu\.open = false/, 'Only one wish action menu may remain open at a time');
 assert.match(wishMenuRender, /row\.classList\.toggle\("menu-open", isOpen\)/, 'The open wish row must appear above neighboring rows');
+
+
+// Secondary screens — responsive participant and room-sharing design system.
+const secondaryDesignStart = html.lastIndexOf('/* Secondary screens — complete iOS treatment');
+assert.notEqual(secondaryDesignStart, -1, 'Secondary screen iOS styles must be present');
+const secondaryDesign = html.slice(secondaryDesignStart);
+const participantsSectionStart = html.indexOf('<section class="app-view" id="viewParticipants"');
+const connectionSectionStart = html.indexOf('<section class="app-view" id="viewConnection"');
+assert.notEqual(participantsSectionStart, -1, 'Participants screen must remain present');
+assert.notEqual(connectionSectionStart, -1, 'Shared access screen must remain present');
+assert.match(secondaryDesign, /#viewParticipants \.participants-list\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s, 'Desktop participants must use a balanced two-column layout');
+assert.match(secondaryDesign, /@media \(max-width: 760px\)[\s\S]*?#viewParticipants \.participants-list\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile participants must use a single-column layout');
+assert.match(secondaryDesign, /#viewConnection \.connection-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*\.9fr\) minmax\(320px,\s*1\.1fr\)/s, 'Desktop connection screen must balance guidance and actions in two columns');
+assert.match(secondaryDesign, /@media \(max-width: 760px\)[\s\S]*?#viewConnection \.connection-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile connection screen must stack all sections');
+assert.match(secondaryDesign, /#viewConnection \.connection-status\[data-state="connected"\]/, 'Connected status must have its own visual treatment');
+assert.match(secondaryDesign, /#viewConnection \.connection-status\[data-state="error"\]/, 'Connection errors must have a distinct visual treatment');
+assert.match(secondaryDesign, /#viewConnection \.invite-actions\s*\{[^}]*display:\s*grid/s, 'Mobile invitation actions must fit into equal-width controls');
+assert.match(secondaryDesign, /min-height:\s*48px/, 'Connection actions must retain comfortable tap targets');
+assert.match(secondaryDesign, /\.app-view \.empty\s*\{/, 'Empty states must match the shared application surfaces');
+assert.match(secondaryDesign, /\.app-view \.loading-state\s*\{/, 'Loading states must match the shared application surfaces');
+
+assert.match(secondaryDesign, /@supports selector\(\.connection-card:has\(#connectionActions\[hidden\]\)\)[\s\S]*?grid-column:\s*1 \/ -1/s, 'Connected shared access must use the full content width when room actions are hidden');
