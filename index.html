@@ -600,6 +600,28 @@
       .participant-avatar { flex-basis: 38px; width: 38px; height: 38px; }
     }
 
+    .loading-state {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      padding: 28px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    .loading-state::before {
+      content: "";
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3d9e2;
+      border-top-color: var(--pink-dark);
+      border-radius: 50%;
+      animation: wish-spin .8s linear infinite;
+    }
+    .connection-status[data-state="loading"] { color: #b65f7d; }
+    .connection-status[data-state="error"] { color: #b65f7d; }
+    @keyframes wish-spin { to { transform: rotate(360deg); } }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: .01ms !important;
@@ -622,7 +644,7 @@
     <section class="panel connection-card" aria-label="Подключение общего списка">
       <div class="section-heading">
         <h2>Общий доступ 💌</h2>
-        <span class="tiny-label" id="connectionStatus">Не подключено</span>
+        <span class="tiny-label connection-status" id="connectionStatus" data-state="idle">Не подключено</span>
       </div>
       <p class="connection-help" id="connectionHelp">Создай общий список и отправь код приглашения второму человеку.</p>
       <div class="connection-actions" id="connectionActions">
@@ -733,6 +755,7 @@
         participantList: $("participantList"),
         participantsCount: $("participantsCount")
       };
+      elements.submit = elements.form.querySelector('button[type="submit"]');
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
       let supabaseClient = null;
@@ -742,6 +765,11 @@
       let channel = null;
       let toastTimer = null;
       let busy = false;
+      let busyAction = null;
+      let appReady = false;
+      let addBusy = false;
+      let copyBusy = false;
+      const pendingWishActions = new Set();
       let currentUserId = null;
       let roomProfiles = [];
       let presenceUsers = new Set();
@@ -763,21 +791,71 @@
         toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2200);
       }
 
-      function setBusy(value) {
+      function updateActionButtons() {
+        const disabled = !appReady || busy;
+        elements.create.disabled = disabled;
+        elements.join.disabled = disabled;
+        elements.copyInvite.disabled = disabled || copyBusy;
+        elements.create.textContent = busy && busyAction === "create" ? "Создаём список…" : "Создать общий список";
+        elements.join.textContent = busy && busyAction === "join" ? "Подключаемся…" : "Войти";
+        elements.copyInvite.textContent = copyBusy ? "Копируем…" : "Копировать";
+        elements.submit.disabled = addBusy || !roomId;
+        elements.input.disabled = addBusy || !roomId;
+        elements.submit.textContent = addBusy ? "Добавляем…" : "Добавить";
+      }
+
+      function setBusy(value, action = null) {
         busy = value;
-        [elements.create, elements.join, elements.copyInvite].forEach(button => {
-          if (button) button.disabled = value;
-        });
+        busyAction = value ? action : null;
+        updateActionButtons();
+      }
+
+      function setAddBusy(value) {
+        addBusy = value;
+        elements.form.setAttribute("aria-busy", String(value));
+        updateActionButtons();
+      }
+
+      function getFriendlyError(error, fallback) {
+        const message = String(error && error.message ? error.message : "").trim();
+        const code = String(error && error.code ? error.code : "");
+        const normalized = (message + " " + code).toLowerCase();
+        if (normalized.includes("already has two") || message.includes("уже два участника")) {
+          return "В списке уже два участника.";
+        }
+        if (normalized.includes("invalid") && normalized.includes("session")) {
+          return "Сессия устарела. Закрой и снова открой приложение в Telegram.";
+        }
+        if (normalized.includes("permission denied") || normalized.includes("row-level security") || code === "42501") {
+          return "Не хватает прав для этого действия. Попробуй открыть приложение заново.";
+        }
+        if (normalized.includes("failed to fetch") || normalized.includes("network") || normalized.includes("load failed")) {
+          return "Нет связи с сервером. Проверь интернет и повтори попытку.";
+        }
+        if (message.includes("Неверный код приглашения")) return "Код приглашения не найден. Проверь его и попробуй снова.";
+        if (message && message.length <= 180) return message;
+        return fallback;
+      }
+
+      function renderListLoading(message = "Загружаем ваши желания…") {
+        elements.list.replaceChildren();
+        const state = document.createElement("div");
+        state.className = "loading-state";
+        state.textContent = message;
+        elements.list.appendChild(state);
+        elements.list.setAttribute("aria-busy", "true");
       }
 
       function updateConnectionUI(connected) {
         elements.status.textContent = connected ? "Подключено 💗" : "Не подключено";
+        elements.status.dataset.state = connected ? "connected" : "idle";
         elements.help.textContent = connected
           ? "Это общий список. Изменения будут видны обоим участникам."
           : "Создай общий список и отправь код приглашения второму человеку.";
         elements.actions.hidden = connected;
         elements.inviteWrap.hidden = !connected || !inviteCode;
         if (inviteCode) elements.inviteText.textContent = inviteCode;
+        updateActionButtons();
       }
 
       function updateProgress() {
@@ -837,6 +915,9 @@
           check.setAttribute("aria-label", wish.done ? "Снять отметку выполнения" : "Отметить выполненным");
           check.setAttribute("aria-pressed", String(wish.done));
           check.textContent = wish.done ? "✓" : "";
+          const pending = pendingWishActions.has(wish.id);
+          check.disabled = pending;
+          check.setAttribute("aria-busy", String(pending));
           check.addEventListener("click", () => toggleWish(wish.id, check));
 
           const text = document.createElement("span");
@@ -847,7 +928,9 @@
           remove.className = "delete-button";
           remove.type = "button";
           remove.setAttribute("aria-label", "Удалить желание");
-          remove.textContent = "×";
+          remove.textContent = pending ? "…" : "×";
+          remove.disabled = pending;
+          remove.setAttribute("aria-busy", String(pending));
           remove.addEventListener("click", () => deleteWish(wish.id));
           row.append(check, text, remove);
           elements.list.appendChild(row);
@@ -965,16 +1048,21 @@
 
       async function loadRoomItems() {
         if (!roomId) return;
-        const { data, error } = await supabaseClient
-          .from("wishlist_items")
-          .select("id, text, done")
-          .eq("room_id", roomId)
-          .order("created_at", { ascending: true });
-        if (error) throw error;
-        wishes = (data || []).map(item => ({
-          id: item.id, text: item.text, done: item.done
-        }));
-        render();
+        elements.list.setAttribute("aria-busy", "true");
+        try {
+          const { data, error } = await supabaseClient
+            .from("wishlist_items")
+            .select("id, text, done")
+            .eq("room_id", roomId)
+            .order("created_at", { ascending: true });
+          if (error) throw error;
+          wishes = (data || []).map(item => ({
+            id: item.id, text: item.text, done: item.done
+          }));
+          render();
+        } finally {
+          elements.list.setAttribute("aria-busy", "false");
+        }
       }
 
       async function subscribeToRoom() {
@@ -1019,6 +1107,7 @@
         roomId = id;
         inviteCode = code || null;
         localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
+        renderListLoading();
         await loadRoomItems();
         await refreshRoomProfiles();
         await subscribeToRoom();
@@ -1026,8 +1115,8 @@
       }
 
       async function createRoom() {
-        if (busy) return;
-        setBusy(true);
+        if (!appReady || busy) return;
+        setBusy(true, "create");
         try {
           await ensureSignedIn();
           const { data, error } = await supabaseClient.rpc("create_wishlist_room");
@@ -1047,20 +1136,20 @@
           showToast("Общий список создан! Отправь код второму человеку 💌");
         } catch (error) {
           console.error(error);
-          showToast("Не получилось создать список: " + (error.message || "проверь подключение"));
+          showToast("Не получилось создать список: " + getFriendlyError(error, "Проверь подключение и попробуй снова."));
         } finally {
           setBusy(false);
         }
       }
 
       async function joinRoom() {
-        if (busy) return;
+        if (!appReady || busy) return;
         const code = elements.inviteInput.value.trim().toUpperCase();
         if (!code) {
           showToast("Введи код приглашения");
           return;
         }
-        setBusy(true);
+        setBusy(true, "join");
         try {
           await ensureSignedIn();
           const { data, error } = await supabaseClient.rpc("join_wishlist_room", {
@@ -1074,7 +1163,7 @@
           showToast("Ты подключён(а) к общему списку 💗");
         } catch (error) {
           console.error(error);
-          showToast("Не удалось войти: " + (error.message || "проверь код"));
+          showToast("Не удалось войти: " + getFriendlyError(error, "Проверь код и подключение."));
         } finally {
           setBusy(false);
         }
@@ -1090,18 +1179,33 @@
           showToast("Сначала подключи общий список");
           return false;
         }
-        const { error } = await supabaseClient.from("wishlist_items").insert({
-          room_id: roomId, text: cleanText, done: false
-        });
-        if (error) {
+        if (addBusy) return false;
+        setAddBusy(true);
+        try {
+          const { error } = await supabaseClient.from("wishlist_items").insert({
+            room_id: roomId, text: cleanText, done: false
+          });
+          if (error) throw error;
+
+          let refreshFailed = false;
+          try {
+            await loadRoomItems();
+          } catch (refreshError) {
+            refreshFailed = true;
+            console.error("Желание сохранено, но список не удалось обновить:", refreshError);
+          }
+          showToast(refreshFailed
+            ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
+            : "Желание добавлено ✨");
+          await notifyRoom("new_wish", cleanText);
+          return true;
+        } catch (error) {
           console.error(error);
-          showToast("Не удалось добавить желание");
+          showToast("Не удалось добавить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
           return false;
+        } finally {
+          setAddBusy(false);
         }
-        await loadRoomItems();
-        showToast("Желание добавлено ✨");
-        await notifyRoom("new_wish", cleanText);
-        return true;
       }
 
       async function toggleWish(id, button) {
@@ -1110,18 +1214,34 @@
           return;
         }
         const wish = wishes.find(item => item.id === id);
-        if (!wish) return;
+        if (!wish || pendingWishActions.has(id)) return;
+        pendingWishActions.add(id);
+        render();
         const nextDone = !wish.done;
-        if (nextDone) sparkleAt(button);
-        const { error } = await supabaseClient
-          .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
-        if (error) {
+        try {
+          if (nextDone && button && button.isConnected) sparkleAt(button);
+          const { error } = await supabaseClient
+            .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
+          if (error) throw error;
+
+          let refreshFailed = false;
+          try {
+            await loadRoomItems();
+          } catch (refreshError) {
+            refreshFailed = true;
+            console.error("Изменение сохранено, но список не удалось обновить:", refreshError);
+          }
+          await notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
+          showToast(refreshFailed
+            ? "Изменение сохранено. Список обновится при следующем открытии."
+            : (nextDone ? "Желание отмечено выполненным 💗" : "Отметка снята"));
+        } catch (error) {
           console.error(error);
-          showToast("Не удалось изменить желание");
-          return;
+          showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+        } finally {
+          pendingWishActions.delete(id);
+          render();
         }
-        await loadRoomItems();
-        await notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
       }
 
       async function deleteWish(id) {
@@ -1129,19 +1249,36 @@
           showToast("Сначала подключи общий список");
           return;
         }
-        const { error } = await supabaseClient
-          .from("wishlist_items").delete().eq("id", id).eq("room_id", roomId);
-        if (error) {
+        if (pendingWishActions.has(id)) return;
+        pendingWishActions.add(id);
+        render();
+        try {
+          const { error } = await supabaseClient
+            .from("wishlist_items").delete().eq("id", id).eq("room_id", roomId);
+          if (error) throw error;
+
+          let refreshFailed = false;
+          try {
+            await loadRoomItems();
+          } catch (refreshError) {
+            refreshFailed = true;
+            console.error("Удаление сохранено, но список не удалось обновить:", refreshError);
+          }
+          showToast(refreshFailed
+            ? "Желание удалено. Список обновится при следующем открытии."
+            : "Желание удалено");
+        } catch (error) {
           console.error(error);
-          showToast("Не удалось удалить желание");
-          return;
+          showToast("Не удалось удалить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+        } finally {
+          pendingWishActions.delete(id);
+          render();
         }
-        await loadRoomItems();
-        showToast("Желание удалено");
       }
 
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (addBusy) return;
         const added = await addWish(elements.input.value);
         if (added) {
           elements.input.value = "";
@@ -1151,12 +1288,18 @@
       elements.create.addEventListener("click", createRoom);
       elements.join.addEventListener("click", joinRoom);
       elements.copyInvite.addEventListener("click", async () => {
-        if (!inviteCode) return;
+        if (!appReady || busy || copyBusy || !inviteCode) return;
+        copyBusy = true;
+        updateActionButtons();
         try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
           await navigator.clipboard.writeText(inviteCode);
           showToast("Код скопирован");
         } catch (_) {
-          showToast("Код: " + inviteCode);
+          showToast("Не удалось скопировать. Код: " + inviteCode);
+        } finally {
+          copyBusy = false;
+          updateActionButtons();
         }
       });
       elements.inviteInput.addEventListener("input", () => {
@@ -1164,6 +1307,13 @@
       });
 
       async function init() {
+        elements.status.textContent = "Подключаемся…";
+        elements.status.dataset.state = "loading";
+        elements.help.textContent = "Проверяем подключение и загружаем общий список.";
+        elements.actions.hidden = false;
+        elements.status.setAttribute("aria-live", "polite");
+        updateActionButtons();
+        renderListLoading("Подключаемся к общему списку…");
         if (telegram) {
           try {
             telegram.ready();
@@ -1211,14 +1361,20 @@
         } else {
           updateConnectionUI(false);
         }
+        appReady = true;
+        updateActionButtons();
       }
 
       init().catch(error => {
         console.error("Ошибка запуска:", error);
+        appReady = false;
         elements.status.textContent = "Ошибка подключения";
-        elements.help.textContent = error.message || "Проверь настройки Supabase.";
-        updateConnectionUI(false);
-        showToast("Не удалось подключиться к Supabase");
+        elements.status.dataset.state = "error";
+        elements.help.textContent = getFriendlyError(error, "Проверь подключение и открой приложение снова.");
+        elements.actions.hidden = false;
+        updateActionButtons();
+        renderListLoading("Не удалось загрузить список. Проверь подключение и перезапусти приложение.");
+        showToast("Ошибка запуска: " + getFriendlyError(error, "Проверь подключение."));
       });
     })();
   </script>
