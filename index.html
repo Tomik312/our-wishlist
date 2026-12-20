@@ -1033,6 +1033,7 @@
       let currentUserId = null;
       let roomProfiles = [];
       let presenceUsers = new Set();
+      let listLoadSequence = 0;
 
       function createId() {
         return window.crypto && crypto.randomUUID
@@ -1329,22 +1330,65 @@
       }
 
       async function loadRoomItems() {
-        if (!roomId) return;
+        const requestedRoomId = roomId;
+        if (!requestedRoomId) return;
+        const requestSequence = ++listLoadSequence;
         elements.list.setAttribute("aria-busy", "true");
         try {
           const { data, error } = await supabaseClient
             .from("wishlist_items")
             .select("id, text, done")
-            .eq("room_id", roomId)
+            .eq("room_id", requestedRoomId)
             .order("created_at", { ascending: true });
           if (error) throw error;
+          if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
           wishes = (data || []).map(item => ({
             id: item.id, text: item.text, done: item.done
           }));
           render();
         } finally {
-          elements.list.setAttribute("aria-busy", "false");
+          if (requestSequence === listLoadSequence && requestedRoomId === roomId) {
+            elements.list.setAttribute("aria-busy", "false");
+          }
         }
+      }
+
+      function applyRealtimeChange(payload) {
+        const eventType = payload && payload.eventType;
+        const row = payload && payload.new ? payload.new : null;
+
+        if (eventType === "DELETE") {
+          const deletedId = payload.old && payload.old.id;
+          if (!deletedId) {
+            loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+            return;
+          }
+          listLoadSequence += 1;
+          const nextWishes = wishes.filter(item => item.id !== deletedId);
+          if (nextWishes.length !== wishes.length) {
+            wishes = nextWishes;
+            render();
+          }
+          elements.list.setAttribute("aria-busy", "false");
+          return;
+        }
+
+        if ((eventType === "INSERT" || eventType === "UPDATE") && row && row.id) {
+          listLoadSequence += 1;
+          const index = wishes.findIndex(item => item.id === row.id);
+          if (index === -1 && eventType === "UPDATE") {
+            loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+            return;
+          }
+          const updatedWish = { id: row.id, text: row.text, done: Boolean(row.done) };
+          if (index === -1) wishes.push(updatedWish);
+          else wishes[index] = updatedWish;
+          render();
+          elements.list.setAttribute("aria-busy", "false");
+          return;
+        }
+
+        loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
       }
 
       async function subscribeToRoom() {
@@ -1357,10 +1401,8 @@
           .on("postgres_changes", {
             event: "*", schema: "public", table: "wishlist_items",
             filter: "room_id=eq." + roomId
-          }, () => {
-            loadRoomItems().catch(error => {
-              console.error("Не удалось обновить общий список:", error);
-            });
+          }, payload => {
+            applyRealtimeChange(payload);
           })
           .on("presence", { event: "sync" }, () => {
             const state = channel.presenceState();
@@ -1540,29 +1582,44 @@
           return;
         }
         if (pendingWishActions.has(id)) return;
+
+        const targetRoomId = roomId;
+        const wishIndex = wishes.findIndex(item => item.id === id);
+        if (wishIndex === -1) return;
+        const [removedWish] = wishes.splice(wishIndex, 1);
         pendingWishActions.add(id);
+        listLoadSequence += 1;
         render();
+        elements.list.setAttribute("aria-busy", "false");
+
         try {
           const { error } = await supabaseClient
-            .from("wishlist_items").delete().eq("id", id).eq("room_id", roomId);
+            .from("wishlist_items").delete().eq("id", id).eq("room_id", targetRoomId);
           if (error) throw error;
 
-          let refreshFailed = false;
-          try {
-            await loadRoomItems();
-          } catch (refreshError) {
-            refreshFailed = true;
-            console.error("Удаление сохранено, но список не удалось обновить:", refreshError);
+          if (roomId === targetRoomId) {
+            wishes = wishes.filter(item => item.id !== id);
+            render();
           }
-          showToast(refreshFailed
-            ? "Желание удалено. Список обновится при следующем открытии."
-            : "Желание удалено");
+          showToast("Желание удалено");
         } catch (error) {
           console.error(error);
+          if (roomId === targetRoomId && !wishes.some(item => item.id === id)) {
+            wishes.splice(Math.min(wishIndex, wishes.length), 0, removedWish);
+            render();
+          }
           showToast("Не удалось удалить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+
+          if (roomId === targetRoomId) {
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось проверить список после ошибки удаления:", refreshError);
+            }
+          }
         } finally {
           pendingWishActions.delete(id);
-          render();
+          if (roomId === targetRoomId) render();
         }
       }
 
