@@ -76,10 +76,9 @@ assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500
 assert.match(html, /event\.key === "Enter"/, 'Enter must save an edited wish');
 assert.match(html, /event\.key === "Escape"/, 'Escape must cancel wish editing');
 assert.match(html, /\.update\(\{ text: cleanText \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Wish edits must update only the selected item in the active room');
-assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-actions \.edit-button[\s\S]*?display: grid !important/, 'Edit button must be explicitly visible on mobile');
-assert.match(html, /\.wish-actions \.edit-button::after[\s\S]*?content: "Изменить"/, 'Mobile edit button must have a visible text label');
-assert.match(html, /\.wish-actions \.edit-button[\s\S]*?height: 40px/, 'Mobile edit button must have a comfortable touch target');
-assert.match(html, /@media \(max-width: 350px\)[\s\S]*?content: "Править"/, 'Edit button label must fit very narrow phones');
+assert.match(html, /\.wish-actions \.edit-button \{[\s\S]*?display: grid !important/, 'Edit button must be explicitly visible at every viewport width');
+assert.match(html, /min-width: 82px[\s\S]*?height: 40px/, 'Edit button must have a comfortable touch target at every viewport width');
+assert.match(html, /edit\.textContent = "Изменить"/, 'Edit button must contain a visible text label independent of CSS media queries');
 assert.match(html, /Не удалось сохранить изменение[\s\S]*?loadRoomItems\(\)/, 'Failed edits must show an error and reconcile from the database');
 assert.match(html, /async function syncDeletedWishes\(\)/, 'Missed deletes must be reconciled automatically');
 assert.match(html, /\.from\("wishlist_items"\)\s*\.select\("id"\)\s*\.eq\("room_id", requestedRoomId\)/, 'Fallback sync must fetch only wish IDs in the active room');
