@@ -2394,6 +2394,83 @@
       .app-topbar-tag { display: none; }
     }
 
+  
+
+    /* Compact add-wish action for the home screen. */
+    .add-wish-entry {
+      display: flex;
+      justify-content: center;
+      margin: 4px 0 16px;
+    }
+
+    .add-wish-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 52px;
+      padding: 5px 17px 5px 6px;
+      border: 1px solid rgba(220,169,189,.32);
+      border-radius: 999px;
+      color: #a45d7a;
+      background: rgba(255,255,255,.82);
+      box-shadow: 0 5px 15px rgba(137,82,108,.055);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .add-wish-plus {
+      display: grid;
+      flex: 0 0 40px;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(135deg,#eea2b8,#e68eaa);
+      box-shadow: 0 5px 13px rgba(211,119,153,.2);
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .add-wish-toggle:focus-visible {
+      outline: 3px solid rgba(194,103,137,.38);
+      outline-offset: 3px;
+    }
+
+    .add-wish-toggle:active { transform: scale(.98); }
+
+    .add-wish-composer { margin-bottom: 16px; }
+    .add-wish-composer[hidden] { display: none !important; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .add-wish-toggle:hover {
+        background: #fff7fa;
+        box-shadow: 0 8px 18px rgba(137,82,108,.09);
+      }
+    }
+
+    @media (max-width: 430px) {
+      .add-wish-toggle {
+        min-height: 52px;
+        padding-right: 15px;
+        font-size: 13px;
+      }
+
+      .add-wish-plus {
+        flex-basis: 42px;
+        width: 42px;
+        height: 42px;
+      }
+
+      .add-wish-composer .add-form { flex-direction: column; }
+      .add-wish-composer .add-button { min-height: 48px; }
+    }
+
   </style>
 </head>
 <body>
@@ -2408,14 +2485,11 @@
       <p class="sidebar-label">РАЗДЕЛЫ</p>
       <nav class="sidebar-nav" aria-label="Разделы приложения">
         <button class="sidebar-link is-active" type="button" data-view="wishes" aria-current="page">
-          <span class="sidebar-icon" aria-hidden="true">♡</span><span>Желания</span>
+          <span class="sidebar-icon" aria-hidden="true">⌂</span><span>Главная</span>
           <span class="sidebar-badge" id="sidebarWishCount">0</span>
         </button>
         <button class="sidebar-link" type="button" data-view="participants">
           <span class="sidebar-icon" aria-hidden="true">♧</span><span>Участники</span>
-        </button>
-        <button class="sidebar-link" type="button" data-view="progress">
-          <span class="sidebar-icon" aria-hidden="true">▤</span><span>Прогресс</span>
         </button>
         <button class="sidebar-link" type="button" data-view="connection">
           <span class="sidebar-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
@@ -2433,17 +2507,28 @@
     <div class="app-main">
       <header class="app-topbar">
         <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Открыть меню" aria-controls="appSidebar" aria-expanded="false">☰</button>
-        <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong><span aria-hidden="true">/</span><span id="appTopbarTitle">Желания</span></div>
+        <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong><span aria-hidden="true">/</span><span id="appTopbarTitle">Главная</span></div>
         <span class="app-topbar-tag">ВМЕСТЕ ♡</span>
       </header>
 
       <div class="app-content">
         <section class="app-view" id="viewWishes" data-app-view="wishes">
           <header class="page-heading">
-            <p class="page-eyebrow">ВАША МАЛЕНЬКАЯ КОЛЛЕКЦИЯ МЕЧТ</p>
-            <h1>Наши желания</h1>
-            <p>Собирайте моменты, которые хочется разделить вместе</p>
+            <p class="page-eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
+            <h1>Главная</h1>
+            <p>Все желания и общий прогресс — в одном месте</p>
           </header>
+
+          <section class="panel progress-card" aria-label="Прогресс желаний">
+            <div class="progress-top">
+              <span class="progress-title">Наш общий прогресс</span>
+              <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
+            </div>
+            <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Выполненные желания" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="progress-note" id="progressNote">Каждое желание — ещё один повод быть счастливыми 💕</p>
+          </section>
 
           <section class="panel list-card" id="wishlistSection">
             <div class="section-heading">
@@ -2474,8 +2559,14 @@
             <div class="wish-list" id="wishList" aria-live="polite"></div>
           </section>
 
-          <section class="panel add-card">
-            <h2>Добавить мечту ✨</h2>
+          <div class="add-wish-entry">
+            <button class="add-wish-toggle" id="addWishToggle" type="button" aria-expanded="false" aria-controls="addWishComposer">
+              <span class="add-wish-plus" aria-hidden="true">+</span>
+              <span>Добавить мечту</span>
+            </button>
+          </div>
+          <section class="panel add-card add-wish-composer" id="addWishComposer" hidden>
+            <h2>Новая мечта</h2>
             <form class="add-form" id="addForm">
               <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Например, устроить сюрприз..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
               <button class="add-button" type="submit">Добавить</button>
@@ -2499,24 +2590,6 @@
               <div class="participants-hint">Профили появятся, когда участники откроют приложение в Telegram.</div>
             </div>
             <p class="participants-hint">Зелёная точка показывает, кто сейчас онлайн.</p>
-          </section>
-        </section>
-
-        <section class="app-view" id="viewProgress" data-app-view="progress" hidden>
-          <header class="page-heading">
-            <p class="page-eyebrow">ВАШИ ОБЩИЕ ДОСТИЖЕНИЯ</p>
-            <h1>Наш прогресс</h1>
-            <p>Каждая исполненная мечта — ваша общая история</p>
-          </header>
-          <section class="panel progress-card" aria-label="Прогресс желаний">
-            <div class="progress-top">
-              <span class="progress-title">Наш общий прогресс</span>
-              <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
-            </div>
-            <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Выполненные желания" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div class="progress-fill" id="progressFill"></div>
-            </div>
-            <p class="progress-note" id="progressNote">Каждое желание — ещё один повод быть счастливыми 💕</p>
           </section>
         </section>
 
@@ -2589,6 +2662,8 @@
         shareInvite: $("shareInviteButton"),
         participantList: $("participantList"),
         participantsCount: $("participantsCount"),
+        addWishToggle: $("addWishToggle"),
+        addWishComposer: $("addWishComposer"),
         sidebarWishCount: $("sidebarWishCount"),
         filterBar: document.querySelector(".wish-filters"),
         filterButtons: [...document.querySelectorAll(".wish-filter")],
@@ -2615,14 +2690,12 @@
       const appViews = {
         wishes: $("viewWishes"),
         participants: $("viewParticipants"),
-        progress: $("viewProgress"),
         connection: $("viewConnection")
       };
       const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
       const appViewLabels = {
-        wishes: "Желания",
+        wishes: "Главная",
         participants: "Участники",
-        progress: "Прогресс",
         connection: "Общий доступ"
       };
 
@@ -3634,13 +3707,25 @@
         render();
         elements.searchInput.focus();
       });
+      function setAddWishComposerOpen(isOpen) {
+        if (!elements.addWishToggle || !elements.addWishComposer) return;
+        elements.addWishComposer.hidden = !isOpen;
+        elements.addWishToggle.setAttribute("aria-expanded", String(isOpen));
+        if (isOpen) elements.input.focus();
+      }
+
+      elements.addWishToggle.addEventListener("click", () => {
+        setAddWishComposerOpen(!elements.addWishComposer.hidden);
+      });
+
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
         if (addBusy) return;
         const added = await addWish(elements.input.value);
         if (added) {
           elements.input.value = "";
-          elements.input.focus();
+          setAddWishComposerOpen(false);
+          elements.addWishToggle.focus();
         }
       });
       elements.create.addEventListener("click", createRoom);
