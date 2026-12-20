@@ -571,3 +571,8 @@ assert.match(html, /#viewWishes\[hidden\],[\s\S]*?#viewConnection\[hidden\]\s*\{
 // Keep the overflow menu clear of the progress counter in the wishlist header.
 assert.match(html, /#wishProgress \.progress-count\s*\{[^}]*margin-right:\s*44px/s, 'The progress counter must reserve space for the top-right tools menu');
 assert.match(html, /@media \(max-width: 760px\)[\s\S]*?#wishProgress \.progress-count\s*\{[^}]*margin-right:\s*46px/s, 'Mobile progress counter must reserve space for the top-right tools menu');
+
+
+// The empty-state CTA must not duplicate the add-wish button above the bottom action.
+assert.doesNotMatch(html, /addFirstWish|Добавить первую мечту/, 'The empty state must not render a second add-wish CTA above the bottom action');
+assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure">[\s\S]*?<span>Добавить мечту<\/span>/, 'The single add-wish action must remain at the bottom of the wishlist block');

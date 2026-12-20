@@ -7748,14 +7748,9 @@
           const desc = document.createElement("span");
           desc.className = "empty-description";
           desc.textContent = "Добавьте желание, которое хотите исполнить вместе.";
-          const addFirstWish = document.createElement("button");
-          addFirstWish.className = "empty-action";
-          addFirstWish.type = "button";
-          addFirstWish.textContent = "Добавить первую мечту";
-          addFirstWish.addEventListener("click", () => {
-            elements.addWishDisclosure.open = true;
-          });
-          empty.append(emoji, title, desc, addFirstWish);
+          // The primary add-wish action lives at the bottom of the wishlist block.
+          // Keep the empty state informational so it does not create a second CTA mid-list.
+          empty.append(emoji, title, desc);
           elements.list.appendChild(empty);
           updateProgress();
           return;
