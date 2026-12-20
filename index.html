@@ -3509,6 +3509,29 @@
       }
     }
 
+
+    /* Wish action menu visibility — prevent clipping and keep popovers inside the visible viewport. */
+    .app-view .wish-list {
+      overflow: visible;
+    }
+
+    .app-view .wish.menu-open {
+      z-index: 4;
+    }
+
+    .wish-menu.opens-upward .wish-menu-popover {
+      top: auto;
+      bottom: calc(100% + 7px);
+      transform-origin: bottom right;
+    }
+
+    @media (max-width: 760px) {
+      .wish-menu-popover {
+        min-width: 168px;
+        max-width: min(220px, calc(100vw - 42px));
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -4166,6 +4189,30 @@
 
             menuPopover.append(edit, remove);
             menuDetails.append(menuTrigger, menuPopover);
+            menuDetails.addEventListener("toggle", () => {
+              const isOpen = menuDetails.open;
+              row.classList.toggle("menu-open", isOpen);
+              menuDetails.classList.remove("opens-upward");
+              if (!isOpen) return;
+
+              elements.list.querySelectorAll(".wish-menu[open]").forEach(otherMenu => {
+                if (otherMenu !== menuDetails) otherMenu.open = false;
+              });
+
+              const menuBounds = menuDetails.getBoundingClientRect();
+              const popoverHeight = menuPopover.getBoundingClientRect().height;
+              const visibleViewport = window.visualViewport;
+              const viewportTop = visibleViewport ? visibleViewport.offsetTop : 0;
+              const viewportBottom = visibleViewport
+                ? visibleViewport.offsetTop + visibleViewport.height
+                : window.innerHeight;
+              const spaceAbove = menuBounds.top - viewportTop - 8;
+              const spaceBelow = viewportBottom - menuBounds.bottom - 8;
+              menuDetails.classList.toggle(
+                "opens-upward",
+                spaceBelow < popoverHeight && spaceAbove >= popoverHeight
+              );
+            });
             actions.append(menuDetails);
             row.append(check, text, actions);
           }

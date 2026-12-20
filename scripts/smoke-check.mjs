@@ -287,3 +287,19 @@ assert.match(addWishFix, /\.add-wish-toggle\s*\{[^}]*width:\s*auto/s, 'Add-wish 
 assert.match(addWishFix, /\.add-wish-toggle\s*\{[^}]*max-width:\s*max-content/s, 'Add-wish summary must remain content-sized');
 assert.match(addWishFix, /\.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s, 'Compact add-wish summary must retain accessible tap height');
 assert.match(addWishFix, /@media \(max-width: 430px\)[\s\S]*?\.add-wish-toggle\s*\{[^}]*font-size:\s*10px/s, 'Narrow mobile add-wish summary must use compact text sizing');
+
+
+// Wish action popover visibility — menus must escape the grouped-list clipping and flip near viewport edges.
+const wishMenuFixStart = html.lastIndexOf('/* Wish action menu visibility');
+assert.notEqual(wishMenuFixStart, -1, 'Wish action menu visibility styles must be present');
+const wishMenuFix = html.slice(wishMenuFixStart);
+assert.match(wishMenuFix, /\.app-view \.wish-list\s*\{[^}]*overflow:\s*visible/s, 'Wish menus must not be clipped by the grouped list');
+assert.match(wishMenuFix, /\.wish-menu\.opens-upward \.wish-menu-popover\s*\{[^}]*bottom:\s*calc\(100% \+ 7px\)/s, 'Wish action menus must support upward placement');
+const wishMenuRenderStart = html.indexOf('const menuDetails = document.createElement("details")');
+assert.notEqual(wishMenuRenderStart, -1, 'Wish action menu rendering must remain present');
+const wishMenuRender = html.slice(wishMenuRenderStart, wishMenuRenderStart + 4200);
+assert.match(wishMenuRender, /menuDetails\.addEventListener\("toggle"/, 'Wish action menus must calculate placement when opened');
+assert.match(wishMenuRender, /window\.visualViewport/, 'Wish menu placement must account for the visible Telegram/mobile viewport');
+assert.match(wishMenuRender, /spaceBelow < popoverHeight && spaceAbove >= popoverHeight/, 'Wish menu must flip upward when there is insufficient room below');
+assert.match(wishMenuRender, /otherMenu\.open = false/, 'Only one wish action menu may remain open at a time');
+assert.match(wishMenuRender, /row\.classList\.toggle\("menu-open", isOpen\)/, 'The open wish row must appear above neighboring rows');
