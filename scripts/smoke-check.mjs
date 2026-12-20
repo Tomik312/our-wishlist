@@ -164,3 +164,23 @@ assert.match(html, /\.invite-actions[\s\S]*?grid-template-columns: repeat\(2, mi
 assert.match(html, /\.invite-actions \.connection-button[\s\S]*?min-height: 48px/, 'Mobile invitation actions must have comfortable touch targets');
 
 assert.doesNotMatch(html.slice(html.indexOf('async function shareInvite'), html.indexOf('elements.shareInvite.addEventListener')), /\\\\n/, 'Shared invitation must contain real newline escapes, not literal backslash-n text');
+
+
+// Cute refresh — phase 3: shared app surfaces and mobile touch comfort.
+assert.match(html, /--cute-surface:/, 'Cute app theme must define a shared surface token');
+assert.match(html, /--cute-border:/, 'Cute app theme must define a shared border token');
+assert.match(html, /\.page-heading::after/, 'Page headings must use the subtle decorative accent');
+assert.match(html, /\.app-view \.panel\s*\{[^}]*box-shadow:/s, 'All app panels must share a consistent elevated surface');
+assert.match(html, /\.app-view \.progress-track\s*\{[^}]*height:\s*14px/s, 'Progress must use the refreshed, more visible track');
+assert.match(html, /\.app-view \.connection-help\s*\{[^}]*background:/s, 'Connection guidance must be presented as a distinct soft surface');
+assert.match(html, /\.sidebar-toggle\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile navigation toggle must meet the 44px touch target');
+assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.page-heading::after\s*\{\s*display:\s*none/s, 'Decorative heading accent must be hidden on narrow screens');
+
+
+// Narrow mobile polish — assert the latest responsive overrides, not older breakpoints.
+const narrowMobilePolishStart = html.lastIndexOf('/* Narrow-phone finishing touches');
+assert.notEqual(narrowMobilePolishStart, -1, 'Dedicated narrow-phone CSS overrides must be present');
+const narrowMobilePolish = html.slice(narrowMobilePolishStart);
+assert.match(narrowMobilePolish, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish action menu must keep a 44px touch target on mobile');
+assert.match(narrowMobilePolish, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish completion control must keep a 44px touch target on mobile');
+assert.match(narrowMobilePolish, /@media \(max-width: 430px\)[\s\S]*?\.app-topbar-tag\s*\{\s*display:\s*none/s, 'The secondary topbar tag must be hidden on narrow phones');

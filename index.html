@@ -2013,6 +2013,387 @@
       }
     }
 
+  
+
+    /* OurWishlist Cute refresh — phase 3: cohesive app surfaces and mobile comfort. */
+    :root {
+      --cute-surface: rgba(255,255,255,.88);
+      --cute-border: rgba(213,166,185,.28);
+      --cute-shadow: 0 14px 34px rgba(137,82,108,.075);
+      --cute-rose: #d77f9d;
+      --cute-rose-soft: #fff1f5;
+    }
+
+    .app-main { min-width: 0; }
+
+    .app-topbar {
+      border-bottom-color: rgba(225,197,208,.72);
+      background: rgba(255,253,254,.88);
+      box-shadow: 0 5px 22px rgba(128,78,100,.035);
+    }
+
+    .app-topbar-breadcrumb { font-size: 12px; }
+    .app-topbar-tag {
+      border-color: rgba(221,177,194,.38);
+      color: #a96882;
+      background: rgba(255,247,250,.94);
+    }
+
+    .app-content {
+      max-width: 1160px;
+      padding-top: 34px;
+      padding-bottom: max(48px,env(safe-area-inset-bottom,0px));
+    }
+
+    .page-heading {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      gap: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: clamp(24px,3vw,34px);
+      border: 1px solid rgba(255,255,255,.92);
+      border-radius: 27px;
+      background:
+        radial-gradient(ellipse at 92% 8%, rgba(255,218,231,.78), transparent 34%),
+        linear-gradient(118deg, rgba(255,255,255,.96), rgba(255,247,250,.9) 58%, rgba(255,249,242,.92));
+      box-shadow: 0 12px 30px rgba(151,96,120,.065);
+    }
+
+    .page-heading::after {
+      content: "♡";
+      position: absolute;
+      z-index: -1;
+      top: 50%;
+      inset-inline-end: clamp(20px,4vw,48px);
+      color: rgba(215,127,157,.13);
+      font-family: Georgia,"Times New Roman",serif;
+      font-size: clamp(112px,14vw,176px);
+      line-height: 1;
+      transform: translateY(-50%) rotate(-12deg);
+      pointer-events: none;
+    }
+
+    .page-eyebrow {
+      width: fit-content;
+      max-width: 100%;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border: 1px solid rgba(220,169,189,.25);
+      border-radius: 999px;
+      color: #ae7188;
+      background: rgba(255,255,255,.72);
+      font-size: 9px;
+      letter-spacing: 1.35px;
+    }
+
+    .page-heading h1 {
+      max-width: 24ch;
+      color: #493743;
+      font-size: clamp(32px,3.8vw,42px);
+      letter-spacing: -1px;
+    }
+
+    .page-heading > p:last-child {
+      max-width: 62ch;
+      margin-top: 11px;
+      color: #897783;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .app-view .panel {
+      position: relative;
+      min-width: 0;
+      border: 1px solid var(--cute-border);
+      border-radius: 23px;
+      background: var(--cute-surface);
+      box-shadow: var(--cute-shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .app-view .section-heading {
+      align-items: center;
+      margin-bottom: 17px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(222,190,203,.34);
+    }
+
+    .app-view .section-heading h2 {
+      color: #57414e;
+      font-size: 18px;
+      letter-spacing: -.35px;
+    }
+
+    .app-view .section-heading > .tiny-label {
+      color: #a68191;
+      font-size: 11px;
+    }
+
+    .app-view .list-card,
+    .app-view .add-card,
+    .app-view .participants-card,
+    .app-view .progress-card,
+    .app-view .connection-card {
+      padding: clamp(18px,2.2vw,24px);
+    }
+
+    .app-view .wish {
+      border-color: rgba(213,166,185,.3);
+      border-radius: 17px;
+      box-shadow: 0 5px 15px rgba(137,82,108,.045);
+    }
+
+    .app-view .participants-card {
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(255,226,237,.56), transparent 42%),
+        var(--cute-surface);
+    }
+
+    .app-view .participants-list { gap: 12px; }
+
+    .app-view .participant {
+      min-height: 76px;
+      padding: 13px;
+      border-color: rgba(213,166,185,.3);
+      border-radius: 18px;
+      background: rgba(255,255,255,.86);
+      box-shadow: 0 5px 16px rgba(137,82,108,.045);
+    }
+
+    .app-view .participant-name { color: #58404e; font-size: 14px; }
+    .app-view .participant-state { font-size: 11px; }
+    .app-view .participants-hint { color: #927d88; line-height: 1.6; }
+
+    .app-view .progress-card {
+      background:
+        radial-gradient(ellipse at 96% 0%, rgba(255,222,235,.68), transparent 44%),
+        linear-gradient(135deg,#fff 0%,#fff8fb 68%,#fffaf5 100%);
+    }
+
+    .app-view .progress-top { flex-wrap: wrap; row-gap: 9px; }
+    .app-view .progress-title { color: #5a4351; font-size: 15px; }
+    .app-view .progress-count {
+      padding: 7px 11px;
+      border: 1px solid rgba(222,166,188,.28);
+      border-radius: 999px;
+      color: #a85e7b;
+      background: rgba(255,255,255,.8);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-view .progress-track {
+      height: 14px;
+      border: 1px solid rgba(222,177,194,.16);
+      background: #f7eaf0;
+      box-shadow: inset 0 1px 2px rgba(123,76,97,.06);
+    }
+
+    .app-view .progress-fill {
+      background: linear-gradient(90deg,#e99bb4 0%,#e7a5bd 54%,#f2c3ad 100%);
+      box-shadow: 0 2px 8px rgba(211,119,153,.22);
+    }
+
+    .app-view .progress-note {
+      margin-top: 13px;
+      color: #8e7884;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .app-view .connection-card {
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(255,227,237,.62), transparent 42%),
+        var(--cute-surface);
+    }
+
+    .app-view .connection-help {
+      margin: 0 0 17px;
+      padding: 14px 15px;
+      border: 1px solid rgba(222,177,194,.24);
+      border-radius: 16px;
+      color: #866f7b;
+      background: linear-gradient(120deg,rgba(255,243,247,.9),rgba(255,250,247,.92));
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .app-view .connection-button,
+    .app-view .add-button {
+      min-height: 48px;
+      border-radius: 14px;
+    }
+
+    .app-view .connection-button {
+      box-shadow: 0 5px 13px rgba(211,119,153,.13);
+    }
+
+    .app-view .connection-button.secondary {
+      box-shadow: none;
+    }
+
+    .app-view .invite-code-wrap {
+      margin-top: 15px;
+      padding: 15px;
+      border: 1px dashed rgba(215,127,157,.38);
+      border-radius: 17px;
+      background: rgba(255,247,250,.82);
+    }
+
+    .app-view .invite-code-row { flex-wrap: wrap; gap: 12px; }
+    .app-view .invite-code-row strong {
+      padding: 8px 11px;
+      border: 1px solid rgba(222,177,194,.25);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .app-view .add-card {
+      border-color: rgba(229,190,203,.38);
+      background: linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,246,250,.94));
+    }
+
+    .app-view .add-card h2 { color: #5b4351; }
+    .app-view .add-form { margin-top: 15px; }
+    .app-view .wish-input { min-height: 48px; border-radius: 14px; }
+    .app-view .add-button { padding: 0 20px; }
+
+    .sidebar-link { min-height: 49px; }
+    .sidebar-link:focus-visible,
+    .sidebar-toggle:focus-visible,
+    .sidebar-close:focus-visible {
+      outline: 3px solid rgba(194,103,137,.38);
+      outline-offset: 3px;
+    }
+
+    .sidebar-toggle {
+      flex-basis: 44px;
+      width: 44px;
+      height: 44px;
+      border-color: rgba(220,177,194,.55);
+      background: rgba(255,247,250,.96);
+    }
+
+    .sidebar-close {
+      flex-basis: 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .app-view .panel:hover {
+        border-color: rgba(213,151,175,.42);
+        box-shadow: 0 16px 38px rgba(137,82,108,.085);
+      }
+
+      .app-view .add-button:hover,
+      .app-view .connection-button:not(.secondary):hover {
+        filter: brightness(1.035);
+        transform: translateY(-1px);
+      }
+
+      .app-view .participant:hover {
+        border-color: rgba(215,127,157,.42);
+        box-shadow: 0 9px 22px rgba(137,82,108,.08);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-content {
+        padding: 22px 14px max(34px,env(safe-area-inset-bottom,0px));
+      }
+
+      .page-heading {
+        padding: 21px 19px;
+        margin-bottom: 17px;
+        border-radius: 22px;
+      }
+
+      .page-heading::after {
+        inset-inline-end: 10px;
+        font-size: 118px;
+      }
+
+      .page-heading h1 { font-size: clamp(28px,7vw,34px); }
+      .page-heading > p:last-child { max-width: 46ch; font-size: 13px; }
+
+      .app-view .panel { border-radius: 20px; }
+      .app-view .section-heading { margin-bottom: 14px; padding-bottom: 10px; }
+      .app-view .list-card,
+      .app-view .add-card,
+      .app-view .participants-card,
+      .app-view .progress-card,
+      .app-view .connection-card { padding: 16px; }
+
+      .app-view .participant { min-height: 68px; padding: 10px; }
+      .app-view .progress-track { height: 13px; }
+
+      .sidebar-toggle { flex-basis: 44px; width: 44px; height: 44px; }
+      .sidebar-close { flex-basis: 44px; width: 44px; height: 44px; }
+    }
+
+    @media (max-width: 430px) {
+      .page-heading::after { display: none; }
+      .page-heading { padding: 18px 16px; border-radius: 20px; }
+      .page-eyebrow { padding: 5px 8px; font-size: 8px; letter-spacing: 1px; }
+      .page-heading h1 { font-size: clamp(27px,7vw,32px); }
+      .page-heading > p:last-child { margin-top: 8px; font-size: 12px; }
+
+      .app-view .section-heading { gap: 8px; }
+      .app-view .section-heading h2 { font-size: 16px; }
+      .app-view .section-heading > .tiny-label { max-width: 46%; text-align: right; }
+
+      .app-view .connection-help { padding: 12px; font-size: 12px; }
+      .app-view .join-row {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto;
+        align-items: stretch;
+      }
+
+      .app-view .invite-code-row { align-items: stretch; flex-direction: column; }
+      .app-view .invite-actions {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        width: 100%;
+      }
+
+      .app-view .add-form { align-items: stretch; }
+      .app-view .add-button { padding: 0 15px; }
+    }
+
+    @media (max-width: 380px) {
+      .app-content { padding-right: 10px; padding-left: 10px; }
+      .page-heading { padding: 17px 14px; }
+      .app-view .participants-list { grid-template-columns: 1fr; }
+      .app-view .participant { min-height: 62px; }
+      .app-view .wish-input { padding-inline: 11px; }
+      .app-view .add-button { padding-inline: 12px; }
+    }
+
+  
+
+    /* Narrow-phone finishing touches: simplify the top bar and enlarge primary tap targets. */
+    @media (max-width: 760px) {
+      .app-view .wish-more-button {
+        width: 44px;
+        height: 44px;
+      }
+
+      .app-view .check-button {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .app-topbar-tag { display: none; }
+    }
+
   </style>
 </head>
 <body>
