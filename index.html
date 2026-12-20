@@ -173,10 +173,14 @@
       font-size: 12px;
       font-weight: 650;
     }
+    .wish-search-control {
+      position: relative;
+      min-width: 0;
+    }
     .wish-search input {
       width: 100%;
       min-height: 44px;
-      padding: 10px 13px;
+      padding: 10px 48px 10px 13px;
       border: 1px solid rgba(196, 95, 130, .2);
       border-radius: 12px;
       color: var(--ink);
@@ -184,6 +188,30 @@
       font: inherit;
       font-size: 13px;
       outline: none;
+    }
+    .wish-search-clear {
+      position: absolute;
+      top: 50%;
+      right: 5px;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      color: #a56d82;
+      background: transparent;
+      font-size: 21px;
+      line-height: 1;
+      cursor: pointer;
+      transform: translateY(-50%);
+      touch-action: manipulation;
+    }
+    .wish-search-clear:hover { background: #fff0f4; }
+    .wish-search-clear:focus-visible {
+      outline: 2px solid rgba(194, 103, 137, .45);
+      outline-offset: -2px;
     }
     .wish-search input:focus-visible {
       outline: 3px solid rgba(194, 103, 137, .35);
@@ -266,12 +294,18 @@
         width: 100%;
         min-width: 0;
         min-height: 52px;
-        padding: 12px 14px;
+        padding: 12px 48px 12px 14px;
         font-size: 16px;
         line-height: 1.35;
         -webkit-appearance: none;
         appearance: none;
         touch-action: manipulation;
+      }
+      .wish-search-clear {
+        right: 5px;
+        width: 44px;
+        height: 44px;
+        font-size: 23px;
       }
       .wish-sort {
         align-items: stretch;
@@ -1197,7 +1231,10 @@
       </div>
       <div class="wish-search">
         <label for="wishSearch">Найти желание</label>
-        <input id="wishSearch" type="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
+        <div class="wish-search-control">
+          <input id="wishSearch" type="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
+          <button id="wishSearchClear" class="wish-search-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+        </div>
       </div>
       <div class="wish-sort">
         <label for="wishSort">Сортировать желания</label>
@@ -1272,7 +1309,8 @@
         filterBar: document.querySelector(".wish-filters"),
         filterButtons: [...document.querySelectorAll(".wish-filter")],
         sortSelect: $("wishSort"),
-        searchInput: $("wishSearch")
+        searchInput: $("wishSearch"),
+        searchClear: $("wishSearchClear")
       };
       elements.submit = elements.form.querySelector('button[type="submit"]');
 
@@ -1488,7 +1526,14 @@
         return sorted;
       }
 
+      function updateSearchClearButton() {
+        if (elements.searchClear) {
+          elements.searchClear.hidden = !elements.searchInput.value;
+        }
+      }
+
       function render() {
+        updateSearchClearButton();
         elements.list.replaceChildren();
         updateFilterControls();
         if (!wishes.length) {
@@ -2189,7 +2234,15 @@
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.searchInput.addEventListener("input", () => {
         activeWishSearch = elements.searchInput.value;
+        updateSearchClearButton();
         render();
+      });
+      elements.searchClear.addEventListener("click", () => {
+        elements.searchInput.value = "";
+        activeWishSearch = "";
+        updateSearchClearButton();
+        render();
+        elements.searchInput.focus();
       });
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
