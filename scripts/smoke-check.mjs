@@ -581,7 +581,7 @@ assert.match(homeMarkup, /<details class="wishlist-tools" id="wishlistTools">[\s
 assert.match(html, /\.app-view \.wish\s*\{[^}]*min-height:\s*54px/s, 'Wish cards must use a more compact row height');
 assert.match(html, /\.app-view \.wish-more-button\s*\{[^}]*border:\s*0 !important[^}]*background:\s*transparent !important[^}]*box-shadow:\s*none !important/s, 'Wish overflow control must not have a highlighted tile');
 assert.match(homeMarkup, /id="homeParticipantList"/, 'Participant avatars and online status must be visible on the home screen');
-assert.match(html, /function renderParticipants\(\)\s*\{\s*const node = \$\("homeParticipantList"\);[\s\S]*?node\.appendChild\(card\);[\s\S]*?\n      \}/, 'Participant profiles and presence must render only on the home screen');
+assert.match(html, /function renderParticipants\(\)\s*\{\s*const nodes = \[\$\("homeParticipantList"\), \$\("connectionParticipantList"\)\]\.filter\(Boolean\);[\s\S]*?nodes\.forEach\(node => \{[\s\S]*?node\.appendChild\(card\);[\s\S]*?\n      \}/, 'Participant profiles and presence must render in sync on the home and sharing screens');
 assert.match(html, /node\.hidden = !isActive;[\s\S]*?node\.setAttribute\("aria-hidden", String\(!isActive\)\);[\s\S]*?node\.inert = !isActive;/, 'View switching must hide and deactivate every inactive view');
 assert.match(html, /#viewWishes\[hidden\],[\s\S]*?#viewConnection\[hidden\]\s*\{\s*display:\s*none !important/s, 'Hidden navigation views must remain hidden despite later layout styles');
 
