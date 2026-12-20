@@ -480,6 +480,6 @@ assert.match(inlineProgressStyles, /#viewWishes \.wish-progress \.progress-fill\
 assert.match(inlineProgressStyles, /#viewWishes \.wish \.check-button\s*\{[^}]*flex:\s*0 0 44px/s, 'Heart control must preserve its 44px touch target');
 assert.match(inlineProgressStyles, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must use a subtle glow');
 assert.match(inlineProgressStyles, /@keyframes wish-heart-complete/, 'Completing a wish must have a restrained heart animation');
-assert.match(inlineProgressStyles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?wish-heart-complete[\s\S]*?animation:\s*none/s, 'Reduced-motion preferences must disable the completion animation');
+assert.match(inlineProgressStyles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?#viewWishes \.wish\.just-completed \.check-button\s*\{[^}]*animation:\s*none/s, 'Reduced-motion preferences must disable the completion animation');
 assert.match(html, /recentlyCompletedWishIds\.add\(id\)/, 'The subtle completion animation must be limited to a newly completed wish');
 assert.match(html, /recentlyCompletedWishIds\.delete\(id\)/, 'The completion animation state must be cleared after playing');
