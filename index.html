@@ -6879,6 +6879,132 @@
       }
     }
 
+
+    
+    /* Full-width wishlist composer: no section title, input fills the row, checkmark submits. */
+    #wishlistSection > .section-heading {
+      display: block !important;
+      width: 100%;
+      min-width: 0;
+      margin: 0 0 12px;
+    }
+
+    #wishlistSection > .section-heading > h2 {
+      display: none !important;
+    }
+
+    #wishlistSection .add-wish-disclosure {
+      display: block;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      margin: 0;
+    }
+
+    #wishlistSection .add-wish-toggle {
+      display: flex;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      min-height: 44px;
+      justify-content: center;
+      border-radius: 13px;
+    }
+
+    #wishlistSection .section-heading.is-composing {
+      display: block !important;
+      width: 100%;
+      gap: 0;
+      margin-bottom: 12px;
+    }
+
+    #wishlistSection .section-heading.is-composing .add-wish-composer {
+      display: block;
+      box-sizing: border-box;
+      width: 100% !important;
+      max-width: none !important;
+      min-width: 0;
+      margin: 0;
+      padding: 8px;
+      border-radius: 14px;
+    }
+
+    #viewWishes .add-wish-composer .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px 44px;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+    }
+
+    #viewWishes .add-wish-composer .wish-input {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      height: 44px;
+      padding: 8px 11px;
+      border-radius: 11px;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    #viewWishes .add-wish-composer .add-button {
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      width: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 11px;
+      font-size: 0;
+      line-height: 1;
+    }
+
+    #viewWishes .add-wish-composer .add-button span {
+      font-size: 22px;
+      font-weight: 750;
+      line-height: 1;
+    }
+
+    #viewWishes .add-wish-composer .add-wish-close {
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      flex: 0 0 44px;
+      width: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 11px;
+      font-size: 22px;
+    }
+
+    @media (max-width: 760px) {
+      #wishlistSection > .section-heading,
+      #wishlistSection .add-wish-disclosure,
+      #wishlistSection .section-heading.is-composing .add-wish-composer {
+        width: 100%;
+        max-width: 100%;
+      }
+
+      #viewWishes .add-wish-composer .add-form {
+        grid-template-columns: minmax(0, 1fr) 44px 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #viewWishes .add-wish-composer .add-button {
+        transition: none;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -6931,7 +7057,7 @@
 
           <section class="panel list-card" id="wishlistSection">
             <div class="section-heading">
-              <h2>Список желаний</h2>
+              
               <details class="add-wish-disclosure" id="addWishDisclosure">
                 <summary class="add-wish-toggle" id="addWishToggle" aria-expanded="false" aria-controls="addWishComposer">
                   <span class="add-wish-plus" aria-hidden="true">✿</span>
@@ -6940,7 +7066,7 @@
                 <section class="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
                   <form class="add-form" id="addForm" aria-label="Добавить желание">
                     <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Мечта..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
-                    <button class="add-button" type="submit">Добавить</button>
+                    <button class="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание"><span aria-hidden="true">✓</span></button>
                     <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления">
                       <span aria-hidden="true">×</span>
                     </button>
