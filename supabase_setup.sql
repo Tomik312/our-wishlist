@@ -33,8 +33,7 @@ alter table public.wishlist_items add column if not exists url text;
 do $
 begin
   if not exists (
-    select 1
-    from pg_constraint
+    select 1 from pg_constraint
     where conname = 'wishlist_items_url_http_check'
       and conrelid = 'public.wishlist_items'::regclass
   ) then
