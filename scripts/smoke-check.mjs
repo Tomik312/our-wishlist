@@ -50,6 +50,7 @@ const requiredFlows = [
   'deleteWish',
   'setWishFilter',
   'updateFilterControls',
+  'handleWishFilterActivation',
   'startEditingWish',
   'cancelEditingWish',
   'saveWishEdit',
@@ -73,6 +74,11 @@ assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'De
 assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
 assert.match(html, /data-filter="all"[\s\S]*?data-filter="active"[\s\S]*?data-filter="done"/, 'Wishlist must provide all, active and completed filters');
+assert.match(html, /filterBar\.addEventListener\("touchend", handleWishFilterActivation, \{ passive: false \}\)/, 'Filter buttons must support direct touch events in Telegram WebViews');
+assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActivation\)/, 'Filter buttons must retain mouse and keyboard click activation');
+assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
+assert.match(html, /button\.style\.backgroundColor = selected \? "#fff" : "transparent"/, 'Selected filter state must be visibly applied inline for WebView compatibility');
+assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
 assert.match(html, /visibleWishes = wishes\.filter/, 'Wishlist filters must only affect the displayed items');
 assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /className = "edit-button"/, 'Each wish must offer an edit action');
