@@ -6500,6 +6500,108 @@
       }
     }
 
+
+    
+    /* Repair narrow Telegram viewport width propagation across the home view. */
+    @media (max-width: 760px) {
+      html,
+      body {
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 320px;
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+
+      .app-shell {
+        display: block !important;
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      .app-main {
+        display: block;
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      .app-content {
+        display: block;
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        margin: 0;
+      }
+
+      .app-view,
+      #viewWishes {
+        display: block !important;
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #viewWishes > #wishlistSection {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #wishlistSection > * {
+        box-sizing: border-box;
+        min-width: 0 !important;
+        max-width: 100%;
+      }
+
+      #wishlistSection > .section-heading,
+      #wishlistSection > .wish-progress,
+      #wishlistSection > .wish-search,
+      #wishlistSection > .wish-sort,
+      #wishlistSection > .wish-filters,
+      #wishlistSection > .wish-list {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #wishlistSection > .wish-search,
+      #wishlistSection > .wish-sort {
+        margin: 0;
+      }
+
+      #wishlistSection .wish-search-control,
+      #wishlistSection .wish-search input,
+      #wishlistSection .wish-sort select,
+      #wishlistSection .wish-filters,
+      #wishlistSection .wish-list,
+      #wishlistSection .wish-progress {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 380px) {
+      #viewWishes > #wishlistSection {
+        padding-inline: 12px;
+      }
+
+      #wishlistSection > .wish-progress {
+        margin-inline: 0;
+      }
+    }
+
 </style>
 </head>
 <body>
