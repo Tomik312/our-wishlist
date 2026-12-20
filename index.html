@@ -6433,9 +6433,12 @@
           const selected = button.dataset.filter === activeWishFilter;
           button.classList.toggle("active", selected);
           button.setAttribute("aria-pressed", String(selected));
-          button.style.backgroundColor = selected ? "rgba(224, 139, 170, .18)" : "transparent";
-          button.style.color = selected ? "#f7dce8" : "#c2b5c3";
-          button.style.boxShadow = selected ? "inset 0 0 0 1px rgba(224, 139, 170, .18)" : "none";
+          const isLightTheme = document.documentElement.dataset.theme === "light";
+          button.style.backgroundColor = selected ? (isLightTheme ? "#ffffff" : "rgba(224, 139, 170, .18)") : "transparent";
+          button.style.color = selected ? (isLightTheme ? "#9a526e" : "#f7dce8") : (isLightTheme ? "#81757e" : "#c2b5c3");
+          button.style.boxShadow = selected
+            ? (isLightTheme ? "0 2px 8px rgba(151, 105, 127, .10)" : "inset 0 0 0 1px rgba(224, 139, 170, .18)")
+            : "none";
           const count = button.querySelector(".filter-count");
           if (count) count.textContent = String(counts[button.dataset.filter] ?? 0);
         });
