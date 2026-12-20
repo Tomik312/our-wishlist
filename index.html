@@ -4939,8 +4939,10 @@
       background: #c96789 !important;
     }
 
-    .app-view .wish:hover {
-      background: #2d2430 !important;
+    @media (hover: hover) and (pointer: fine) {
+      .app-view .wish:hover {
+        background: #2d2430 !important;
+      }
     }
 
     .wish-more-button {
@@ -5539,8 +5541,10 @@
       background: #c96586 !important;
     }
 
-    html[data-theme="light"] .app-view .wish:hover {
-      background: #fcf9fb !important;
+    @media (hover: hover) and (pointer: fine) {
+      html[data-theme="light"] .app-view .wish:hover {
+        background: #fcf9fb !important;
+      }
     }
 
     html[data-theme="light"] .wish-more-button {
@@ -6052,6 +6056,121 @@
       border-color: rgba(61, 43, 54, .12);
       color: #806b79;
       background: #f5eef2;
+    }
+
+    
+    /* Compact expanded wish composer: heading above, controls in one row. */
+    #wishlistSection .section-heading.is-composing {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: stretch;
+      justify-content: initial;
+      gap: 8px;
+    }
+
+    #wishlistSection .section-heading.is-composing > h2 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+
+    #wishlistSection .section-heading.is-composing .add-wish-composer {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 15px;
+    }
+
+    #viewWishes .add-wish-composer-heading {
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    #viewWishes .add-wish-composer-heading h2 {
+      font-size: 14px;
+      line-height: 1.25;
+    }
+
+    #viewWishes .add-wish-close {
+      flex-basis: 40px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      font-size: 22px;
+    }
+
+    #viewWishes .add-wish-composer .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      margin-top: 0;
+    }
+
+    #viewWishes .add-wish-composer .wish-input {
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 44px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    #viewWishes .add-wish-composer .add-button {
+      width: auto;
+      min-width: 88px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 430px) {
+      #wishlistSection .section-heading.is-composing {
+        flex-wrap: initial;
+        gap: 8px;
+      }
+
+      #wishlistSection .section-heading.is-composing .add-wish-composer {
+        padding: 9px 10px;
+      }
+
+      #viewWishes .add-wish-composer .add-form {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      #viewWishes .add-wish-composer .wish-input {
+        min-height: 44px;
+      }
+
+      #viewWishes .add-wish-composer .add-button {
+        width: auto;
+        min-width: 84px;
+        min-height: 44px;
+      }
+    }
+
+    /* Do not leave a sticky hover tint or scale slivers after tapping a wish. */
+    .app-view .wish {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-view .wish:active {
+      transform: none !important;
+      background: transparent !important;
+    }
+
+    html[data-theme="light"] .app-view .wish:active {
+      background: transparent !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-view .wish {
+        transition: none;
+      }
     }
 </style>
 </head>
@@ -7397,6 +7516,8 @@
       });
       elements.addWishDisclosure.addEventListener("toggle", () => {
         const isOpen = elements.addWishDisclosure.open;
+        const sectionHeading = elements.addWishDisclosure.closest(".section-heading");
+        if (sectionHeading) sectionHeading.classList.toggle("is-composing", isOpen);
         elements.addWishToggle.hidden = isOpen;
         elements.addWishToggle.setAttribute("aria-expanded", String(isOpen));
         if (isOpen) {
