@@ -483,3 +483,16 @@ assert.match(inlineProgressStyles, /@keyframes wish-heart-complete/, 'Completing
 assert.match(inlineProgressStyles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?#viewWishes \.wish\.just-completed \.check-button\s*\{[^}]*animation:\s*none/s, 'Reduced-motion preferences must disable the completion animation');
 assert.match(html, /recentlyCompletedWishIds\.add\(id\)/, 'The subtle completion animation must be limited to a newly completed wish');
 assert.match(html, /recentlyCompletedWishIds\.delete\(id\)/, 'The completion animation state must be cleared after playing');
+
+
+// Narrow phone viewport width propagation — protect the mobile-first layout from grid/flex shrink.
+const mobileWidthRepairStart = html.lastIndexOf('/* Repair narrow Telegram viewport width propagation across the home view. */');
+assert.notEqual(mobileWidthRepairStart, -1, 'The mobile width propagation repair must be present');
+const mobileWidthRepair = html.slice(mobileWidthRepairStart, html.lastIndexOf('</style>'));
+assert.match(mobileWidthRepair, /\.app-shell\s*\{[^}]*width:\s*100%\s*!important[^}]*min-width:\s*0\s*!important/s, 'Mobile app shell must fill the phone width without a desktop minimum');
+assert.match(mobileWidthRepair, /\.app-main\s*\{[^}]*width:\s*100%\s*!important[^}]*min-width:\s*0\s*!important/s, 'Mobile app main must not shrink below available width');
+assert.match(mobileWidthRepair, /\.app-content\s*\{[^}]*width:\s*100%\s*!important[^}]*max-width:\s*none\s*!important/s, 'Mobile content must span the phone viewport');
+assert.match(mobileWidthRepair, /#viewWishes\s*\{[^}]*display:\s*block\s*!important[^}]*width:\s*100%\s*!important/s, 'The home view must reset to a full-width block on phones');
+assert.match(mobileWidthRepair, /#viewWishes > #wishlistSection\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)\s*!important[^}]*width:\s*100%\s*!important/s, 'The wishlist card must use a single full-width grid column on phones');
+assert.match(mobileWidthRepair, /#wishlistSection > \.section-heading,[\s\S]*?#wishlistSection > \.wish-list\s*\{[^}]*width:\s*100%\s*!important/s, 'Every primary wishlist row must span the available mobile width');
+assert.match(mobileWidthRepair, /#wishlistSection \.wish-search-control,[\s\S]*?#wishlistSection \.wish-progress\s*\{[^}]*width:\s*100%/s, 'Search, filters, list and progress must not overflow or collapse inside the phone card');
