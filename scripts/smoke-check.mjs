@@ -175,3 +175,9 @@ assert.match(html, /\.app-view \.progress-track\s*\{[^}]*height:\s*14px/s, 'Prog
 assert.match(html, /\.app-view \.connection-help\s*\{[^}]*background:/s, 'Connection guidance must be presented as a distinct soft surface');
 assert.match(html, /\.sidebar-toggle\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile navigation toggle must meet the 44px touch target');
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.page-heading::after\s*\{\s*display:\s*none/s, 'Decorative heading accent must be hidden on narrow screens');
+
+
+// Narrow mobile polish — keep the header clear and wish actions easy to tap.
+assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.app-topbar-tag\s*\{\s*display:\s*none/s, 'The secondary topbar tag must be hidden on narrow phones');
+assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish action menu must keep a 44px touch target on mobile');
+assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish completion control must keep a 44px touch target on mobile');
