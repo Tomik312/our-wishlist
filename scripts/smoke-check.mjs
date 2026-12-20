@@ -188,7 +188,18 @@ assert.doesNotMatch(html, /id="wishSearch"[^>]*type="search"/, "Search must not 
 
 assert.match(html, /id="shareInviteButton"[\s\S]*?Поделиться/, 'Room invitation must provide a share action');
 assert.match(html, /typeof navigator\.share === "function"[\s\S]*?navigator\.share\(\{ title: "Приглашение в OurWishlist 💗", text: inviteMessage \}\)/, 'Share action must use the native share sheet when available');
-assert.match(html, /https:\/\/t\.me\/OurWishlist812Bot[\s\S]*?Код приглашения/, 'Shared invite text must explain how to open the bot and use the invite code');
+const inviteBuilderMatch = html.match(/function buildInviteMessage\(code\) \{[\s\S]*?\n      \}/);
+assert.ok(inviteBuilderMatch, 'A dedicated invitation message builder must exist');
+const inviteBuilder = inviteBuilderMatch[0];
+assert.match(inviteBuilder, /Давай вести общий список желаний вместе в OurWishlist/, 'Invite copy must have a clear and friendly opening');
+assert.match(inviteBuilder, /Открой Telegram-бота и нажми «Открыть наш вишлист»/, 'Invite copy must explain how to open the app');
+assert.match(inviteBuilder, /https:\/\/t\.me\/OurWishlist812Bot/, 'Invite copy must include the official bot link');
+assert.match(inviteBuilder, /"Код приглашения:"[\s\S]*?code/, 'Invite copy must put the invite code on its own line');
+assert.match(inviteBuilder, /Введи его в приложении, чтобы присоединиться/, 'Invite copy must explain where to enter the code');
+assert.match(inviteBuilder, /отмечать исполненные/, 'Invite copy must explain the shared-list benefit');
+const inviteMessageForTest = new Script(`(${inviteBuilderMatch[0]})("TEST-CODE")`).runInNewContext();
+assert.ok(inviteMessageForTest.includes("TEST-CODE"), 'Generated invitation must contain the actual invite code');
+assert.ok(inviteMessageForTest.includes("\\nhttps://t.me/OurWishlist812Bot"), 'Generated invitation must keep the bot link on a separate line');
 assert.match(html, /navigator\.clipboard\.writeText\(inviteMessage\)/, 'Share action must fall back to copying the full invitation');
 assert.match(html, /\.invite-actions[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/, 'Invitation actions must fit side by side on narrow phone screens');
 assert.match(html, /\.invite-actions \.connection-button[\s\S]*?min-height: 48px/, 'Mobile invitation actions must have comfortable touch targets');
