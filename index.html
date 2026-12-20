@@ -7364,6 +7364,10 @@
     /* Safe, device-local exit from a shared wishlist. */
     .connection-exit-actions {
       display: grid;
+      grid-column: 1 / -1;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       gap: 10px;
       margin-top: 15px;
       padding-top: 15px;
