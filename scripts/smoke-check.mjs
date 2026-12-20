@@ -340,3 +340,16 @@ assert.match(homePolish, /#viewWishes \.wish-text\s*\{[^}]*overflow-wrap:\s*anyw
 assert.match(homePolish, /@media \(max-width: 760px\)[\s\S]*?#viewWishes \.wish-search input,[\s\S]*?font-size:\s*16px/s, 'Mobile text controls must avoid automatic focus zoom');
 assert.match(homePolish, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile composer must stack its controls without horizontal overflow');
 assert.match(homePolish, /\.toast\s*\{[^}]*max-width:\s*calc\(100vw - 28px\)/s, 'Toast messages must remain within narrow viewport width');
+
+
+// Navigation shell polish — desktop rail, compact mobile topbar and Telegram safe areas.
+const navigationShellStart = html.lastIndexOf('/* Navigation shell — cohesive desktop rail');
+assert.notEqual(navigationShellStart, -1, 'Navigation shell polish styles must be present');
+const navigationShell = html.slice(navigationShellStart);
+assert.match(navigationShell, /\.app-topbar-breadcrumb > span:last-child\s*\{[^}]*text-overflow:\s*ellipsis/s, 'Long route names must not push the mobile menu control off-screen');
+assert.match(navigationShell, /\.sidebar-toggle,[\s\S]*?min-width:\s*44px/s, 'Navigation toggle must retain a 44px touch target');
+assert.match(navigationShell, /\.sidebar-toggle,\s*\.sidebar-close\s*\{[^}]*min-height:\s*44px/s, 'Drawer close action must retain a 44px touch target');
+assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-top, 0px\)/s, 'Mobile shell must respect the iOS top safe area');
+assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-bottom, 0px\)/s, 'Mobile drawer and content must respect the iOS bottom safe area');
+assert.match(navigationShell, /\.app-sidebar\s*\{[^}]*overscroll-behavior:\s*contain/s, 'Mobile navigation drawer must contain its scroll area');
+assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?\.sidebar-backdrop\s*\{[^}]*backdrop-filter:\s*blur\(3px\)/s, 'Mobile drawer backdrop must match the glass surface treatment');
