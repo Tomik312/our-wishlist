@@ -690,12 +690,12 @@ assert.match(disconnectFunction, /roomId = null[\s\S]*?wishes = \[\][\s\S]*?room
 const restorableMatch = html.match(/function getRestorableRoom\(saved, registeredRooms, dismissedRoomId\) \{[\s\S]*?\n      \}/);
 assert.ok(restorableMatch, 'Room restoration decision must be a dedicated pure helper');
 const getRestorableRoom = new Script(`(${restorableMatch[0]})`).runInNewContext();
-assert.deepEqual(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], null), {
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], null))), {
   roomId: "room-A", inviteCode: "CODE-A", source: "saved"
 }, 'An ordinary saved room must still be restored');
 assert.equal(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], "room-A"), null,
   'The room explicitly left by the user must not be auto-restored from saved state or registration');
-assert.deepEqual(getRestorableRoom(null, [{ room_id: "room-B" }], "room-A"), {
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(null, [{ room_id: "room-B" }], "room-A"))), {
   roomId: "room-B", inviteCode: null, source: "registered"
 }, 'A different sole registered room may still be restored');
 assert.equal(getRestorableRoom(null, [{ room_id: "room-A" }, { room_id: "room-B" }], null), null,
@@ -757,7 +757,7 @@ const disconnectHarness = new Script(`
   };
 })()
 `);
-const disconnectResult = await disconnectHarness.runInNewContext({ disconnectStorage });
+const disconnectResult = JSON.parse(JSON.stringify(await disconnectHarness.runInNewContext({ disconnectStorage })));
 assert.equal(disconnectResult.result, true, 'A connected user must be able to leave after confirmation');
 assert.equal(disconnectResult.roomId, null, 'Leaving must clear the local room ID');
 assert.equal(disconnectResult.inviteCode, null, 'Leaving must clear the local invite code');
