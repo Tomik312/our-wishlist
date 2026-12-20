@@ -4,6 +4,14 @@ import { Script } from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
+const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
+const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
+const joinRoomSql = setupSql.slice(joinRoomSqlStart, joinRoomSqlEnd);
+assert.ok(joinRoomSqlStart >= 0 && joinRoomSqlEnd > joinRoomSqlStart, 'join_wishlist_room SQL function must exist');
+assert.ok(/as \$\$\s+declare/.test(joinRoomSql), 'join_wishlist_room must open a valid dollar-quoted function body');
+assert.ok(joinRoomSql.trimEnd().endsWith('$$;'), 'join_wishlist_room must close the dollar-quoted function body');
+
 assert.ok(html.length > 10000, 'index.html should not be unexpectedly empty');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]

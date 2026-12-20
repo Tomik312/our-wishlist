@@ -134,7 +134,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   target_room public.wishlist_rooms%rowtype;
   current_user_id uuid := auth.uid();
@@ -195,7 +195,7 @@ begin
 
   return target_room.id;
 end;
-$;
+$$;
 
 revoke all on function public.create_wishlist_room() from public;
 revoke all on function public.join_wishlist_room(text) from public;
