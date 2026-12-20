@@ -256,8 +256,8 @@ assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the h
 // Add-wish action placement: keep the CTA beside the wishlist title, not below the card.
 assert.match(
   homeMarkup,
-  /<div class="section-heading">\s*<h2>Список желаний<\/h2>\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
-/ <div class="section-heading">\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
+  /<div class="section-heading">\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
+  'Add-wish action must remain inside the full-width section heading without a section title',
 );
 assert.doesNotMatch(
   homeMarkup,
