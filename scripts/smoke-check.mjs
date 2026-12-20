@@ -51,7 +51,6 @@ const requiredIds = [
   'addForm',
   'wishInput',
   'connectionStatus',
-  'participantList',
   'wishSearchClear',
   'shareInviteButton',
 ];
@@ -128,8 +127,12 @@ assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => se
 assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /class="app-shell"/, 'Application must use the new app shell');
 assert.match(html, /class="app-sidebar"/, 'Application must include a persistent desktop sidebar');
-assert.match(html, /data-view="wishes"[\s\S]*?data-view="participants"[\s\S]*?data-view="connection"/, 'Sidebar must provide Home, Participants and Connection views');
-assert.match(html, /id="viewWishes"[\s\S]*?id="viewParticipants"[\s\S]*?id="viewConnection"/, 'Each navigation destination must have a matching view container');
+assert.match(html, /data-view="wishes"[\s\S]*?data-view="connection"/, 'Sidebar must provide Wishes and Connection views');
+assert.doesNotMatch(html, /data-view="participants"|id="viewParticipants"|id="participantList"|id="participantsCount"/, 'The separate Participants tab and screen must be removed');
+
+assert.match(html, /id="viewWishes"[\s\S]*?id="viewConnection"/, 'Each remaining navigation destination must have a matching view container');
+assert.match(html, /const appViews = \{\s*wishes: \$\("viewWishes"\),\s*connection: \$\("viewConnection"\)\s*\}/, 'Only the wishes and connection screens must remain in app navigation');
+
 assert.match(html, /aria-controls="appSidebar"[\s\S]*?aria-expanded="false"/, 'Mobile menu toggle must expose its controlled drawer state');
 assert.match(html, /function setAppView\(viewName\)/, 'Sidebar navigation must switch between views');
 assert.match(html, /appSidebar\.inert = hiddenOnMobile/, 'Closed mobile drawer must not remain keyboard-focusable');
@@ -215,10 +218,10 @@ assert.match(narrowMobilePolish, /@media \(max-width: 430px\)[\s\S]*?\.app-topba
 
 // Home screen consolidation and compact add-wish entry.
 const homeViewStart = html.indexOf('<section class="app-view" id="viewWishes"');
-const participantsViewStart = html.indexOf('<section class="app-view" id="viewParticipants"');
+const connectionViewStart = html.indexOf('<section class="app-view" id="viewConnection"');
 assert.notEqual(homeViewStart, -1, 'The home view must remain available');
-assert.notEqual(participantsViewStart, -1, 'The participants view must remain available');
-const homeMarkup = html.slice(homeViewStart, participantsViewStart);
+assert.notEqual(connectionViewStart, -1, 'The shared access view must remain available');
+const homeMarkup = html.slice(homeViewStart, connectionViewStart);
 assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The first sidebar destination must be labelled Желания');
 assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
 assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
@@ -335,16 +338,13 @@ assert.match(wishMenuRender, /otherMenu\.open = false/, 'Only one wish action me
 assert.match(wishMenuRender, /row\.classList\.toggle\("menu-open", isOpen\)/, 'The open wish row must appear above neighboring rows');
 
 
-// Secondary screens — responsive participant and room-sharing design system.
+// Secondary screens — room-sharing design system.
 const secondaryDesignStart = html.lastIndexOf('/* Secondary screens — complete iOS treatment');
 assert.notEqual(secondaryDesignStart, -1, 'Secondary screen iOS styles must be present');
 const secondaryDesign = html.slice(secondaryDesignStart);
-const participantsSectionStart = html.indexOf('<section class="app-view" id="viewParticipants"');
 const connectionSectionStart = html.indexOf('<section class="app-view" id="viewConnection"');
-assert.notEqual(participantsSectionStart, -1, 'Participants screen must remain present');
 assert.notEqual(connectionSectionStart, -1, 'Shared access screen must remain present');
-assert.match(secondaryDesign, /#viewParticipants \.participants-list\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s, 'Desktop participants must use a balanced two-column layout');
-assert.match(secondaryDesign, /@media \(max-width: 760px\)[\s\S]*?#viewParticipants \.participants-list\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile participants must use a single-column layout');
+assert.doesNotMatch(secondaryDesign, /#viewParticipants/, 'Removed Participants screen must not retain screen-specific layout rules');
 assert.match(secondaryDesign, /#viewConnection \.connection-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*\.9fr\) minmax\(320px,\s*1\.1fr\)/s, 'Desktop connection screen must balance guidance and actions in two columns');
 assert.match(secondaryDesign, /@media \(max-width: 760px\)[\s\S]*?#viewConnection \.connection-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile connection screen must stack all sections');
 assert.match(secondaryDesign, /#viewConnection \.connection-status\[data-state="connected"\]/, 'Connected status must have its own visual treatment');
@@ -450,7 +450,7 @@ assert.match(mobileFirstStyles, /\.sidebar-toggle,[\s\S]*?\.theme-toggle,[\s\S]*
 assert.match(mobileFirstStyles, /\.app-view \.wish\s*\{[^}]*min-height:\s*60px/s, 'Wish rows must retain a comfortable mobile touch surface');
 assert.match(mobileFirstStyles, /\.app-view \.wish:active\s*\{\s*transform:\s*none/s, 'Wish rows must not expose dark gaps while being tapped');
 assert.match(mobileFirstStyles, /\.app-view \.wish-filters\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s, 'Wish filters must remain evenly sized on phones');
-assert.match(mobileFirstStyles, /\.app-view \.participants-list\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Participant cards must stack on phones');
+assert.match(mobileFirstStyles, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must remain large and mobile-friendly');
 assert.match(mobileFirstStyles, /env\(safe-area-inset-bottom, 0px\)/, 'Mobile content must respect the device bottom safe area');
 
 
@@ -561,7 +561,7 @@ assert.match(homeMarkup, /<details class="wishlist-tools" id="wishlistTools">[\s
 assert.match(html, /\.app-view \.wish\s*\{[^}]*min-height:\s*54px/s, 'Wish cards must use a more compact row height');
 assert.match(html, /\.app-view \.wish-more-button\s*\{[^}]*border:\s*0 !important[^}]*background:\s*transparent !important[^}]*box-shadow:\s*none !important/s, 'Wish overflow control must not have a highlighted tile');
 assert.match(homeMarkup, /id="homeParticipantList"/, 'Participant avatars and online status must be visible on the home screen');
-assert.match(html, /const targets = \[[\s\S]*?elements\.participantList[\s\S]*?\$\("homeParticipantList"\)/, 'Participant updates must render to both home and participants views');
+assert.match(html, /function renderParticipants\(\)\s*\{\s*const node = \$\("homeParticipantList"\);[\s\S]*?node\.appendChild\(card\);[\s\S]*?\n      \}/, 'Participant profiles and presence must render only on the home screen');
 assert.match(html, /node\.hidden = !isActive;[\s\S]*?node\.setAttribute\("aria-hidden", String\(!isActive\)\);[\s\S]*?node\.inert = !isActive;/, 'View switching must hide and deactivate every inactive view');
 assert.match(html, /#viewWishes\[hidden\],[\s\S]*?#viewConnection\[hidden\]\s*\{\s*display:\s*none !important/s, 'Hidden navigation views must remain hidden despite later layout styles');
 
@@ -590,3 +590,10 @@ assert.match(html, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:
 assert.match(html, /document\.addEventListener\("touchstart"[\s\S]*?document\.addEventListener\("touchmove"[\s\S]*?document\.addEventListener\("touchend"/, 'Mobile sidebar must support edge-swipe opening and swipe closing');
 assert.match(html, /touch\.clientX <= Math\.min\(28, window\.innerWidth \* 0\.07\)/, 'The drawer must open only from a deliberate left-edge swipe');
 assert.match(html, /if \(start\.mode === "open"\) openAppSidebar\(\);[\s\S]*?else closeAppSidebar\(\);/, 'Swipe direction must open and close the drawer predictably');
+
+
+// Participants are represented by the home presence block; no separate tab/view remains.
+assert.match(html, /id="homeParticipantList"/, 'The home screen must retain participant avatars');
+assert.match(html, /id="homeParticipantsCount"/, 'The home screen must retain the participant count');
+assert.match(html, /home-participant-state/, 'The home screen must retain online/offline participant status');
+assert.doesNotMatch(html, /elements\.participantList|elements\.participantsCount/, 'No script logic may depend on the removed Participants screen');
