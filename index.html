@@ -7397,12 +7397,16 @@
       });
       elements.addWishDisclosure.addEventListener("toggle", () => {
         const isOpen = elements.addWishDisclosure.open;
+        elements.addWishToggle.hidden = isOpen;
         elements.addWishToggle.setAttribute("aria-expanded", String(isOpen));
-        if (isOpen && !elements.input.disabled) elements.input.focus();
+        if (isOpen) {
+          if (!elements.input.disabled) elements.input.focus();
+        } else {
+          elements.addWishToggle.focus();
+        }
       });
       elements.closeAddWish.addEventListener("click", () => {
         elements.addWishDisclosure.open = false;
-        elements.addWishToggle.focus();
       });
 
       elements.form.addEventListener("submit", async event => {
@@ -7412,7 +7416,6 @@
         if (added) {
           elements.input.value = "";
           elements.addWishDisclosure.open = false;
-          elements.addWishToggle.focus();
         }
       });
       elements.create.addEventListener("click", createRoom);

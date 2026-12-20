@@ -234,10 +234,13 @@ assert.match(homeMarkup, /<section class="panel add-card add-wish-composer" id="
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"/, 'The native disclosure must keep its accessible expanded state in sync');
 assert.match(homeMarkup, /<button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"/, 'The open composer must offer an accessible close action after the trigger is hidden');
 assert.match(html, /#wishlistSection \.add-wish-disclosure\[open\] > \.add-wish-toggle\s*\{[^}]*display:\s*none\s*!important/s, 'The add-wish trigger must disappear while the composer is open');
-assert.match(html, /elements\.closeAddWish\.addEventListener\("click", \(\) => \{\s*elements\.addWishDisclosure\.open = false;\s*elements\.addWishToggle\.focus\(\);\s*\}\)/, 'The composer close action must collapse the form and return focus to its trigger');
+assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle", \(\) => \{\s*const isOpen = elements\.addWishDisclosure\.open;\s*elements\.addWishToggle\.hidden = isOpen;\s*elements\.addWishToggle\.setAttribute\("aria-expanded", String\(isOpen\)\);/, 'The add-wish trigger must be hidden in the actual disclosure state');
+assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\);\s*\}/, 'Closing the composer must restore focus after the trigger becomes visible');
+assert.match(html, /elements\.closeAddWish\.addEventListener\("click", \(\) => \{\s*elements\.addWishDisclosure\.open = false;\s*\}\)/, 'The composer close action must collapse the form and let the disclosure restore the trigger');
+assert.match(html, /if \(added\)\s*\{[\s\S]*?elements\.addWishDisclosure\.open = false;\s*\}/, 'A successful add must close the composer without attempting to focus a hidden trigger');
 assert.match(html, /#viewWishes \.add-wish-close\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'The composer close control must retain a 44px touch target');
 assert.match(html, /html\[data-theme="light"\] #viewWishes \.add-wish-close/, 'The composer close control must be styled in the light theme');
-assert.match(html, /elements\.addWishDisclosure\.open = false;[\s\S]*?elements\.addWishToggle\.focus\(\)/, 'A successful add must close the composer and return focus to the plus control');
+assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\)/, 'Any close path must restore focus only after the add-wish trigger is visible');
 assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
 
 
