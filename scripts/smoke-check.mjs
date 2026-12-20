@@ -102,8 +102,8 @@ assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => se
 assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /class="app-shell"/, 'Application must use the new app shell');
 assert.match(html, /class="app-sidebar"/, 'Application must include a persistent desktop sidebar');
-assert.match(html, /data-view="wishes"[\s\S]*?data-view="participants"[\s\S]*?data-view="progress"[\s\S]*?data-view="connection"/, 'Sidebar must provide all four app views');
-assert.match(html, /id="viewWishes"[\s\S]*?id="viewParticipants"[\s\S]*?id="viewProgress"[\s\S]*?id="viewConnection"/, 'Each navigation destination must have a matching view container');
+assert.match(html, /data-view="wishes"[\s\S]*?data-view="participants"[\s\S]*?data-view="connection"/, 'Sidebar must provide Home, Participants and Connection views');
+assert.match(html, /id="viewWishes"[\s\S]*?id="viewParticipants"[\s\S]*?id="viewConnection"/, 'Each navigation destination must have a matching view container');
 assert.match(html, /aria-controls="appSidebar"[\s\S]*?aria-expanded="false"/, 'Mobile menu toggle must expose its controlled drawer state');
 assert.match(html, /function setAppView\(viewName\)/, 'Sidebar navigation must switch between views');
 assert.match(html, /appSidebar\.inert = hiddenOnMobile/, 'Closed mobile drawer must not remain keyboard-focusable');
@@ -184,3 +184,24 @@ const narrowMobilePolish = html.slice(narrowMobilePolishStart);
 assert.match(narrowMobilePolish, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish action menu must keep a 44px touch target on mobile');
 assert.match(narrowMobilePolish, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish completion control must keep a 44px touch target on mobile');
 assert.match(narrowMobilePolish, /@media \(max-width: 430px\)[\s\S]*?\.app-topbar-tag\s*\{\s*display:\s*none/s, 'The secondary topbar tag must be hidden on narrow phones');
+
+
+// Home screen consolidation and compact add-wish entry.
+const homeViewStart = html.indexOf('<section class="app-view" id="viewWishes"');
+const participantsViewStart = html.indexOf('<section class="app-view" id="viewParticipants"');
+assert.notEqual(homeViewStart, -1, 'The home view must remain available');
+assert.notEqual(participantsViewStart, -1, 'The participants view must remain available');
+const homeMarkup = html.slice(homeViewStart, participantsViewStart);
+assert.match(html, /data-view="wishes"[\s\S]*?<span>Главная<\/span>/, 'The first sidebar destination must be labelled Главная');
+assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
+assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
+assert.ok(
+  homeMarkup.indexOf('id="progressTrack"') < homeMarkup.indexOf('id="wishlistSection"'),
+  'Progress must appear above the wishlist on the home view',
+);
+assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure">\s*<summary class="add-wish-toggle" id="addWishToggle"[^>]*aria-expanded="false"[^>]*aria-controls="addWishComposer"/, 'The compact plus action must use a native collapsed disclosure');
+assert.doesNotMatch(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure"[^>]*\sopen(?:[=>\s])/, 'The add-wish composer must start collapsed');
+assert.match(homeMarkup, /<section class="panel add-card add-wish-composer" id="addWishComposer">[\s\S]*?id="addForm"/, 'The existing add form must remain inside the native disclosure');
+assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"/, 'The native disclosure must keep its accessible expanded state in sync');
+assert.match(html, /elements\.addWishDisclosure\.open = false;[\s\S]*?elements\.addWishToggle\.focus\(\)/, 'A successful add must close the composer and return focus to the plus control');
+assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
