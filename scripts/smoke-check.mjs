@@ -362,5 +362,5 @@ const iosTheme = html.slice(iosThemeStart);
 assert.match(iosTheme, /--ios-background:\s*#b5a6b8/i, 'App background must use the visibly darker muted mauve-grey');
 assert.match(iosTheme, /--ios-surface:\s*#ffffff/i, 'Primary cards must remain white');
 assert.match(iosTheme, /--ios-secondary-surface:\s*#eee8ef/i, 'Secondary controls must remain distinct from the main canvas');
-assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\\(135deg,\\s*#c6b8c9 0%,\\s*var\\(--ios-background\\) 52%,\\s*#a99aaf 100%\\)/s, 'Desktop and mobile app canvas must have a consistent darker gradient');
+assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\(135deg,\s*#c6b8c9 0%,\s*var\(--ios-background\) 52%,\s*#a99aaf 100%\)/s, 'Desktop and mobile app canvas must have a consistent darker gradient');
 assert.match(iosTheme, /body\s*\{[^}]*background:\s*var\(--ios-background\)/s, 'Outer page background must use the darker app token');
