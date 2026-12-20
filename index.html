@@ -5880,7 +5880,130 @@
       }
     }
 
-  </style>
+  
+
+    /* First-wish empty state — a clear, tappable entry point in both themes. */
+    .app-view .empty-wishlist {
+      min-height: 232px;
+      gap: 12px;
+      padding: 32px 22px;
+      border-style: solid;
+      border-color: rgba(224, 139, 170, .24);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(215, 125, 157, .12), transparent 58%),
+        linear-gradient(145deg, #302633, #241e29);
+    }
+
+    .app-view .empty-wishlist .empty-emoji {
+      width: 58px;
+      height: 58px;
+      margin-bottom: 1px;
+      border-radius: 20px;
+      color: #f3b2c9;
+      background: #482f40;
+      box-shadow: inset 0 0 0 1px rgba(224, 139, 170, .12);
+      font-size: 27px;
+    }
+
+    .app-view .empty-wishlist > strong {
+      color: #f5edf5;
+      font-size: 16px;
+      letter-spacing: -.25px;
+    }
+
+    .app-view .empty-wishlist .empty-description {
+      max-width: 36ch;
+      color: #b8aab9;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .app-view .empty-wishlist .empty-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin-top: 4px;
+      padding: 0 18px;
+      border: 1px solid rgba(255, 227, 238, .16);
+      border-radius: 14px;
+      color: #fff7fa;
+      background: linear-gradient(135deg, #df82a4, #c96a8c);
+      box-shadow: 0 8px 18px rgba(201, 106, 140, .22);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 720;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+    }
+
+    .app-view .empty-wishlist .empty-action:active {
+      transform: scale(.98);
+    }
+
+    .app-view .empty-wishlist .empty-action:focus-visible {
+      outline: 3px solid rgba(224, 139, 170, .72);
+      outline-offset: 3px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .app-view .empty-wishlist .empty-action:hover {
+        filter: brightness(1.06);
+        box-shadow: 0 10px 22px rgba(201, 106, 140, .28);
+      }
+    }
+
+    html[data-theme="light"] .app-view .empty-wishlist {
+      border-color: rgba(201, 101, 134, .20);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(215, 125, 157, .10), transparent 58%),
+        linear-gradient(145deg, #fffafd, #fbf5f8);
+    }
+
+    html[data-theme="light"] .app-view .empty-wishlist .empty-emoji {
+      color: #a64e70;
+      background: #fff0f5;
+      box-shadow: inset 0 0 0 1px rgba(201, 101, 134, .08);
+    }
+
+    html[data-theme="light"] .app-view .empty-wishlist > strong {
+      color: #50444c;
+    }
+
+    html[data-theme="light"] .app-view .empty-wishlist .empty-description {
+      color: #887b87;
+    }
+
+    html[data-theme="light"] .app-view .empty-wishlist .empty-action {
+      border-color: rgba(201, 101, 134, .12);
+      color: #fff;
+      background: linear-gradient(135deg, #d77d9d, #c9698b);
+      box-shadow: 0 8px 18px rgba(190, 91, 128, .18);
+    }
+
+    @media (max-width: 430px) {
+      .app-view .empty-wishlist {
+        min-height: 218px;
+        padding: 27px 15px;
+      }
+
+      .app-view .empty-wishlist .empty-action {
+        width: min(100%, 236px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-view .empty-wishlist .empty-action {
+        transition: none;
+      }
+
+      .app-view .empty-wishlist .empty-action:active {
+        transform: none;
+      }
+    }
+</style>
 </head>
 <body>
     <main class="app-shell" id="appShell">
@@ -6461,15 +6584,24 @@
         updateFilterControls();
         if (!wishes.length) {
           const empty = document.createElement("div");
-          empty.className = "empty";
+          empty.className = "empty empty-wishlist";
           const emoji = document.createElement("span");
           emoji.className = "empty-emoji";
+          emoji.setAttribute("aria-hidden", "true");
           emoji.textContent = "🌷";
           const title = document.createElement("strong");
           title.textContent = "Пока пусто…";
           const desc = document.createElement("span");
+          desc.className = "empty-description";
           desc.textContent = "Добавьте желание, которое хотите исполнить вместе.";
-          empty.append(emoji, title, desc);
+          const addFirstWish = document.createElement("button");
+          addFirstWish.className = "empty-action";
+          addFirstWish.type = "button";
+          addFirstWish.textContent = "Добавить первую мечту";
+          addFirstWish.addEventListener("click", () => {
+            elements.addWishDisclosure.open = true;
+          });
+          empty.append(emoji, title, desc, addFirstWish);
           elements.list.appendChild(empty);
           updateProgress();
           return;

@@ -111,6 +111,15 @@ assert.match(html, /elements\.searchClear\.addEventListener\("click"/, 'Clear bu
 assert.match(html, /elements\.searchInput\.value = "";[\s\S]*?activeWishSearch = "";[\s\S]*?elements\.searchInput\.focus\(\)/, 'Clearing search must reset results and return focus to the search field');
 assert.match(html, /\.wish-search-clear[\s\S]*?width: 44px[\s\S]*?height: 44px/, 'Mobile clear-search button must have a 44px touch target');
 assert.match(html, /Ничего не найдено/, 'Search must show a useful empty state when no wishes match');
+assert.match(html, /empty\.className = "empty empty-wishlist"/, 'The first-run wishlist state must have its dedicated visual treatment');
+assert.match(html, /desc\.className = "empty-description"/, 'The first-wish explanation must have an explicit style hook');
+assert.match(html, /addFirstWish\.className = "empty-action"[\s\S]*?addFirstWish\.type = "button"[\s\S]*?Добавить первую мечту/, 'The first-wish state must expose a dedicated action without submitting a form directly');
+assert.match(html, /addFirstWish\.addEventListener\("click", \(\) => \{\s*elements\.addWishDisclosure\.open = true;\s*\}\)/, 'The first-wish action must open the existing add-wish composer');
+assert.match(html, /\.app-view \.empty-wishlist\s*\{[^}]*min-height:\s*232px/s, 'The first-wish state must have a deliberate spacious card layout');
+assert.match(html, /\.app-view \.empty-wishlist \.empty-action\s*\{[^}]*min-height:\s*44px/s, 'The first-wish action must meet the mobile touch-target minimum');
+assert.match(html, /html\[data-theme="light"\] \.app-view \.empty-wishlist/, 'The first-wish state must have a light-theme treatment');
+assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.app-view \.empty-wishlist \.empty-action\s*\{[^}]*width:/s, 'The first-wish action must remain usable on narrow phones');
+
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
 assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
