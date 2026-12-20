@@ -7005,6 +7005,56 @@
       }
     }
 
+
+    
+    /* Bottom placement for the add-wish action, after the complete wish list. */
+    #viewWishes #wishlistSection > .add-wish-disclosure {
+      display: block;
+      grid-column: 1 / -1;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      margin: 12px 0 0;
+    }
+
+    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle {
+      box-sizing: border-box;
+      display: flex;
+      width: 100%;
+      max-width: none;
+      min-height: 44px;
+      justify-content: center;
+      border-radius: 13px;
+    }
+
+    #viewWishes #wishlistSection > .add-wish-disclosure.is-composing > .add-wish-composer {
+      display: block;
+      box-sizing: border-box;
+      width: 100% !important;
+      max-width: none !important;
+      min-width: 0;
+      margin: 0;
+      padding: 8px;
+      border-radius: 14px;
+    }
+
+    #viewWishes #wishlistSection > .add-wish-disclosure.is-composing {
+      margin-top: 12px;
+    }
+
+    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-composer .add-form {
+      width: 100%;
+      min-width: 0;
+    }
+
+    @media (max-width: 760px) {
+      #viewWishes #wishlistSection > .add-wish-disclosure {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -7056,24 +7106,6 @@
           </header>
 
           <section class="panel list-card" id="wishlistSection">
-            <div class="section-heading">
-              
-              <details class="add-wish-disclosure" id="addWishDisclosure">
-                <summary class="add-wish-toggle" id="addWishToggle" aria-expanded="false" aria-controls="addWishComposer">
-                  <span class="add-wish-plus" aria-hidden="true">✿</span>
-                  <span>Добавить мечту</span>
-                </summary>
-                <section class="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
-                  <form class="add-form" id="addForm" aria-label="Добавить желание">
-                    <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Мечта..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
-                    <button class="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание"><span aria-hidden="true">✓</span></button>
-                    <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления">
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  </form>
-                </section>
-              </details>
-            </div>
             <div class="wish-progress" id="wishProgress" aria-label="Сбывается вместе">
               <div class="progress-top">
                 <span class="progress-title">Сбывается вместе</span>
@@ -7106,6 +7138,21 @@
               <button class="wish-filter" type="button" data-filter="done" aria-pressed="false">Выполненные <span class="filter-count">0</span></button>
             </div>
             <div class="wish-list" id="wishList" aria-live="polite"></div>
+            <details class="add-wish-disclosure" id="addWishDisclosure">
+              <summary class="add-wish-toggle" id="addWishToggle" aria-expanded="false" aria-controls="addWishComposer">
+                <span class="add-wish-plus" aria-hidden="true">✿</span>
+                <span>Добавить мечту</span>
+              </summary>
+              <section class="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
+                <form class="add-form" id="addForm" aria-label="Добавить желание">
+                  <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Мечта..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
+                  <button class="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание"><span aria-hidden="true">✓</span></button>
+                  <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления">
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </form>
+              </section>
+            </details>
           </section>
 
         </section>
@@ -8369,8 +8416,7 @@
       });
       elements.addWishDisclosure.addEventListener("toggle", () => {
         const isOpen = elements.addWishDisclosure.open;
-        const sectionHeading = elements.addWishDisclosure.closest(".section-heading");
-        if (sectionHeading) sectionHeading.classList.toggle("is-composing", isOpen);
+        elements.addWishDisclosure.classList.toggle("is-composing", isOpen);
         elements.addWishToggle.hidden = isOpen;
         elements.addWishToggle.setAttribute("aria-expanded", String(isOpen));
         if (isOpen) {
