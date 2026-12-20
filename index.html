@@ -7360,6 +7360,66 @@
     @media (prefers-reduced-motion: reduce) {
       .app-view .wish-link { transition: none; }
     }
+
+    /* Safe, device-local exit from a shared wishlist. */
+    .connection-exit-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid var(--ios-separator);
+    }
+
+    .connection-exit-trigger,
+    .connection-exit-confirm-actions .connection-button {
+      width: 100%;
+      min-height: 46px;
+    }
+
+    .connection-exit-confirm {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 16px;
+      color: var(--ios-label);
+      background: var(--ios-surface);
+    }
+
+    .connection-exit-confirm > strong {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .connection-exit-copy {
+      margin: 0;
+      color: var(--ios-secondary-label);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .connection-exit-confirm-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    html[data-theme="light"] .connection-exit-confirm {
+      border-color: rgba(84,63,76,.14);
+      color: #372b34;
+      background: #fffafb;
+    }
+
+    html[data-theme="light"] .connection-exit-copy {
+      color: #806f7b;
+    }
+
+    @media (max-width: 430px) {
+      .connection-exit-actions { margin-top: 13px; padding-top: 13px; }
+      .connection-exit-confirm { padding: 12px; }
+      .connection-exit-confirm-actions { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -7500,6 +7560,17 @@
                 </div>
               </div>
             </div>
+            <div class="connection-exit-actions" id="connectionExitActions" hidden>
+              <button class="connection-button secondary connection-exit-trigger" id="exitRoomButton" type="button">Выйти из общего режима</button>
+              <div class="connection-exit-confirm" id="connectionExitConfirm" hidden role="group" aria-labelledby="connectionExitTitle">
+                <strong id="connectionExitTitle">Отключиться от этого списка?</strong>
+                <p class="connection-exit-copy">Список и все желания останутся сохранены. Второй участник сможет продолжить пользоваться общим списком. Отключение произойдёт только на этом устройстве.</p>
+                <div class="connection-exit-confirm-actions">
+                  <button class="connection-button secondary" id="cancelExitRoomButton" type="button">Остаться</button>
+                  <button class="connection-button" id="confirmExitRoomButton" type="button">Выйти</button>
+                </div>
+              </div>
+            </div>
           </section>
         </section>
       </div>
@@ -7518,6 +7589,7 @@
       const SUPABASE_URL = "https://ehfwenpvztiqcvojkzun.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zlLdPsKQbJONYgvPWFK1hg_1q6IUP3v";
       const ROOM_STORAGE_KEY = "our-wishlist-room-v2";
+      const DISMISSED_ROOM_STORAGE_KEY = "our-wishlist-dismissed-room-v1";
       const STARTER_WISHES = [
         "Устроить пикник вдвоём 🧺",
         "Сходить на романтический ужин 🍝",
@@ -7539,6 +7611,11 @@
         inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
         copyInvite: $("copyInviteButton"),
         shareInvite: $("shareInviteButton"),
+        connectionExitActions: $("connectionExitActions"),
+        exitRoom: $("exitRoomButton"),
+        connectionExitConfirm: $("connectionExitConfirm"),
+        cancelExitRoom: $("cancelExitRoomButton"),
+        confirmExitRoom: $("confirmExitRoomButton"),
         addWishToggle: $("addWishToggle"),
         addWishComposer: $("addWishComposer"),
         addWishDisclosure: $("addWishDisclosure"),
@@ -7788,6 +7865,7 @@
       let addBusy = false;
       let copyBusy = false;
       let shareBusy = false;
+      let disconnectBusy = false;
       const pendingWishActions = new Set();
       const recentlyCompletedWishIds = new Set();
       let editingWishId = null;
@@ -7818,11 +7896,15 @@
       }
 
       function updateActionButtons() {
-        const disabled = !appReady || busy;
+        const disabled = !appReady || busy || disconnectBusy;
+        const exitDisabled = disabled || addBusy || copyBusy || shareBusy || pendingWishActions.size > 0;
         elements.create.disabled = disabled;
         elements.join.disabled = disabled;
         elements.copyInvite.disabled = disabled || copyBusy || shareBusy;
         elements.shareInvite.disabled = disabled || copyBusy || shareBusy;
+        elements.exitRoom.disabled = exitDisabled;
+        elements.cancelExitRoom.disabled = disconnectBusy;
+        elements.confirmExitRoom.disabled = exitDisabled;
         elements.create.textContent = busy && busyAction === "create" ? "Создаём список…" : "Создать общий список";
         elements.join.textContent = busy && busyAction === "join" ? "Подключаемся…" : "Войти";
         elements.copyInvite.textContent = copyBusy ? "Копируем…" : "Копировать";
@@ -7911,6 +7993,9 @@
           : "Создай общий список и отправь код приглашения второму человеку.";
         elements.actions.hidden = connected;
         elements.inviteWrap.hidden = !connected || !inviteCode;
+        elements.connectionExitActions.hidden = !connected;
+        elements.connectionExitConfirm.hidden = true;
+        elements.exitRoom.hidden = false;
         if (inviteCode) elements.inviteText.textContent = inviteCode;
         updateActionButtons();
       }
@@ -8525,6 +8610,7 @@
       async function connectToRoom(id, code) {
         roomId = id;
         inviteCode = code || null;
+        localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
         localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
         renderListLoading();
         try {
@@ -8542,8 +8628,82 @@
         }
       }
 
+      function getRestorableRoom(saved, registeredRooms, dismissedRoomId) {
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
+        if (savedRoomId && savedRoomId !== dismissedRoomId) {
+          return {
+            roomId: savedRoomId,
+            inviteCode: saved.inviteCode || null,
+            source: "saved"
+          };
+        }
+
+        if (Array.isArray(registeredRooms) && registeredRooms.length === 1 && registeredRooms[0].room_id) {
+          const registeredRoomId = String(registeredRooms[0].room_id);
+          if (registeredRoomId !== dismissedRoomId) {
+            return { roomId: registeredRoomId, inviteCode: null, source: "registered" };
+          }
+        }
+        return null;
+      }
+
+      async function disconnectFromRoom() {
+        if (!roomId || !appReady || busy || disconnectBusy || addBusy || copyBusy || shareBusy || pendingWishActions.size > 0) {
+          return false;
+        }
+
+        const disconnectedRoomId = roomId;
+        disconnectBusy = true;
+        updateActionButtons();
+
+        try {
+          // This is a device-local disconnect. No room, membership or wish rows are changed.
+          localStorage.setItem(DISMISSED_ROOM_STORAGE_KEY, disconnectedRoomId);
+          localStorage.removeItem(ROOM_STORAGE_KEY);
+        } catch (error) {
+          console.error("Не удалось сохранить отключение от общего списка:", error);
+          disconnectBusy = false;
+          updateActionButtons();
+          showToast("Не удалось сохранить выход на этом устройстве. Попробуй ещё раз.");
+          return false;
+        }
+
+        // Invalidate pending reads before detaching the current realtime channel.
+        listLoadSequence += 1;
+        roomId = null;
+        inviteCode = null;
+        wishes = [];
+        roomProfiles = [];
+        presenceUsers = new Set();
+        editingWishId = null;
+
+        if (deletionSyncTimer !== null) {
+          clearInterval(deletionSyncTimer);
+          deletionSyncTimer = null;
+        }
+
+        const previousChannel = channel;
+        channel = null;
+        if (previousChannel && supabaseClient) {
+          try {
+            await supabaseClient.removeChannel(previousChannel);
+          } catch (error) {
+            // Local disconnection is still complete even if the transport is offline.
+            console.warn("Не удалось сразу закрыть канал общего списка:", error);
+          }
+        }
+
+        updateConnectionUI(false);
+        render();
+        elements.help.textContent = "Ты вышел из общего режима на этом устройстве. Сам список и желания сохранены — можно создать новый список или подключиться к другому.";
+        disconnectBusy = false;
+        updateActionButtons();
+        showToast("Ты вышел из общего режима. Список сохранён.");
+        return true;
+      }
+
       async function createRoom() {
-        if (!appReady || busy) return;
+        if (!appReady || busy || disconnectBusy) return;
         setBusy(true, "create");
         try {
           await ensureSignedIn();
@@ -8571,7 +8731,7 @@
       }
 
       async function joinRoom() {
-        if (!appReady || busy) return;
+        if (!appReady || busy || disconnectBusy) return;
         const code = elements.inviteInput.value.trim().toUpperCase();
         if (!code) {
           showToast("Введи код приглашения");
@@ -8895,6 +9055,23 @@
       });
       elements.create.addEventListener("click", createRoom);
       elements.join.addEventListener("click", joinRoom);
+
+      elements.exitRoom.addEventListener("click", () => {
+        if (!roomId || disconnectBusy || busy) return;
+        elements.exitRoom.hidden = true;
+        elements.connectionExitConfirm.hidden = false;
+        elements.confirmExitRoom.focus();
+      });
+      elements.cancelExitRoom.addEventListener("click", () => {
+        if (disconnectBusy) return;
+        elements.connectionExitConfirm.hidden = true;
+        elements.exitRoom.hidden = false;
+        elements.exitRoom.focus();
+      });
+      elements.confirmExitRoom.addEventListener("click", () => {
+        disconnectFromRoom();
+      });
+
       function buildInviteMessage(code) {
         return [
           "Давай вести общий список желаний вместе в OurWishlist 💗",
@@ -8991,31 +9168,33 @@
           console.warn("Telegram-профиль не удалось сохранить; остальные функции продолжают работать.");
         }
         let saved = null;
-        try { saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null"); } catch (_) {}
-        if (saved && saved.roomId) {
+        let dismissedRoomId = null;
+        try {
+          saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null");
+          dismissedRoomId = localStorage.getItem(DISMISSED_ROOM_STORAGE_KEY);
+        } catch (_) {}
+
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
+        const restorableRoom = getRestorableRoom(saved, registration && registration.rooms, dismissedRoomId);
+        if (restorableRoom) {
           try {
-            await connectToRoom(saved.roomId, saved.inviteCode || null);
-            showToast("Общий список загружен");
+            await connectToRoom(restorableRoom.roomId, restorableRoom.inviteCode);
+            showToast(restorableRoom.source === "saved"
+              ? "Общий список загружен"
+              : "Общий список восстановлен 💗");
           } catch (error) {
-            console.warn("Не удалось открыть сохранённый список:", error);
+            console.warn("Не удалось восстановить общий список:", error);
             roomId = null;
             inviteCode = null;
             updateConnectionUI(false);
-            elements.help.textContent = "Не удалось загрузить сохранённый список. Данные не удалены: проверь интернет и открой приложение снова.";
+            elements.help.textContent = "Не получилось открыть сохранённый список. Данные не удалены: проверь интернет или введи код приглашения.";
             renderListError("Сохранённый список не удалён. Повтори открытие приложения после проверки интернета.");
             showToast("Не удалось загрузить список. Попробуй снова позже.");
           }
-        } else if (registration && Array.isArray(registration.rooms) && registration.rooms.length === 1) {
-          try {
-            await connectToRoom(registration.rooms[0].room_id, null);
-            showToast("Общий список восстановлен 💗");
-          } catch (error) {
-            console.warn("Не удалось восстановить список Telegram-аккаунта:", error);
-            updateConnectionUI(false);
-            elements.help.textContent = "Не получилось восстановить список автоматически. Проверь интернет или введи код приглашения.";
-            showToast("Не удалось восстановить список: " + getFriendlyError(error, "проверь подключение."));
-          }
         } else {
+          if (savedRoomId && savedRoomId === dismissedRoomId) {
+            try { localStorage.removeItem(ROOM_STORAGE_KEY); } catch (_) {}
+          }
           updateConnectionUI(false);
           render();
         }
