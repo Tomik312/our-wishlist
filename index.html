@@ -846,6 +846,19 @@
         elements.list.setAttribute("aria-busy", "true");
       }
 
+      function renderListError(message = "Проверь подключение и попробуй открыть приложение снова.") {
+        elements.list.replaceChildren();
+        const state = document.createElement("div");
+        state.className = "empty";
+        const title = document.createElement("strong");
+        title.textContent = "Не удалось загрузить желания";
+        const description = document.createElement("span");
+        description.textContent = message;
+        state.append(title, description);
+        elements.list.appendChild(state);
+        elements.list.setAttribute("aria-busy", "false");
+      }
+
       function updateConnectionUI(connected) {
         elements.status.textContent = connected ? "Подключено 💗" : "Не подключено";
         elements.status.dataset.state = connected ? "connected" : "idle";
@@ -1108,10 +1121,18 @@
         inviteCode = code || null;
         localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
         renderListLoading();
-        await loadRoomItems();
-        await refreshRoomProfiles();
-        await subscribeToRoom();
-        updateConnectionUI(true);
+        try {
+          await loadRoomItems();
+          await refreshRoomProfiles();
+          await subscribeToRoom();
+          updateConnectionUI(true);
+        } catch (error) {
+          roomId = null;
+          inviteCode = null;
+          updateConnectionUI(false);
+          renderListError("Данные не удалены. Проверь интернет и повтори подключение.");
+          throw error;
+        }
       }
 
       async function createRoom() {
@@ -1347,6 +1368,7 @@
             inviteCode = null;
             updateConnectionUI(false);
             elements.help.textContent = "Не удалось загрузить сохранённый список. Данные не удалены: проверь интернет и открой приложение снова.";
+            renderListError("Сохранённый список не удалён. Повтори открытие приложения после проверки интернета.");
             showToast("Не удалось загрузить список. Попробуй снова позже.");
           }
         } else if (registration && Array.isArray(registration.rooms) && registration.rooms.length === 1) {
@@ -1361,6 +1383,7 @@
           }
         } else {
           updateConnectionUI(false);
+          render();
         }
         appReady = true;
         updateActionButtons();
