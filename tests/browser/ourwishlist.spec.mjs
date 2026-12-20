@@ -145,41 +145,53 @@ test("mobile sidebar changes sections and closes after navigation", async ({ bro
 });
 
 
-test("shared-list participants adapt to dark and light themes", async ({ page }, testInfo) => {
+test("shared-list and home participant surfaces remain dark in dark theme", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
-  await page.evaluate(() => {
-    document.querySelector("#connectionParticipantList").innerHTML = `
-      <article class="home-participant">
-        <span class="home-participant-avatar">A</span>
-        <div class="home-participant-info">
-          <div class="home-participant-name">Тестовый участник</div>
-          <div class="home-participant-state online">В сети</div>
-        </div>
-      </article>`;
-  });
-  const card = page.locator("#connectionParticipantList .home-participant");
-  const name = card.locator(".home-participant-name");
-  const light = await card.evaluate(el => ({
-    background: getComputedStyle(el).backgroundColor,
-    name: getComputedStyle(el.querySelector(".home-participant-name")).color
-  }));
+  const fixture = `
+    <article class="home-participant">
+      <span class="home-participant-avatar">A</span>
+      <div class="home-participant-info">
+        <div class="home-participant-name">Тестовый участник</div>
+        <div class="home-participant-state online">В сети</div>
+      </div>
+    </article>`;
+  await page.locator("#connectionParticipantList").evaluate((el, markup) => { el.innerHTML = markup; }, fixture);
+  await page.locator("#homeParticipantList").evaluate((el, markup) => { el.innerHTML = markup; }, fixture);
+
+  const connectionCard = page.locator("#connectionParticipantList .home-participant");
+  const homeCard = page.locator("#homeParticipantList .home-participant");
   await page.locator("#themeToggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const dark = await card.evaluate(el => ({
-    background: getComputedStyle(el).backgroundColor,
-    name: getComputedStyle(el.querySelector(".home-participant-name")).color,
-    state: getComputedStyle(el.querySelector(".home-participant-state")).color
-  }));
-  expect(dark.background).not.toBe(light.background);
-  expect(dark.name).not.toBe(light.name);
-  expect(dark.background).toBe("rgb(58, 48, 59)");
-  expect(dark.name).toBe("rgb(243, 234, 240)");
-  expect(dark.state).toBe("rgb(139, 209, 170)");
+
+  const surfaces = await page.evaluate(() => {
+    const read = selector => {
+      const el = document.querySelector(selector);
+      return el ? getComputedStyle(el).backgroundColor : null;
+    };
+    return {
+      connectionPanel: read("#viewConnection .connection-card"),
+      membersPanel: read("#viewConnection .connection-members"),
+      connectionParticipant: read("#connectionParticipantList .home-participant"),
+      homeParticipant: read("#homeParticipantList .home-participant"),
+      wishList: read("#viewWishes .wish-list"),
+      topbar: read(".app-topbar")
+    };
+  });
+  expect(surfaces.connectionPanel).toBe("rgb(36, 30, 41)");
+  expect(surfaces.membersPanel).not.toBe("rgb(255, 255, 255)");
+  expect(surfaces.connectionParticipant).toBe("rgb(51, 42, 54)");
+  expect(surfaces.homeParticipant).toBe("rgb(51, 42, 54)");
+  expect(surfaces.wishList).toBe("rgb(33, 27, 37)");
+  expect(surfaces.topbar).not.toBe("rgb(255, 255, 255)");
+
+  await expect(connectionCard.locator(".home-participant-name")).toHaveCSS("color", "rgb(243, 234, 240)");
+  await expect(homeCard.locator(".home-participant-state")).toHaveCSS("color", "rgb(139, 209, 170)");
   await screenshot(page, testInfo, "shared-participants-dark-theme.png");
+
   await page.locator("#themeToggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(name).toHaveCSS("color", light.name);
+  await expect(connectionCard).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await screenshot(page, testInfo, "shared-participants-light-theme.png");
 });
 
