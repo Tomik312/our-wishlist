@@ -349,7 +349,7 @@
         gap: 5px;
         overflow: visible;
         width: 100%;
-        touch-action: pan-y;
+        touch-action: pan-y pinch-zoom;
       }
       .wish-filter {
         display: flex;
@@ -7182,7 +7182,12 @@
     .home-participant-state { font-size: 11px; }
 
     @media (max-width: 760px) {
-      .app-shell, .app-main, .app-content, .app-sidebar, .sidebar-backdrop { touch-action: pan-y; }
+      /*
+       * Disable the browser's double-tap zoom gesture on mobile while keeping
+       * vertical page scrolling and pinch-to-zoom available to the user.
+       */
+      html, body { touch-action: manipulation; }
+      .app-shell, .app-main, .app-content, .app-sidebar, .sidebar-backdrop { touch-action: pan-y pinch-zoom; }
       #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle { min-height: 56px; }
       .home-participants-list { gap: 11px 16px; }
     }
@@ -9012,7 +9017,7 @@
       elements.filterButtons.forEach(button => {
         button.style.minHeight = "48px";
         button.style.minWidth = "0";
-        button.style.touchAction = "pan-y";
+        button.style.touchAction = "pan-y pinch-zoom";
         button.style.pointerEvents = "auto";
         button.style.position = "relative";
         button.style.zIndex = "1";
