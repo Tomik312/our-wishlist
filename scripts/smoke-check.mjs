@@ -12,6 +12,7 @@ assert.ok(html.includes('config: { presence: { key: presenceUserId || currentUse
 assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence metadata must use the canonical profile identity');
 
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
+const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
 const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
 const joinRoomSql = setupSql.slice(joinRoomSqlStart, joinRoomSqlEnd);
@@ -627,6 +628,9 @@ assert.match(html, /function normalizeWishUrl\(value\)/, 'Wish URLs must be norm
 assert.match(html, /if \(parsed\.username \|\| parsed\.password\) return null/, 'Wish URLs must reject embedded credentials');
 assert.match(html, /telegram\.openLink|telegram\.openTelegramLink/, 'Telegram Mini Apps must open supported external and Telegram links through their native methods');
 assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
+assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
+assert.match(wishUrlMigration, /add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The production migration must constrain stored wish URLs to HTTP and HTTPS');
+
 
 const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n      \}/);
 assert.ok(urlNormalizerMatch, 'A dedicated URL normalizer must exist for unit-level validation');
