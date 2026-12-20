@@ -277,3 +277,13 @@ assert.ok(iosPolish.includes('font-size: 10.5px'), 'Narrow phone CTA must retain
 assert.ok(iosPolish.includes('border-radius: 17px'), 'The add-wish composer must match the iOS grouped-surface treatment');
 assert.ok(iosPolish.includes('border-radius: 16px'), 'Participant cards must use consistent iOS radii');
 assert.ok(iosPolish.includes('touch-action: manipulation'), 'Primary touch controls must use direct manipulation handling');
+
+
+// Regression: the mobile add-wish summary must size to its contents, not stretch across the card.
+const addWishFixStart = html.lastIndexOf('/* Mobile correction: keep the add-wish disclosure');
+assert.notEqual(addWishFixStart, -1, 'Mobile add-wish sizing correction must exist');
+const addWishFix = html.slice(addWishFixStart);
+assert.match(addWishFix, /\.add-wish-toggle\s*\{[^}]*width:\s*auto/s, 'Add-wish summary must not be forced to full width');
+assert.match(addWishFix, /\.add-wish-toggle\s*\{[^}]*max-width:\s*max-content/s, 'Add-wish summary must remain content-sized');
+assert.match(addWishFix, /\.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s, 'Compact add-wish summary must retain accessible tap height');
+assert.match(addWishFix, /@media \(max-width: 430px\)[\s\S]*?\.add-wish-toggle\s*\{[^}]*font-size:\s*10px/s, 'Narrow mobile add-wish summary must use compact text sizing');
