@@ -9,7 +9,7 @@ const joinRoomSqlStart = setupSql.indexOf('create or replace function public.joi
 const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
 const joinRoomSql = setupSql.slice(joinRoomSqlStart, joinRoomSqlEnd);
 assert.ok(joinRoomSqlStart >= 0 && joinRoomSqlEnd > joinRoomSqlStart, 'join_wishlist_room SQL function must exist');
-assert.ok(joinRoomSql.includes("as $$\\ndeclare"), 'join_wishlist_room must open a valid dollar-quoted function body');
+assert.ok(/as \$\$\s+declare/.test(joinRoomSql), 'join_wishlist_room must open a valid dollar-quoted function body');
 assert.ok(joinRoomSql.trimEnd().endsWith('$$;'), 'join_wishlist_room must close the dollar-quoted function body');
 
 assert.ok(html.length > 10000, 'index.html should not be unexpectedly empty');
