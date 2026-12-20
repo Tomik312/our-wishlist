@@ -7479,6 +7479,60 @@
     @media (max-width:360px) { .app-content{padding-left:11px;padding-right:11px}.premium-hero{padding-left:15px;padding-right:15px}.premium-hero h1{max-width:232px;font-size:26px} }
     @media (orientation:landscape) and (max-width:900px) { .premium-hero{min-height:138px}.premium-hero-art{right:18px;opacity:.48}.app-content{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))} }
 
+
+    /* Wish cards and composer — shared visual language, touch-first controls */
+    .wish { align-items:flex-start; min-height:84px; padding:15px 16px; border-radius:18px; background:rgba(255,255,255,.92); box-shadow:0 7px 22px rgba(100,62,80,.035); }
+    .wish:hover { border-color:rgba(196,95,130,.26); box-shadow:0 11px 26px rgba(100,62,80,.065); }
+    .wish-content { flex:1 1 auto; min-width:0; display:grid; align-content:center; gap:5px; }
+    .wish-text { color:#453540; font-size:15px; font-weight:680; line-height:1.45; overflow-wrap:anywhere; }
+    .wish-description { margin:0; color:#8d7b84; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .wish.done .wish-text { color:#aa98a0; }
+    .wish-link { display:inline-flex; align-items:center; width:fit-content; max-width:100%; min-height:30px; padding:4px 10px; margin-top:3px; border:1px solid #f1dfe6; border-radius:9px; color:#a45170; background:#fff7f9; font-size:11px; font-weight:650; text-decoration:none; overflow-wrap:anywhere; }
+    .check-button { flex:0 0 44px; width:44px; height:44px; margin-top:1px; border-width:1.5px; font-size:20px; }
+    .wish-more-button { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; font-size:23px; }
+    .wish-menu-popover { min-width:160px; }
+    .wish-menu-item { min-height:44px; }
+    .wish-edit-fields { flex:1 1 auto; min-width:0; display:grid; gap:9px; }
+    .wish-edit-input,.wish-edit-url-input,.wish-edit-description-input { width:100%; min-width:0; min-height:46px; padding:11px 13px; border:1px solid #ead8e0; border-radius:12px; color:#44343e; background:#fffafb; font:inherit; font-size:16px; }
+    .wish-edit-description-input { min-height:82px; resize:vertical; line-height:1.5; }
+    .wish-edit-actions { align-self:start; gap:6px; }
+    .wish-edit-action { width:44px; height:44px; border-radius:12px; }
+    .add-wish-disclosure { display:block; margin-top:17px; }
+    .add-wish-toggle { display:flex; align-items:center; justify-content:center; gap:10px; min-height:50px; padding:9px 16px; border:1px solid #f0dce4; border-radius:14px; color:#a45170; background:linear-gradient(135deg,#fff8fa,#fff0f4); font-size:13px; font-weight:700; cursor:pointer; list-style:none; }
+    .add-wish-toggle::-webkit-details-marker { display:none; }
+    .add-wish-plus { display:grid; place-items:center; width:28px; height:28px; border-radius:9px; color:#fff; background:#c36c8a; font-size:20px; }
+    .add-wish-composer { margin-top:10px; padding:17px; border-radius:18px; }
+    .add-form { display:grid; gap:10px; margin:0; }
+    .add-form-main { display:flex; align-items:center; gap:9px; min-width:0; }
+    .wish-input { min-height:48px; font-size:16px; }
+    .add-button,.add-wish-close { flex:0 0 46px; width:46px; height:46px; min-height:46px; display:grid; place-items:center; padding:0; border-radius:13px; }
+    .add-button { font-size:17px; }
+    .add-wish-close { border:1px solid #f0e2e8; color:#a58d98; background:#fff; font-size:24px; cursor:pointer; }
+    .wish-description-input { display:block; width:100%; min-width:0; min-height:90px; padding:12px 14px; border:1px solid #f0dce3; border-radius:13px; outline:none; color:var(--ink); background:#fffafb; font:inherit; font-size:16px; line-height:1.5; resize:vertical; }
+    .wish-description-input:focus { border-color:#e9a4b9; box-shadow:0 0 0 3px rgba(233,164,185,.16); }
+    .wish-url-disclosure { margin-top:3px; }
+    .wish-url-disclosure summary { min-height:42px; display:flex; align-items:center; color:#a45170; font-size:12px; font-weight:650; cursor:pointer; }
+    .wish-url-input { width:100%; min-height:48px; font-size:16px; }
+    .add-wish-composer,.wish-edit-fields { scroll-margin-bottom:150px; }
+    @media (max-width:760px) {
+      .wish { gap:10px; padding:13px 11px; }
+      .wish-text { font-size:14px; }
+      .wish-description { font-size:12px; }
+      .wish-actions { align-self:flex-start; }
+      .wish-edit-fields { gap:8px; }
+      .wish-edit-actions { display:flex; }
+      .add-wish-composer { padding:14px; }
+      .add-form-main { gap:7px; }
+      .add-button,.add-wish-close { flex-basis:44px; width:44px; height:44px; min-height:44px; }
+      .wish-description-input { min-height:86px; }
+    }
+    @media (max-width:360px) {
+      .wish { gap:7px; padding:11px 9px; }
+      .check-button { flex-basis:40px; width:40px; height:40px; }
+      .wish-more-button { width:40px; height:40px; }
+      .wish-edit-action { width:40px; height:40px; }
+    }
+
 </style>
 </head>
 <body>
@@ -7586,11 +7640,12 @@
               </summary>
               <section class="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
                 <form class="add-form" id="addForm" aria-label="Добавить желание">
-                  <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Мечта..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
-                  <button class="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание"><span aria-hidden="true">✓</span></button>
-                  <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления">
-                    <span aria-hidden="true">×</span>
-                  </button>
+                  <div class="add-form-main">
+                    <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Название желания" autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
+                    <button class="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание"><span aria-hidden="true">✓</span></button>
+                    <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"><span aria-hidden="true">×</span></button>
+                  </div>
+                  <textarea class="wish-description-input" id="wishDescriptionInput" maxlength="1200" rows="3" placeholder="Описание (необязательно)" aria-label="Описание желания"></textarea>
                 </form>
                 <details class="wish-url-disclosure" id="wishUrlDisclosure">
                   <summary id="wishUrlToggle" aria-controls="wishUrlInput">Добавить ссылку (необязательно)</summary>
@@ -7682,7 +7737,7 @@
       const elements = {
         list: $("wishList"), count: $("progressCount"), fill: $("progressFill"),
         track: $("progressTrack"), note: $("progressNote"), form: $("addForm"),
-        input: $("wishInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
+        input: $("wishInput"), descriptionInput: $("wishDescriptionInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
         sparkles: $("sparkleLayer"), toast: $("toast"),
         status: $("connectionStatus"), help: $("connectionHelp"),
         actions: $("connectionActions"), create: $("createRoomButton"),
@@ -7991,6 +8046,7 @@
         elements.submit.disabled = addBusy || !roomId;
         elements.input.disabled = addBusy || !roomId;
         elements.wishUrlInput.disabled = addBusy || !roomId;
+        elements.descriptionInput.disabled = addBusy || !roomId;
         const submitGlyph = elements.submit.querySelector("span");
         if (submitGlyph) {
           submitGlyph.textContent = addBusy ? "…" : "✓";
@@ -8217,7 +8273,7 @@
             (activeWishFilter === "active" && !wish.done) ||
             (activeWishFilter === "done" && wish.done);
           const matchesSearch = !searchTerm ||
-            String(wish.text || "").toLocaleLowerCase().includes(searchTerm);
+            (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm);
           return matchesFilter && matchesSearch;
         }));
         if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
@@ -8272,6 +8328,14 @@
             editor.value = wish.text;
             editor.setAttribute("aria-label", "Изменить текст желания");
 
+            const descriptionEditor = document.createElement("textarea");
+            descriptionEditor.className = "wish-edit-description-input";
+            descriptionEditor.maxLength = 1200;
+            descriptionEditor.rows = 2;
+            descriptionEditor.value = wish.description || "";
+            descriptionEditor.placeholder = "Описание (необязательно)";
+            descriptionEditor.setAttribute("aria-label", "Изменить описание желания");
+
             const urlEditor = document.createElement("input");
             urlEditor.className = "wish-edit-url-input";
             urlEditor.type = "text";
@@ -8284,15 +8348,16 @@
             const handleEditKeydown = event => {
               if (event.key === "Enter" && !event.isComposing) {
                 event.preventDefault();
-                saveWishEdit(wish.id, editor.value, urlEditor.value);
+                saveWishEdit(wish.id, editor.value, urlEditor.value, descriptionEditor.value);
               } else if (event.key === "Escape") {
                 event.preventDefault();
                 cancelEditingWish(wish.id);
               }
             };
             editor.addEventListener("keydown", handleEditKeydown);
+            descriptionEditor.addEventListener("keydown", handleEditKeydown);
             urlEditor.addEventListener("keydown", handleEditKeydown);
-            editFields.append(editor, urlEditor);
+            editFields.append(editor, descriptionEditor, urlEditor);
 
             const editActions = document.createElement("div");
             editActions.className = "wish-edit-actions";
@@ -8303,7 +8368,7 @@
             save.textContent = "✓";
             save.setAttribute("aria-label", "Сохранить желание");
             save.disabled = pending;
-            save.addEventListener("click", () => saveWishEdit(wish.id, editor.value, urlEditor.value));
+            save.addEventListener("click", () => saveWishEdit(wish.id, editor.value, urlEditor.value, descriptionEditor.value));
 
             const cancel = document.createElement("button");
             cancel.className = "wish-edit-action cancel";
@@ -8323,6 +8388,12 @@
             text.className = "wish-text";
             text.textContent = wish.text;
             content.appendChild(text);
+            if (wish.description) {
+              const description = document.createElement("p");
+              description.className = "wish-description";
+              description.textContent = wish.description;
+              content.appendChild(description);
+            }
 
             const safeWishUrl = normalizeWishUrl(wish.url);
             if (safeWishUrl) {
@@ -8537,14 +8608,14 @@
         try {
           const { data, error } = await supabaseClient
             .from("wishlist_items")
-            .select("id, text, done, url, created_at")
+            .select("id, text, done, url, description, created_at")
             .eq("room_id", requestedRoomId)
             .order("created_at", { ascending: true });
           if (error) throw error;
           if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
           wishes = (data || []).map(item => ({
             id: item.id, text: item.text, done: item.done,
-            url: item.url || null, created_at: item.created_at || null
+            url: item.url || null, description: item.description || "", created_at: item.created_at || null
           }));
           render();
         } finally {
@@ -8587,6 +8658,7 @@
             text: row.text,
             done: Boolean(row.done),
             url: row.url || null,
+            description: row.description || "",
             created_at: row.created_at || (index !== -1 ? wishes[index].created_at : null)
           };
           if (index === -1) wishes.push(updatedWish);
@@ -8837,8 +8909,9 @@
         }
       }
 
-      async function addWish(textValue, urlValue = "") {
+      async function addWish(textValue, urlValue = "", descriptionValue = "") {
         const cleanText = String(textValue || "").trim().slice(0, 500);
+        const cleanDescription = String(descriptionValue || "").trim().slice(0, 1200);
         if (!cleanText) {
           showToast("Напишите желание 💗");
           return false;
@@ -8857,7 +8930,7 @@
         setAddBusy(true);
         try {
           const { error } = await supabaseClient.from("wishlist_items").insert({
-            room_id: roomId, text: cleanText, done: false, url: cleanUrl || null
+            room_id: roomId, text: cleanText, done: false, url: cleanUrl || null, description: cleanDescription || null
           });
           if (error) throw error;
 
@@ -8951,7 +9024,7 @@
         render();
       }
 
-      async function saveWishEdit(id, textValue, urlValue = "") {
+      async function saveWishEdit(id, textValue, urlValue = "", descriptionValue = "") {
         if (!roomId || pendingWishActions.has(id)) return;
         const wish = wishes.find(item => item.id === id);
         if (!wish || editingWishId !== id) return;
@@ -8964,6 +9037,7 @@
           return;
         }
         const cleanUrl = normalizeWishUrl(urlValue);
+        const nextDescription = String(descriptionValue || "").trim().slice(0, 1200);
         if (cleanUrl === null) {
           showToast("Введите корректную ссылку, начинающуюся с http:// или https://");
           const urlEditor = elements.list.querySelector(".wish-edit-url-input");
@@ -8972,9 +9046,11 @@
         }
         const nextUrl = cleanUrl || null;
         const previousUrl = wish.url || null;
+        const previousDescription = wish.description || "";
         const urlChanged = nextUrl !== previousUrl;
+        const descriptionChanged = nextDescription !== previousDescription;
 
-        if (cleanText === wish.text && !urlChanged) {
+        if (cleanText === wish.text && !urlChanged && !descriptionChanged) {
           editingWishId = null;
           render();
           showToast("Изменений нет");
@@ -8987,13 +9063,14 @@
         pendingWishActions.add(id);
         wish.text = cleanText;
         wish.url = nextUrl;
+        wish.description = nextDescription;
         listLoadSequence += 1;
         render();
 
         try {
           const { error } = await supabaseClient
             .from("wishlist_items")
-            .update({ text: cleanText, url: nextUrl })
+            .update({ text: cleanText, url: nextUrl, description: nextDescription || null })
             .eq("id", id)
             .eq("room_id", targetRoomId);
           if (error) throw error;
@@ -9002,9 +9079,10 @@
           console.error(error);
           if (roomId === targetRoomId) {
             const currentWish = wishes.find(item => item.id === id);
-            if (currentWish && currentWish.text === cleanText && (currentWish.url || null) === nextUrl) {
+            if (currentWish && currentWish.text === cleanText && (currentWish.url || null) === nextUrl && (currentWish.description || "") === nextDescription) {
               currentWish.text = previousText;
               currentWish.url = previousUrl;
+              currentWish.description = previousDescription;
               render();
             }
             showToast("Не удалось сохранить изменение: " + getFriendlyError(error, "Попробуй ещё раз."));
@@ -9125,9 +9203,10 @@
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
         if (addBusy) return;
-        const added = await addWish(elements.input.value, elements.wishUrlInput.value);
+        const added = await addWish(elements.input.value, elements.wishUrlInput.value, elements.descriptionInput.value);
         if (added) {
           elements.input.value = "";
+          elements.descriptionInput.value = "";
           elements.wishUrlInput.value = "";
           elements.wishUrlDisclosure.open = false;
           elements.addWishDisclosure.open = false;
