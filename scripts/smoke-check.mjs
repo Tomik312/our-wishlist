@@ -4,6 +4,13 @@ import { Script } from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+const edgeApi = readFileSync(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url), 'utf8');
+assert.ok(edgeApi.includes('canonicalUserId,'), 'Telegram registration must return the canonical cross-device participant identity');
+assert.ok(html.includes('let presenceUserId = null;'), 'Presence must have a canonical participant identity');
+assert.ok(html.includes('presenceUserId = (registration && registration.canonicalUserId) || currentUserId;'), 'The client must use the server-confirmed canonical participant identity');
+assert.ok(html.includes('config: { presence: { key: presenceUserId || currentUserId || "guest" } }'), 'Presence keys must match the canonical profile identity');
+assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence metadata must use the canonical profile identity');
+
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
 const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
 const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
