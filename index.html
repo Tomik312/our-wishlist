@@ -644,13 +644,6 @@
 
     [hidden] { display: none !important; }
 
-    .footer-note {
-      margin: 17px 0 0;
-      text-align: center;
-      color: #a38e99;
-      font-size: 11px;
-    }
-
     .sparkle-layer {
       position: fixed;
       inset: 0;
@@ -1072,11 +1065,6 @@
       border-radius: 16px;
       background: linear-gradient(135deg, #df8da8, #c9698b);
       box-shadow: 0 8px 18px rgba(190, 91, 128, .2);
-    }
-    .footer-note {
-      padding: 2px 8px 0;
-      color: #988590;
-      font-size: 12px;
     }
     .toast {
       bottom: max(22px, env(safe-area-inset-bottom, 0px));
@@ -2528,8 +2516,7 @@
         grid-template-columns: minmax(245px,.76fr) minmax(0,1.74fr);
         grid-template-areas:
           "heading heading"
-          "progress wishlist"
-          "footer footer";
+          "progress wishlist";
         align-items: start;
         column-gap: 18px;
         row-gap: 18px;
@@ -2592,12 +2579,6 @@
 
       #wishlistSection > .wish-filters { margin: 0; }
       #wishlistSection > .wish-list { min-width: 0; }
-
-      #viewWishes > .footer-note {
-        grid-area: footer;
-        margin: 0;
-        padding-top: 1px;
-      }
 
       #viewWishes > .progress-card .progress-top {
         flex-direction: column;
@@ -5247,10 +5228,6 @@
       -webkit-backdrop-filter: blur(18px) !important;
     }
 
-    .footer-note {
-      color: #a99baa !important;
-    }
-
     #viewWishes .wish-sort::after {
       color: #b8a9b8 !important;
     }
@@ -5845,10 +5822,6 @@
       box-shadow: 0 14px 38px rgba(78, 47, 63, .14) !important;
     }
 
-    html[data-theme="light"] .footer-note {
-      color: #988590 !important;
-    }
-
     html[data-theme="light"] #viewWishes .wish-sort::after {
       color: #746973 !important;
     }
@@ -5955,7 +5928,6 @@
           <header class="page-heading">
             <p class="page-eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
             <h1>Главная</h1>
-            <p>Все желания и общий прогресс — в одном месте</p>
           </header>
 
           <section class="panel progress-card" aria-label="Прогресс желаний">
@@ -6010,7 +5982,6 @@
             <div class="wish-list" id="wishList" aria-live="polite"></div>
           </section>
 
-          <p class="footer-note">Создано с любовью для вас двоих 🤍</p>
         </section>
 
         <section class="app-view" id="viewParticipants" data-app-view="participants" hidden>
