@@ -819,5 +819,5 @@ assert.match(html, /room_id: roomId, text: cleanText, done: false, url: cleanUrl
 assert.match(html, /select\("id, text, done, url, description, created_at"\)/, "Wish descriptions must load with the existing list");
 assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descriptions must be normalized");
 assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
-assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \}\)/, "Editing a wish must persist its description");
+assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)/, "Editing a wish must persist its description");
 assert.match(html, /className = "wish-description"/, "Wish cards must render an optional description");
