@@ -256,7 +256,7 @@ assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-
 const iosVisualStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosVisualStart, -1, 'The iOS-inspired visual system must be present');
 const iosVisual = html.slice(iosVisualStart);
-assert.match(iosVisual, /--ios-background:\s*#f5f3f5/, 'The iOS surface palette must define a calm system background');
+assert.match(iosVisual, /--ios-background:\s*#e3dbe4/, 'The iOS surface palette must define the darker muted rose-grey background');
 assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
 assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
 assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
@@ -353,3 +353,14 @@ assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-bottom, 0px\)/s, 'Mobile drawer and content must respect the iOS bottom safe area');
 assert.match(navigationShell, /\.app-sidebar\s*\{[^}]*overscroll-behavior:\s*contain/s, 'Mobile navigation drawer must contain its scroll area');
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?\.sidebar-backdrop\s*\{[^}]*backdrop-filter:\s*blur\(3px\)/s, 'Mobile drawer backdrop must match the glass surface treatment');
+
+
+// Darker app canvas: keep content cards white while increasing background/surface separation.
+const iosThemeStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
+assert.notEqual(iosThemeStart, -1, 'iOS visual token block must remain present');
+const iosTheme = html.slice(iosThemeStart);
+assert.match(iosTheme, /--ios-background:\s*#e3dbe4/i, 'App background must use the darker muted rose-grey');
+assert.match(iosTheme, /--ios-surface:\s*#ffffff/i, 'Primary cards must remain white');
+assert.match(iosTheme, /--ios-secondary-surface:\s*#eee8ef/i, 'Secondary controls must remain distinct from the main canvas');
+assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\(135deg,\s*#e9e2e9 0%,\s*var\(--ios-background\) 52%,\s*#ded5df 100%\)/s, 'Desktop and mobile app canvas must have a consistent darker gradient');
+assert.match(iosTheme, /body\s*\{[^}]*background:\s*var\(--ios-background\)/s, 'Outer page background must use the darker app token');
