@@ -163,6 +163,50 @@
       font-size: 11px;
     }
 
+    .wish-filters {
+      display: flex;
+      gap: 7px;
+      margin: 0 0 13px;
+      padding: 3px;
+      overflow-x: auto;
+      border: 1px solid rgba(196, 95, 130, .12);
+      border-radius: 14px;
+      background: rgba(255, 243, 247, .72);
+      scrollbar-width: none;
+    }
+    .wish-filters::-webkit-scrollbar { display: none; }
+    .wish-filter {
+      display: inline-flex;
+      flex: 1 0 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 7px 11px;
+      border: 0;
+      border-radius: 10px;
+      color: #947b87;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .wish-filter.active {
+      color: #9a526e;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(151, 105, 127, .10);
+    }
+    .filter-count {
+      min-width: 18px;
+      padding: 2px 5px;
+      border-radius: 999px;
+      color: #a56d82;
+      background: #f9e8ee;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
     .wish-list {
       display: grid;
       gap: 10px;
@@ -1041,6 +1085,11 @@
         <h2>Наши желания</h2>
         <span class="tiny-label">одно за другим 🌷</span>
       </div>
+      <div class="wish-filters" role="group" aria-label="Фильтр желаний">
+        <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
+        <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
+        <button class="wish-filter" type="button" data-filter="done" aria-pressed="false">Выполненные <span class="filter-count">0</span></button>
+      </div>
       <div class="wish-list" id="wishList" aria-live="polite"></div>
     </section>
 
@@ -1096,13 +1145,15 @@
         inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
         copyInvite: $("copyInviteButton"),
         participantList: $("participantList"),
-        participantsCount: $("participantsCount")
+        participantsCount: $("participantsCount"),
+        filterButtons: [...document.querySelectorAll(".wish-filter")]
       };
       elements.submit = elements.form.querySelector('button[type="submit"]');
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
       let supabaseClient = null;
       let wishes = [];
+      let activeWishFilter = "all";
       let roomId = null;
       let inviteCode = null;
       let channel = null;
@@ -1258,8 +1309,30 @@
         }
       }
 
+      function updateFilterControls() {
+        const counts = {
+          all: wishes.length,
+          active: wishes.filter(wish => !wish.done).length,
+          done: wishes.filter(wish => wish.done).length
+        };
+        elements.filterButtons.forEach(button => {
+          const selected = button.dataset.filter === activeWishFilter;
+          button.classList.toggle("active", selected);
+          button.setAttribute("aria-pressed", String(selected));
+          const count = button.querySelector(".filter-count");
+          if (count) count.textContent = String(counts[button.dataset.filter] ?? 0);
+        });
+      }
+
+      function setWishFilter(filter) {
+        if (!["all", "active", "done"].includes(filter)) return;
+        activeWishFilter = filter;
+        render();
+      }
+
       function render() {
         elements.list.replaceChildren();
+        updateFilterControls();
         if (!wishes.length) {
           const empty = document.createElement("div");
           empty.className = "empty";
@@ -1276,7 +1349,32 @@
           return;
         }
 
-        wishes.forEach(wish => {
+        const visibleWishes = wishes.filter(wish =>
+          activeWishFilter === "all" ||
+          (activeWishFilter === "active" && !wish.done) ||
+          (activeWishFilter === "done" && wish.done)
+        );
+        if (!visibleWishes.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          const emoji = document.createElement("span");
+          emoji.className = "empty-emoji";
+          emoji.textContent = activeWishFilter === "active" ? "🎉" : "🌱";
+          const title = document.createElement("strong");
+          title.textContent = activeWishFilter === "active"
+            ? "Все желания уже выполнены!"
+            : "Пока нет выполненных желаний";
+          const desc = document.createElement("span");
+          desc.textContent = activeWishFilter === "active"
+            ? "Можно добавить новую мечту или посмотреть выполненные."
+            : "Отмечайте желания галочкой, когда они исполнятся.";
+          empty.append(emoji, title, desc);
+          elements.list.appendChild(empty);
+          updateProgress();
+          return;
+        }
+
+        visibleWishes.forEach(wish => {
           const row = document.createElement("article");
           row.className = "wish" + (wish.done ? " done" : "");
           const check = document.createElement("button");
@@ -1895,6 +1993,9 @@
         }
       }
 
+      elements.filterButtons.forEach(button => {
+        button.addEventListener("click", () => setWishFilter(button.dataset.filter));
+      });
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
         if (addBusy) return;
