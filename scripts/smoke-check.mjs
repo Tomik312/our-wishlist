@@ -578,4 +578,4 @@ assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclo
 
 // Closed details must keep the menu panel out of layout and hit-testing on every viewport.
 assert.match(html, /#wishlistTools:not\(\[open\]\) > \.wishlist-tools-popover\s*\{\s*display:\s*none !important/s, 'Search and sort must be hidden until the three-dot menu is opened');
-assert.match(html, /#wishlistTools\[open\] > \.wishlist-tools-popover\s*\{\s*display:\s*grid\s*\}/s, 'Search and sort must be shown when the three-dot menu is opened');
+assert.match(html, /#wishlistTools\[open\] > \.wishlist-tools-popover\s*\{\s*display:\s*grid\s*;?\s*\}/s, 'Search and sort must be shown when the three-dot menu is opened');
