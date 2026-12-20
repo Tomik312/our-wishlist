@@ -219,7 +219,7 @@ const participantsViewStart = html.indexOf('<section class="app-view" id="viewPa
 assert.notEqual(homeViewStart, -1, 'The home view must remain available');
 assert.notEqual(participantsViewStart, -1, 'The participants view must remain available');
 const homeMarkup = html.slice(homeViewStart, participantsViewStart);
-assert.match(html, /data-view="wishes"[\s\S]*?<span>Главная<\/span>/, 'The first sidebar destination must be labelled Главная');
+assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The first sidebar destination must be labelled Желания');
 assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
 assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
 assert.match(homeMarkup, /id="wishlistSection"[\s\S]*?class="wish-progress"[\s\S]*?id="progressTrack"/, 'Progress must be integrated inside the wishlist card, not rendered as a separate panel');
