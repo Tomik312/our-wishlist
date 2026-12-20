@@ -3714,9 +3714,7 @@
         if (isOpen) elements.input.focus();
       }
 
-      elements.addWishToggle.addEventListener("click", () => {
-        setAddWishComposerOpen(!elements.addWishComposer.hidden);
-      });
+      elements.addWishToggle.addEventListener("click", () => setAddWishComposerOpen(!elements.addWishComposer.hidden));
 
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
