@@ -2218,9 +2218,18 @@
       elements.submit = elements.form.querySelector('button[type="submit"]');
 
       const appShell = document.querySelector(".app-shell");
+      const appSidebar = $("appSidebar");
       const sidebarToggle = $("sidebarToggle");
       const sidebarClose = $("sidebarClose");
       const sidebarBackdrop = $("sidebarBackdrop");
+      const sidebarBreakpoint = window.matchMedia("(max-width: 760px)");
+      function syncSidebarAccessibility() {
+        if (!appSidebar || !appShell) return;
+        const hiddenOnMobile = sidebarBreakpoint.matches && !appShell.classList.contains("sidebar-open");
+        appSidebar.inert = hiddenOnMobile;
+        if (hiddenOnMobile) appSidebar.setAttribute("aria-hidden", "true");
+        else appSidebar.removeAttribute("aria-hidden");
+      }
       const appTopbarTitle = $("appTopbarTitle");
       const appViews = {
         wishes: $("viewWishes"),
@@ -2238,9 +2247,12 @@
 
       function closeAppSidebar() {
         if (!appShell) return;
+        const focusWasInSidebar = appSidebar && appSidebar.contains(document.activeElement);
         appShell.classList.remove("sidebar-open");
         if (sidebarBackdrop) sidebarBackdrop.hidden = true;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
+        syncSidebarAccessibility();
+        if (focusWasInSidebar && sidebarBreakpoint.matches && sidebarToggle) sidebarToggle.focus();
       }
 
       function openAppSidebar() {
@@ -2248,6 +2260,9 @@
         appShell.classList.add("sidebar-open");
         if (sidebarBackdrop) sidebarBackdrop.hidden = false;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "true");
+        syncSidebarAccessibility();
+        const firstLink = appSidebar && appSidebar.querySelector(".sidebar-link");
+        if (firstLink) firstLink.focus();
       }
 
       function setAppView(viewName) {
@@ -2275,6 +2290,13 @@
       });
       if (sidebarClose) sidebarClose.addEventListener("click", closeAppSidebar);
       if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeAppSidebar);
+      syncSidebarAccessibility();
+      if (sidebarBreakpoint.addEventListener) {
+        sidebarBreakpoint.addEventListener("change", () => {
+          closeAppSidebar();
+          syncSidebarAccessibility();
+        });
+      }
       document.addEventListener("keydown", event => {
         if (event.key === "Escape") closeAppSidebar();
       });
