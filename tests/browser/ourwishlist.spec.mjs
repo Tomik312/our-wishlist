@@ -183,6 +183,23 @@ test("shared-list participants adapt to dark and light themes", async ({ page },
   await screenshot(page, testInfo, "shared-participants-light-theme.png");
 });
 
+
+test("shared visual shell uses our wording and soft block boundaries", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await expect(page.locator(".premium-hero-eyebrow")).toHaveText("НАШЕ ПРОСТРАНСТВО ДЛЯ МЕЧТ");
+  const heroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
+  expect(heroBorder).not.toBe("rgb(255, 255, 255)");
+  const shellBorder = await page.locator(".app-shell").evaluate(el => getComputedStyle(el).borderTopColor);
+  expect(shellBorder).not.toBe("rgb(255, 255, 255)");
+  await screenshot(page, testInfo, "our-space-organic-light.png");
+  await page.locator("#themeToggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const darkHeroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
+  expect(darkHeroBorder).not.toBe("rgb(255, 255, 255)");
+  await screenshot(page, testInfo, "our-space-organic-dark.png");
+});
+
 test("theme toggle changes the welcome hero for both themes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);

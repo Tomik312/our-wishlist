@@ -7676,6 +7676,59 @@
       background: #332a35 !important;
     }
 
+
+    /* Softer, connected surfaces: remove the bright white seams between blocks. */
+    .app-shell {
+      border-color: rgba(151, 101, 122, .09);
+      background: rgba(255, 250, 250, .48);
+      box-shadow: 0 22px 70px rgba(73, 48, 61, .055);
+    }
+    .app-sidebar {
+      border-right-color: rgba(151, 101, 122, .10);
+      background: rgba(255, 250, 250, .78);
+    }
+    .app-topbar {
+      border-bottom-color: rgba(151, 101, 122, .09);
+      background: rgba(255, 250, 250, .72);
+    }
+    .premium-hero {
+      border-color: rgba(191, 132, 155, .16);
+      box-shadow: 0 12px 32px rgba(113, 71, 90, .045);
+    }
+    .wish-progress, .home-presence, .list-card, .connection-card {
+      border-color: rgba(191, 132, 155, .16);
+      box-shadow: 0 10px 28px rgba(113, 71, 90, .04);
+    }
+    html[data-theme="dark"] .app-shell {
+      border-color: rgba(235, 190, 211, .08);
+      background: rgba(31, 25, 33, .54);
+      box-shadow: 0 22px 70px rgba(0, 0, 0, .18);
+    }
+    html[data-theme="dark"] .app-sidebar {
+      border-right-color: rgba(235, 190, 211, .10);
+      background: rgba(39, 31, 40, .82);
+    }
+    html[data-theme="dark"] .app-topbar {
+      border-bottom-color: rgba(235, 190, 211, .09);
+      background: rgba(39, 31, 40, .76);
+    }
+    html[data-theme="dark"] .premium-hero {
+      border-color: rgba(235, 190, 211, .11);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .16);
+    }
+    html[data-theme="dark"] .wish-progress,
+    html[data-theme="dark"] .home-presence,
+    html[data-theme="dark"] .list-card,
+    html[data-theme="dark"] .connection-card {
+      border-color: rgba(235, 190, 211, .10);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .14);
+    }
+    @media (max-width: 760px) {
+      .app-sidebar { border-right-color: transparent; }
+      .app-topbar { border-bottom-color: rgba(151, 101, 122, .07); }
+      html[data-theme="dark"] .app-topbar { border-bottom-color: rgba(235, 190, 211, .07); }
+    }
+
 </style>
 </head>
 <body>
@@ -7720,7 +7773,7 @@
         <section class="app-view" id="viewWishes" data-app-view="wishes">
         <section class="premium-hero" aria-labelledby="premiumHeroTitle">
           <div class="premium-hero-copy">
-            <p class="premium-hero-eyebrow">ВАШЕ ПРОСТРАНСТВО ДЛЯ МЕЧТ</p>
+            <p class="premium-hero-eyebrow">НАШЕ ПРОСТРАНСТВО ДЛЯ МЕЧТ</p>
             <h1 id="premiumHeroTitle">Мечты становятся <em>ближе вместе.</em></h1>
             <p>Собирайте идеи, планы и маленькие радости в одном месте.</p>
           </div>
