@@ -223,6 +223,14 @@
       text-decoration-color: #d7a8b7;
     }
 
+    .wish-actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .edit-button,
     .delete-button {
       display: grid;
       flex: 0 0 30px;
@@ -235,13 +243,62 @@
       color: #b49ba6;
       background: transparent;
       cursor: pointer;
-      font-size: 18px;
+      font-size: 17px;
       transition: color .2s ease, background .2s ease;
+    }
+
+    .edit-button:hover {
+      color: #9c7182;
+      background: #fff4f7;
     }
 
     .delete-button:hover {
       color: #c65e7e;
       background: #fff0f3;
+    }
+
+    .wish-edit-input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      padding: 9px 11px;
+      border: 1px solid #e9a4b9;
+      border-radius: 11px;
+      outline: none;
+      color: var(--ink);
+      background: #fffafb;
+      box-shadow: 0 0 0 3px rgba(233, 164, 185, .12);
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .wish-edit-actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .wish-edit-action {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 17px;
+    }
+
+    .wish-edit-action.save {
+      color: white;
+      background: linear-gradient(135deg, #eea2b8, #e68eaa);
+    }
+
+    .wish-edit-action.cancel {
+      color: #9a7f8a;
+      background: #f8edf1;
     }
 
     .empty {
@@ -1030,6 +1087,7 @@
       let addBusy = false;
       let copyBusy = false;
       const pendingWishActions = new Set();
+      let editingWishId = null;
       let currentUserId = null;
       let roomProfiles = [];
       let presenceUsers = new Set();
@@ -1202,23 +1260,77 @@
           check.setAttribute("aria-pressed", String(wish.done));
           check.textContent = wish.done ? "✓" : "";
           const pending = pendingWishActions.has(wish.id);
-          check.disabled = pending;
+          const isEditing = editingWishId === wish.id;
+          check.disabled = pending || isEditing;
           check.setAttribute("aria-busy", String(pending));
           check.addEventListener("click", () => toggleWish(wish.id, check));
 
-          const text = document.createElement("span");
-          text.className = "wish-text";
-          text.textContent = wish.text;
+          if (isEditing) {
+            const editor = document.createElement("input");
+            editor.className = "wish-edit-input";
+            editor.type = "text";
+            editor.maxLength = 500;
+            editor.value = wish.text;
+            editor.setAttribute("aria-label", "Изменить текст желания");
+            editor.addEventListener("keydown", event => {
+              if (event.key === "Enter" && !event.isComposing) {
+                event.preventDefault();
+                saveWishEdit(wish.id, editor.value);
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                cancelEditingWish(wish.id);
+              }
+            });
 
-          const remove = document.createElement("button");
-          remove.className = "delete-button";
-          remove.type = "button";
-          remove.setAttribute("aria-label", "Удалить желание");
-          remove.textContent = pending ? "…" : "×";
-          remove.disabled = pending;
-          remove.setAttribute("aria-busy", String(pending));
-          remove.addEventListener("click", () => deleteWish(wish.id));
-          row.append(check, text, remove);
+            const editActions = document.createElement("div");
+            editActions.className = "wish-edit-actions";
+
+            const save = document.createElement("button");
+            save.className = "wish-edit-action save";
+            save.type = "button";
+            save.textContent = "✓";
+            save.setAttribute("aria-label", "Сохранить желание");
+            save.disabled = pending;
+            save.addEventListener("click", () => saveWishEdit(wish.id, editor.value));
+
+            const cancel = document.createElement("button");
+            cancel.className = "wish-edit-action cancel";
+            cancel.type = "button";
+            cancel.textContent = "×";
+            cancel.setAttribute("aria-label", "Отменить редактирование");
+            cancel.disabled = pending;
+            cancel.addEventListener("click", () => cancelEditingWish(wish.id));
+
+            editActions.append(save, cancel);
+            row.append(check, editor, editActions);
+          } else {
+            const text = document.createElement("span");
+            text.className = "wish-text";
+            text.textContent = wish.text;
+
+            const actions = document.createElement("div");
+            actions.className = "wish-actions";
+
+            const edit = document.createElement("button");
+            edit.className = "edit-button";
+            edit.type = "button";
+            edit.textContent = "✎";
+            edit.setAttribute("aria-label", "Изменить желание");
+            edit.disabled = pending;
+            edit.addEventListener("click", () => startEditingWish(wish.id));
+
+            const remove = document.createElement("button");
+            remove.className = "delete-button";
+            remove.type = "button";
+            remove.setAttribute("aria-label", "Удалить желание");
+            remove.textContent = pending ? "…" : "×";
+            remove.disabled = pending;
+            remove.setAttribute("aria-busy", String(pending));
+            remove.addEventListener("click", () => deleteWish(wish.id));
+
+            actions.append(edit, remove);
+            row.append(check, text, actions);
+          }
           elements.list.appendChild(row);
         });
         updateProgress();
@@ -1367,6 +1479,7 @@
             return;
           }
           listLoadSequence += 1;
+          if (editingWishId === deletedId) editingWishId = null;
           const nextWishes = wishes.filter(item => item.id !== deletedId);
           if (nextWishes.length !== wishes.length) {
             wishes = nextWishes;
@@ -1411,6 +1524,7 @@
           const existingIds = new Set((data || []).map(item => item.id));
           const remainingWishes = wishes.filter(item => existingIds.has(item.id));
           if (remainingWishes.length !== wishes.length) {
+            if (editingWishId && !existingIds.has(editingWishId)) editingWishId = null;
             wishes = remainingWishes;
             render();
           }
@@ -1627,6 +1741,82 @@
         } finally {
           pendingWishActions.delete(id);
           render();
+        }
+      }
+
+      function startEditingWish(id) {
+        if (pendingWishActions.has(id)) return;
+        const wish = wishes.find(item => item.id === id);
+        if (!wish) return;
+        editingWishId = id;
+        render();
+        const editor = elements.list.querySelector(".wish-edit-input");
+        if (editor) {
+          editor.focus();
+          editor.select();
+        }
+      }
+
+      function cancelEditingWish(id) {
+        if (pendingWishActions.has(id) || editingWishId !== id) return;
+        editingWishId = null;
+        render();
+      }
+
+      async function saveWishEdit(id, textValue) {
+        if (!roomId || pendingWishActions.has(id)) return;
+        const wish = wishes.find(item => item.id === id);
+        if (!wish || editingWishId !== id) return;
+
+        const cleanText = String(textValue || "").trim().slice(0, 500);
+        if (!cleanText) {
+          showToast("Текст желания не может быть пустым");
+          const editor = elements.list.querySelector(".wish-edit-input");
+          if (editor) editor.focus();
+          return;
+        }
+
+        if (cleanText === wish.text) {
+          editingWishId = null;
+          render();
+          showToast("Изменений нет");
+          return;
+        }
+
+        const targetRoomId = roomId;
+        const previousText = wish.text;
+        editingWishId = null;
+        pendingWishActions.add(id);
+        wish.text = cleanText;
+        listLoadSequence += 1;
+        render();
+
+        try {
+          const { error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ text: cleanText })
+            .eq("id", id)
+            .eq("room_id", targetRoomId);
+          if (error) throw error;
+          showToast("Желание изменено ✨");
+        } catch (error) {
+          console.error(error);
+          if (roomId === targetRoomId) {
+            const currentWish = wishes.find(item => item.id === id);
+            if (currentWish && currentWish.text === cleanText) {
+              currentWish.text = previousText;
+              render();
+            }
+            showToast("Не удалось сохранить изменение: " + getFriendlyError(error, "Попробуй ещё раз."));
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось проверить желание после ошибки изменения:", refreshError);
+            }
+          }
+        } finally {
+          pendingWishActions.delete(id);
+          if (roomId === targetRoomId) render();
         }
       }
 

@@ -48,6 +48,9 @@ const requiredFlows = [
   'addWish',
   'toggleWish',
   'deleteWish',
+  'startEditingWish',
+  'cancelEditingWish',
+  'saveWishEdit',
 ];
 
 for (const flow of requiredFlows) {
@@ -67,6 +70,13 @@ assert.match(html, /function applyRealtimeChange\(payload\)/, 'Realtime events m
 assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'Delete must be optimistic');
 assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
+assert.match(html, /className = "edit-button"/, 'Each wish must offer an edit action');
+assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be available');
+assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500 character limit');
+assert.match(html, /event\.key === "Enter"/, 'Enter must save an edited wish');
+assert.match(html, /event\.key === "Escape"/, 'Escape must cancel wish editing');
+assert.match(html, /\.update\(\{ text: cleanText \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Wish edits must update only the selected item in the active room');
+assert.match(html, /Не удалось сохранить изменение[\s\S]*?loadRoomItems\(\)/, 'Failed edits must show an error and reconcile from the database');
 assert.match(html, /async function syncDeletedWishes\(\)/, 'Missed deletes must be reconciled automatically');
 assert.match(html, /\.from\("wishlist_items"\)\s*\.select\("id"\)\s*\.eq\("room_id", requestedRoomId\)/, 'Fallback sync must fetch only wish IDs in the active room');
 assert.match(html, /setInterval\(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS\)/, 'Fallback sync must run periodically while the room is open');
