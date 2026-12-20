@@ -249,7 +249,11 @@ assert.match(
 const dashboardPhaseFour = html.slice(html.lastIndexOf('/* Cute dashboard — phase 4'));
 assert.notEqual(html.lastIndexOf('/* Cute dashboard — phase 4'), -1, 'Dashboard phase 4 styles must be present');
 assert.match(dashboardPhaseFour, /@media \(min-width: 1180px\)[\s\S]*?#viewWishes\s*\{[^}]*display:\s*grid/s, 'Wide desktop home must use the dashboard grid');
-assert.match(dashboardPhaseFour, /grid-template-areas:[\s\S]*?"heading heading"[\s\S]*?"progress wishlist"[\s\S]*?"footer footer"/s, 'Desktop dashboard must keep the heading and footer full-width, with progress beside the wishlist');
+assert.match(dashboardPhaseFour, /grid-template-areas:[\s\S]*?"heading heading"[\s\S]*?"progress wishlist"/s, 'Desktop dashboard must keep the heading full-width, with progress beside the wishlist');
+assert.doesNotMatch(dashboardPhaseFour, /"footer footer"/, 'The removed footer tagline must not leave an empty desktop grid row');
+assert.doesNotMatch(homeMarkup, /Все желания и общий прогресс — в одном месте/, 'The home subtitle must remain removed');
+assert.doesNotMatch(homeMarkup, /Создано с любовью для вас двоих/, 'The footer tagline must remain removed');
+assert.doesNotMatch(html, /footer-note/, 'Obsolete footer tagline styles must remain removed');
 assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-search\s*\{[^}]*grid-column:\s*1/s, 'Desktop search must occupy the first controls column');
 assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-sort\s*\{[^}]*grid-column:\s*2/s, 'Desktop sorting must align beside search');
 assert.match(dashboardPhaseFour, /@media \(max-width: 760px\)[\s\S]*?#viewWishes > \.progress-card[\s\S]*?margin-bottom:\s*14px/s, 'Mobile and Telegram layout must retain vertical progress order');
