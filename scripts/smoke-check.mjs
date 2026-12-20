@@ -848,3 +848,4 @@ assert.match(html, /\.app-content\{padding:22px 13px max\(30px,env\(safe-area-in
 assert.match(html, /id="sidebarToggle"/, "The original mobile hamburger navigation control must remain available");
 assert.match(html, /class="sidebar-nav"/, "The mobile app must continue to use the original slide-out sidebar navigation");
 assert.doesNotMatch(html, /keyboard-open/, "No keyboard visibility hooks should remain solely for the removed bottom navigation");
+assert.doesNotMatch(html, /mobile-bottom-nav/, "No bottom navigation markup or styling should remain in the app");
