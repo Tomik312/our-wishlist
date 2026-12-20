@@ -556,3 +556,13 @@ const disclosureMarkupPosition = homeMarkup.indexOf('<details class="add-wish-di
 assert.ok(disclosureMarkupPosition > wishListMarkupPosition, 'The add-wish control must follow the rendered wish list');
 assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'The bottom add-wish control must span the full width of the desktop grid');
 assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure\.is-composing > \.add-wish-composer/, 'The composer must expand from the bottom position');
+
+
+// Wishlist tools menu, compact wish rows, home presence and reliable view switching.
+assert.match(homeMarkup, /<details class="wishlist-tools" id="wishlistTools">[\s\S]*?id="wishSearch"[\s\S]*?id="wishSort"/, 'Search and sorting must live inside the wishlist overflow menu');
+assert.match(html, /\.app-view \.wish\s*\{[^}]*min-height:\s*54px/s, 'Wish cards must use a more compact row height');
+assert.match(html, /\.app-view \.wish-more-button\s*\{[^}]*border:\s*0 !important[^}]*background:\s*transparent !important[^}]*box-shadow:\s*none !important/s, 'Wish overflow control must not have a highlighted tile');
+assert.match(homeMarkup, /id="homeParticipantList"/, 'Participant avatars and online status must be visible on the home screen');
+assert.match(html, /const targets = \[[\s\S]*?elements\.participantList[\s\S]*?\$\("homeParticipantList"\)/, 'Participant updates must render to both home and participants views');
+assert.match(html, /node\.hidden = !isActive;[\s\S]*?node\.setAttribute\("aria-hidden", String\(!isActive\)\);[\s\S]*?node\.inert = !isActive;/, 'View switching must hide and deactivate every inactive view');
+assert.match(html, /#viewWishes\[hidden\],[\s\S]*?#viewConnection\[hidden\]\s*\{\s*display:\s*none !important/s, 'Hidden navigation views must remain hidden despite later layout styles');
