@@ -496,3 +496,15 @@ assert.match(mobileWidthRepair, /#viewWishes\s*\{[^}]*display:\s*block\s*!import
 assert.match(mobileWidthRepair, /#viewWishes > #wishlistSection\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)\s*!important[^}]*width:\s*100%\s*!important/s, 'The wishlist card must use a single full-width grid column on phones');
 assert.match(mobileWidthRepair, /#wishlistSection > \.section-heading,[\s\S]*?#wishlistSection > \.wish-list\s*\{[^}]*width:\s*100%\s*!important/s, 'Every primary wishlist row must span the available mobile width');
 assert.match(mobileWidthRepair, /#wishlistSection \.wish-search-control,[\s\S]*?#wishlistSection \.wish-progress\s*\{[^}]*width:\s*100%/s, 'Search, filters, list and progress must not overflow or collapse inside the phone card');
+
+
+// Expanded wish composer — reduce the visual footprint while preserving useful control sizes.
+const compactComposerStart = html.lastIndexOf('/* Smaller expanded wish composer — compact dimensions without collapsing its controls. */');
+assert.notEqual(compactComposerStart, -1, 'Compact expanded composer overrides must be present');
+const compactComposer = html.slice(compactComposerStart, html.lastIndexOf('</style>'));
+assert.match(compactComposer, /max-width:\s*360px/s, 'Desktop expanded composer must have a restrained maximum width');
+assert.match(compactComposer, /@media \(max-width: 760px\)[\s\S]*?max-width:\s*290px/s, 'Phone composer must be narrower and centered');
+assert.match(compactComposer, /padding:\s*8px 9px/s, 'Expanded composer padding must be compact');
+assert.match(compactComposer, /\.add-wish-composer \.wish-input,[\s\S]*?\.add-wish-composer \.add-button\s*\{[^}]*min-height:\s*42px/s, 'Composer fields and action must retain a comfortable compact height');
+assert.match(compactComposer, /\.add-wish-composer-heading\s*\{[^}]*margin-bottom:\s*6px/s, 'Composer heading spacing must be reduced');
+assert.match(compactComposer, /@media \(max-width: 350px\)[\s\S]*?max-width:\s*100%/s, 'Composer must still fit the narrowest supported phone widths');
