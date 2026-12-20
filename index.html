@@ -7413,7 +7413,13 @@
         elements.shareInvite.textContent = shareBusy ? "Открываем…" : "Поделиться";
         elements.submit.disabled = addBusy || !roomId;
         elements.input.disabled = addBusy || !roomId;
-        elements.submit.textContent = addBusy ? "Добавляем…" : "Добавить";
+        const submitGlyph = elements.submit.querySelector("span");
+        if (submitGlyph) {
+          submitGlyph.textContent = addBusy ? "…" : "✓";
+        } else {
+          elements.submit.textContent = addBusy ? "…" : "✓";
+        }
+        elements.submit.setAttribute("aria-label", addBusy ? "Добавляем желание" : "Добавить желание");
       }
 
       function setBusy(value, action = null) {
