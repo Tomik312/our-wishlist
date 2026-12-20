@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff4f5">
+  <title>Список наших желаний 💗</title>
+
+  <!-- Официальный SDK Telegram Mini Apps -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Клиент Supabase для общей синхронизации -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #51434c;
+      --muted: #927f8b;
+      --pink: #f4a9bd;
+      --pink-dark: #dc7898;
+      --cream: #fffaf5;
+      --line: rgba(190, 145, 164, .19);
+      --shadow: 0 14px 38px rgba(151, 105, 127, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 8% 4%, rgba(255, 213, 224, .9), transparent 32%),
+        radial-gradient(circle at 95% 30%, rgba(255, 232, 205, .8), transparent 34%),
+        linear-gradient(145deg, #fff4f6 0%, #fff8f1 52%, #f8f0ff 100%);
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 18px 8px 22px;
+      animation: rise .55s ease both;
+    }
+
+    .hero-heart {
+      display: inline-grid;
+      place-items: center;
+      width: 62px;
+      height: 62px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 22px;
+      background: rgba(255,255,255,.65);
+      box-shadow: var(--shadow);
+      font-size: 30px;
+      transform: rotate(-5deg);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(29px, 8vw, 39px);
+      line-height: 1.12;
+      font-weight: 700;
+      letter-spacing: -.8px;
+    }
+
+    .subtitle {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .panel {
+      border: 1px solid rgba(255,255,255,.85);
+      border-radius: 25px;
+      background: rgba(255,255,255,.76);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .progress-card {
+      padding: 19px;
+      margin-bottom: 17px;
+      animation: rise .65s ease both;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .progress-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .progress-count {
+      color: var(--pink-dark);
+      font-size: 13px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      height: 11px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #f7e9ee;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #f3a9bf, #f6c6a4);
+      transition: width .4s ease;
+    }
+
+    .progress-note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .list-card {
+      padding: 17px;
+      margin-bottom: 17px;
+      animation: rise .75s ease both;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 1px 2px 13px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -.2px;
+    }
+
+    .tiny-label {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .wish-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .wish {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: rgba(255, 250, 250, .88);
+      animation: card-in .28s ease both;
+      transition: background .2s ease, border-color .2s ease, transform .2s ease;
+    }
+
+    .wish:active { transform: scale(.99); }
+
+    .wish.done {
+      background: #fff8f5;
+      border-color: rgba(220, 160, 177, .28);
+    }
+
+    .check-button {
+      display: grid;
+      flex: 0 0 27px;
+      place-items: center;
+      width: 27px;
+      height: 27px;
+      padding: 0;
+      border: 1.5px solid #e8bdca;
+      border-radius: 50%;
+      color: white;
+      background: white;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .done .check-button {
+      border-color: var(--pink-dark);
+      background: linear-gradient(145deg, #f2a5ba, #e78ba8);
+    }
+
+    .wish-text {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      line-height: 1.4;
+      font-size: 14px;
+      transition: color .2s ease;
+    }
+
+    .done .wish-text {
+      color: #aa98a0;
+      text-decoration: line-through;
+      text-decoration-color: #d7a8b7;
+    }
+
+    .delete-button {
+      display: grid;
+      flex: 0 0 30px;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      color: #b49ba6;
+      background: transparent;
+      cursor: pointer;
+      font-size: 18px;
+      transition: color .2s ease, background .2s ease;
+    }
+
+    .delete-button:hover {
+      color: #c65e7e;
+      background: #fff0f3;
+    }
+
+    .empty {
+      padding: 27px 12px 25px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-emoji {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 30px;
+    }
+
+    .empty strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .empty span:last-child { font-size: 12px; }
+
+    .add-card {
+      padding: 17px;
+      animation: rise .85s ease both;
+    }
+
+    .add-form {
+      display: flex;
+      align-items: stretch;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .wish-input {
+      width: 100%;
+      min-width: 0;
+      padding: 13px 14px;
+      border: 1px solid #f0dce3;
+      border-radius: 14px;
+      outline: none;
+      color: var(--ink);
+      background: #fffafb;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .wish-input::placeholder { color: #b9a8b0; }
+
+    .wish-input:focus {
+      border-color: #e9a4b9;
+      box-shadow: 0 0 0 3px rgba(233, 164, 185, .16);
+    }
+
+    .add-button {
+      flex: 0 0 auto;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 14px;
+      color: white;
+      background: linear-gradient(135deg, #eea2b8, #e68eaa);
+      box-shadow: 0 7px 16px rgba(220, 120, 152, .22);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .18s ease, filter .18s ease;
+    }
+
+    .add-button:active { transform: scale(.96); }
+    .add-button:hover { filter: brightness(1.03); }
+
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(194, 103, 137, .45);
+      outline-offset: 3px;
+    }
+
+    button { -webkit-tap-highlight-color: transparent; }
+    .check-button, .delete-button { touch-action: manipulation; }
+
+
+    .connection-card {
+      padding: 17px;
+      margin-bottom: 17px;
+      animation: rise .6s ease both;
+    }
+
+    .connection-help {
+      margin: 0 2px 13px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .connection-actions { display: grid; gap: 10px; }
+
+    .connection-button {
+      min-height: 43px;
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 13px;
+      color: white;
+      background: linear-gradient(135deg, #eea2b8, #e68eaa);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .connection-button.secondary {
+      color: #9a6177;
+      background: #fff0f4;
+      border: 1px solid #f0dce3;
+    }
+
+    .join-row, .invite-code-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .join-row .wish-input { flex: 1; }
+    .invite-code-wrap { margin-top: 10px; }
+    .invite-code-row { margin-top: 6px; justify-content: space-between; }
+    .invite-code-row strong {
+      color: #b65f7d;
+      font-size: 20px;
+      letter-spacing: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    [hidden] { display: none !important; }
+
+    .footer-note {
+      margin: 17px 0 0;
+      text-align: center;
+      color: #a38e99;
+      font-size: 11px;
+    }
+
+    .sparkle-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .sparkle {
+      position: absolute;
+      font-size: 19px;
+      animation: float-up .85s ease-out forwards;
+      will-change: transform, opacity;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 30;
+      max-width: calc(100vw - 32px);
+      padding: 11px 16px;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 999px;
+      color: #654d59;
+      background: rgba(255,255,255,.94);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float-up {
+      0% { opacity: 0; transform: translate(0, 8px) scale(.65) rotate(-12deg); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--drift), -75px) scale(1.15) rotate(18deg); }
+    }
+
+    @media (max-width: 380px) {
+      body { padding-left: 11px; padding-right: 11px; }
+      .progress-card, .list-card, .add-card { padding: 14px; }
+      .add-form { gap: 7px; }
+      .add-button { padding: 0 13px; }
+      .wish { gap: 8px; padding: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div class="hero-heart" aria-hidden="true">💗</div>
+      <h1>Список наших<br>желаний</h1>
+      <p class="subtitle">Маленькие мечты, которые мы<br>обязательно исполним вместе ✨</p>
+    </header>
+
+
+    <section class="panel connection-card" aria-label="Подключение общего списка">
+      <div class="section-heading">
+        <h2>Общий доступ 💌</h2>
+        <span class="tiny-label" id="connectionStatus">Не подключено</span>
+      </div>
+      <p class="connection-help" id="connectionHelp">Создай общий список и отправь код приглашения второму человеку.</p>
+      <div class="connection-actions" id="connectionActions">
+        <button class="connection-button" id="createRoomButton" type="button">Создать общий список</button>
+        <div class="join-row">
+          <input class="wish-input" id="inviteInput" type="text" maxlength="12" placeholder="Код приглашения" aria-label="Код приглашения">
+          <button class="connection-button secondary" id="joinRoomButton" type="button">Войти</button>
+        </div>
+      </div>
+      <div class="invite-code-wrap" id="inviteCodeWrap" hidden>
+        <span class="tiny-label">Код для второго участника</span>
+        <div class="invite-code-row">
+          <strong id="inviteCodeText"></strong>
+          <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel progress-card" aria-label="Прогресс желаний">
+      <div class="progress-top">
+        <span class="progress-title">Наш общий прогресс</span>
+        <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
+      </div>
+      <div
+        class="progress-track"
+        id="progressTrack"
+        role="progressbar"
+        aria-label="Выполненные желания"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <p class="progress-note" id="progressNote">Каждое желание — ещё один повод быть счастливыми 💕</p>
+    </section>
+
+    <section class="panel list-card">
+      <div class="section-heading">
+        <h2>Наши желания</h2>
+        <span class="tiny-label">одно за другим 🌷</span>
+      </div>
+      <div class="wish-list" id="wishList" aria-live="polite"></div>
+    </section>
+
+    <section class="panel add-card">
+      <h2>Добавить мечту ✨</h2>
+      <form class="add-form" id="addForm">
+        <input
+          class="wish-input"
+          id="wishInput"
+          type="text"
+          maxlength="500"
+          placeholder="Например, устроить сюрприз..."
+          autocomplete="off"
+          enterkeyhint="done"
+          aria-label="Новое желание"
+        >
+        <button class="add-button" type="submit">Добавить</button>
+      </form>
+    </section>
+
+    <p class="footer-note">Создано с любовью для вас двоих 🤍</p>
+  </main>
+
+  <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Настройки проекта Supabase. Publishable key предназначен для клиентского приложения.
+      const SUPABASE_URL = "https://ehfwenpvztiqcvojkzun.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zlLdPsKQbJONYgvPWFK1hg_1q6IUP3v";
+      const ROOM_STORAGE_KEY = "our-wishlist-room-v2";
+      const STARTER_WISHES = [
+        "Устроить пикник вдвоём 🧺",
+        "Сходить на романтический ужин 🍝",
+        "Посмотреть любимый фильм вместе 🎬",
+        "Встретить красивый закат 🌅",
+        "Сделать совместные фотографии 📸",
+        "Приготовить или купить любимый десерт 🍰"
+      ];
+
+      const $ = id => document.getElementById(id);
+      const elements = {
+        list: $("wishList"), count: $("progressCount"), fill: $("progressFill"),
+        track: $("progressTrack"), note: $("progressNote"), form: $("addForm"),
+        input: $("wishInput"), sparkles: $("sparkleLayer"), toast: $("toast"),
+        status: $("connectionStatus"), help: $("connectionHelp"),
+        actions: $("connectionActions"), create: $("createRoomButton"),
+        join: $("joinRoomButton"), inviteInput: $("inviteInput"),
+        inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
+        copyInvite: $("copyInviteButton")
+      };
+
+      const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      let supabaseClient = null;
+      let wishes = [];
+      let roomId = null;
+      let inviteCode = null;
+      let channel = null;
+      let toastTimer = null;
+      let busy = false;
+
+      function createId() {
+        return window.crypto && crypto.randomUUID
+          ? crypto.randomUUID()
+          : "wish-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      }
+
+      function makeStarterWishes() {
+        return STARTER_WISHES.map(text => ({ id: createId(), text, done: false }));
+      }
+
+      function showToast(message) {
+        elements.toast.textContent = message;
+        elements.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2200);
+      }
+
+      function setBusy(value) {
+        busy = value;
+        [elements.create, elements.join, elements.copyInvite].forEach(button => {
+          if (button) button.disabled = value;
+        });
+      }
+
+      function updateConnectionUI(connected) {
+        elements.status.textContent = connected ? "Подключено 💗" : "Не подключено";
+        elements.help.textContent = connected
+          ? "Это общий список. Изменения будут видны обоим участникам."
+          : "Создай общий список и отправь код приглашения второму человеку.";
+        elements.actions.hidden = connected;
+        elements.inviteWrap.hidden = !connected || !inviteCode;
+        if (inviteCode) elements.inviteText.textContent = inviteCode;
+      }
+
+      function updateProgress() {
+        const total = wishes.length;
+        const completed = wishes.filter(w => w.done).length;
+        const percent = total ? Math.round(completed / total * 100) : 0;
+        elements.count.textContent = `${completed} из ${total} выполнено`;
+        elements.fill.style.width = percent + "%";
+        elements.track.setAttribute("aria-valuenow", String(percent));
+        elements.note.textContent = total === 0
+          ? "Самое время загадать первую общую мечту 💕"
+          : completed === total
+            ? "Ура! Все наши желания исполнены! 🎉"
+            : `Уже ${percent}% наших маленьких мечт стали реальностью 💗`;
+      }
+
+      function sparkleAt(target) {
+        const rect = target.getBoundingClientRect();
+        const symbols = ["💖", "✨", "💕", "🌸", "⭐"];
+        for (let i = 0; i < 5; i++) {
+          const sparkle = document.createElement("span");
+          sparkle.className = "sparkle";
+          sparkle.textContent = symbols[i];
+          sparkle.style.left = (rect.left + rect.width * (0.25 + Math.random() * 0.5)) + "px";
+          sparkle.style.top = (rect.top + rect.height * .35) + "px";
+          sparkle.style.setProperty("--drift", ((Math.random() - .5) * 65) + "px");
+          elements.sparkles.appendChild(sparkle);
+          sparkle.addEventListener("animationend", () => sparkle.remove(), { once: true });
+          setTimeout(() => sparkle.remove(), 1200);
+        }
+      }
+
+      function render() {
+        elements.list.replaceChildren();
+        if (!wishes.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          const emoji = document.createElement("span");
+          emoji.className = "empty-emoji";
+          emoji.textContent = "🌷";
+          const title = document.createElement("strong");
+          title.textContent = "Пока пусто…";
+          const desc = document.createElement("span");
+          desc.textContent = "Добавьте желание, которое хотите исполнить вместе.";
+          empty.append(emoji, title, desc);
+          elements.list.appendChild(empty);
+          updateProgress();
+          return;
+        }
+
+        wishes.forEach(wish => {
+          const row = document.createElement("article");
+          row.className = "wish" + (wish.done ? " done" : "");
+          const check = document.createElement("button");
+          check.className = "check-button";
+          check.type = "button";
+          check.setAttribute("aria-label", wish.done ? "Снять отметку выполнения" : "Отметить выполненным");
+          check.setAttribute("aria-pressed", String(wish.done));
+          check.textContent = wish.done ? "✓" : "";
+          check.addEventListener("click", () => toggleWish(wish.id, check));
+
+          const text = document.createElement("span");
+          text.className = "wish-text";
+          text.textContent = wish.text;
+
+          const remove = document.createElement("button");
+          remove.className = "delete-button";
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Удалить желание");
+          remove.textContent = "×";
+          remove.addEventListener("click", () => deleteWish(wish.id));
+          row.append(check, text, remove);
+          elements.list.appendChild(row);
+        });
+        updateProgress();
+      }
+
+      async function ensureSignedIn() {
+        const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (sessionData.session) return sessionData.session;
+        const { data, error } = await supabaseClient.auth.signInAnonymously();
+        if (error) throw error;
+        return data.session;
+      }
+
+      async function loadRoomItems() {
+        if (!roomId) return;
+        const { data, error } = await supabaseClient
+          .from("wishlist_items")
+          .select("id, text, done")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: true });
+        if (error) throw error;
+        wishes = (data || []).map(item => ({
+          id: item.id, text: item.text, done: item.done
+        }));
+        render();
+      }
+
+      async function subscribeToRoom() {
+        if (channel) await supabaseClient.removeChannel(channel);
+        channel = supabaseClient
+          .channel("wishlist-room-" + roomId)
+          .on("postgres_changes", {
+            event: "*", schema: "public", table: "wishlist_items",
+            filter: "room_id=eq." + roomId
+          }, () => {
+            loadRoomItems().catch(error => {
+              console.error("Не удалось обновить общий список:", error);
+            });
+          })
+          .subscribe();
+      }
+
+      async function connectToRoom(id, code) {
+        roomId = id;
+        inviteCode = code || null;
+        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
+        await loadRoomItems();
+        await subscribeToRoom();
+        updateConnectionUI(true);
+      }
+
+      async function createRoom() {
+        if (busy) return;
+        setBusy(true);
+        try {
+          await ensureSignedIn();
+          const { data, error } = await supabaseClient.rpc("create_wishlist_room");
+          if (error) throw error;
+          const result = Array.isArray(data) ? data[0] : data;
+          if (!result || !result.room_id || !result.invite_code) {
+            throw new Error("Supabase вернул неожиданный ответ при создании списка.");
+          }
+          roomId = result.room_id;
+          inviteCode = result.invite_code;
+          const starterRows = makeStarterWishes().map(w => ({
+            room_id: roomId, text: w.text, done: false
+          }));
+          const { error: insertError } = await supabaseClient.from("wishlist_items").insert(starterRows);
+          if (insertError) throw insertError;
+          await connectToRoom(roomId, inviteCode);
+          showToast("Общий список создан! Отправь код второму человеку 💌");
+        } catch (error) {
+          console.error(error);
+          showToast("Не получилось создать список: " + (error.message || "проверь подключение"));
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function joinRoom() {
+        if (busy) return;
+        const code = elements.inviteInput.value.trim().toUpperCase();
+        if (!code) {
+          showToast("Введи код приглашения");
+          return;
+        }
+        setBusy(true);
+        try {
+          await ensureSignedIn();
+          const { data, error } = await supabaseClient.rpc("join_wishlist_room", {
+            p_invite_code: code
+          });
+          if (error) throw error;
+          const id = typeof data === "string" ? data : (Array.isArray(data) ? data[0] : data);
+          const resolvedId = id && typeof id === "object" ? (id.room_id || id.join_wishlist_room) : id;
+          if (!resolvedId) throw new Error("Код не найден или список уже заполнен.");
+          await connectToRoom(resolvedId, code);
+          showToast("Ты подключён(а) к общему списку 💗");
+        } catch (error) {
+          console.error(error);
+          showToast("Не удалось войти: " + (error.message || "проверь код"));
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function addWish(textValue) {
+        const cleanText = String(textValue || "").trim().slice(0, 500);
+        if (!cleanText) {
+          showToast("Напишите желание 💗");
+          return false;
+        }
+        if (!roomId) {
+          showToast("Сначала подключи общий список");
+          return false;
+        }
+        const { error } = await supabaseClient.from("wishlist_items").insert({
+          room_id: roomId, text: cleanText, done: false
+        });
+        if (error) {
+          console.error(error);
+          showToast("Не удалось добавить желание");
+          return false;
+        }
+        await loadRoomItems();
+        showToast("Желание добавлено ✨");
+        return true;
+      }
+
+      async function toggleWish(id, button) {
+        if (!roomId) {
+          showToast("Сначала подключи общий список");
+          return;
+        }
+        const wish = wishes.find(item => item.id === id);
+        if (!wish) return;
+        const nextDone = !wish.done;
+        if (nextDone) sparkleAt(button);
+        const { error } = await supabaseClient
+          .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
+        if (error) {
+          console.error(error);
+          showToast("Не удалось изменить желание");
+          return;
+        }
+        await loadRoomItems();
+      }
+
+      async function deleteWish(id) {
+        if (!roomId) {
+          showToast("Сначала подключи общий список");
+          return;
+        }
+        const { error } = await supabaseClient
+          .from("wishlist_items").delete().eq("id", id).eq("room_id", roomId);
+        if (error) {
+          console.error(error);
+          showToast("Не удалось удалить желание");
+          return;
+        }
+        await loadRoomItems();
+        showToast("Желание удалено");
+      }
+
+      elements.form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const added = await addWish(elements.input.value);
+        if (added) {
+          elements.input.value = "";
+          elements.input.focus();
+        }
+      });
+      elements.create.addEventListener("click", createRoom);
+      elements.join.addEventListener("click", joinRoom);
+      elements.copyInvite.addEventListener("click", async () => {
+        if (!inviteCode) return;
+        try {
+          await navigator.clipboard.writeText(inviteCode);
+          showToast("Код скопирован");
+        } catch (_) {
+          showToast("Код: " + inviteCode);
+        }
+      });
+      elements.inviteInput.addEventListener("input", () => {
+        elements.inviteInput.value = elements.inviteInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      });
+
+      async function init() {
+        if (telegram) {
+          try {
+            telegram.ready();
+            telegram.expand();
+          } catch (error) {
+            console.warn("Telegram WebApp init:", error);
+          }
+        }
+        if (!window.supabase || !window.supabase.createClient) {
+          throw new Error("Не загрузилась библиотека Supabase.");
+        }
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        wishes = makeStarterWishes();
+        render();
+
+        await ensureSignedIn();
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null"); } catch (_) {}
+        if (saved && saved.roomId) {
+          try {
+            await connectToRoom(saved.roomId, saved.inviteCode || null);
+            showToast("Общий список загружен");
+          } catch (error) {
+            console.warn("Не удалось открыть сохранённый список:", error);
+            localStorage.removeItem(ROOM_STORAGE_KEY);
+            roomId = null;
+            inviteCode = null;
+            updateConnectionUI(false);
+            showToast("Создай новый список или введи код приглашения");
+          }
+        } else {
+          updateConnectionUI(false);
+        }
+      }
+
+      init().catch(error => {
+        console.error("Ошибка запуска:", error);
+        elements.status.textContent = "Ошибка подключения";
+        elements.help.textContent = error.message || "Проверь настройки Supabase.";
+        updateConnectionUI(false);
+        showToast("Не удалось подключиться к Supabase");
+      });
+    })();
+  </script>
+
+</body>
+</html>
