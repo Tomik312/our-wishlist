@@ -380,3 +380,5 @@ assert.match(darkTheme, /data-state="connected"\]\s*\{[^}]*background:\s*#20392e
 assert.match(html, /telegram\.setHeaderColor\("#211b25"\)/, 'Telegram header color must match the dark topbar');
 assert.match(html, /telegram\.setBackgroundColor\("#17131b"\)/, 'Telegram background color must match the dark canvas');
 assert.match(html, /button\.style\.backgroundColor = selected \? "rgba\(224, 139, 170, \.18\)" : "transparent"/, 'Selected filters must use a dark-compatible pink tint');
+
+assert.doesNotMatch(html, /color-scheme:\s*light/i, 'The app must not retain an explicit light color scheme');
