@@ -125,6 +125,7 @@ assert.match(html, /\.update\(\{ text: cleanText \}\)[\s\S]*?\.eq\("id", id\)[\s
 assert.match(html, /\.wish-more-button \{[\s\S]*?width: 42px[\s\S]*?height: 42px/, 'Ellipsis action trigger must have a comfortable touch target');
 assert.match(html, /\.wish-menu-item \{[\s\S]*?min-height: 42px/, 'Contextual menu actions must be comfortable to tap');
 assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.wish-menu-item \{ min-height: 44px; \}/, 'Contextual menu actions must be at least 44px tall on mobile');
+assert.match(html, /@media \(max-width: 380px\)[\s\S]*?\.wish-more-button \{ width: 44px; height: 44px; \}/, 'Ellipsis trigger must retain a 44px touch target on narrow phones');
 assert.match(html, /Не удалось сохранить изменение[\s\S]*?loadRoomItems\(\)/, 'Failed edits must show an error and reconcile from the database');
 assert.match(html, /async function syncDeletedWishes\(\)/, 'Missed deletes must be reconciled automatically');
 assert.match(html, /\.from\("wishlist_items"\)\s*\.select\("id"\)\s*\.eq\("room_id", requestedRoomId\)/, 'Fallback sync must fetch only wish IDs in the active room');
