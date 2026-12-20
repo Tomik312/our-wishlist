@@ -163,6 +163,33 @@
       font-size: 11px;
     }
 
+    .wish-search {
+      display: grid;
+      gap: 6px;
+      margin: 0 0 12px;
+    }
+    .wish-search label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .wish-search input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      border: 1px solid rgba(196, 95, 130, .2);
+      border-radius: 12px;
+      color: var(--ink);
+      background: #fffafb;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .wish-search input:focus-visible {
+      outline: 3px solid rgba(194, 103, 137, .35);
+      outline-offset: 2px;
+    }
+    .wish-search input::placeholder { color: #b9a8b0; }
     .wish-sort {
       display: flex;
       align-items: center;
@@ -1151,6 +1178,10 @@
         <h2>Наши желания</h2>
         <span class="tiny-label">одно за другим 🌷</span>
       </div>
+      <div class="wish-search">
+        <label for="wishSearch">Найти желание</label>
+        <input id="wishSearch" type="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
+      </div>
       <div class="wish-sort">
         <label for="wishSort">Сортировать желания</label>
         <select id="wishSort" aria-label="Сортировка желаний">
@@ -1223,7 +1254,8 @@
         participantsCount: $("participantsCount"),
         filterBar: document.querySelector(".wish-filters"),
         filterButtons: [...document.querySelectorAll(".wish-filter")],
-        sortSelect: $("wishSort")
+        sortSelect: $("wishSort"),
+        searchInput: $("wishSearch")
       };
       elements.submit = elements.form.querySelector('button[type="submit"]');
 
@@ -1232,6 +1264,7 @@
       let wishes = [];
       let activeWishFilter = "all";
       let activeWishSort = "newest";
+      let activeWishSearch = "";
       let roomId = null;
       let inviteCode = null;
       let channel = null;
@@ -1457,26 +1490,32 @@
           return;
         }
 
-        const visibleWishes = getSortedWishes(wishes.filter(wish =>
-          activeWishFilter === "all" ||
-          (activeWishFilter === "active" && !wish.done) ||
-          (activeWishFilter === "done" && wish.done)
-        ));
+        const searchTerm = activeWishSearch.trim().toLocaleLowerCase();
+        const visibleWishes = getSortedWishes(wishes.filter(wish => {
+          const matchesFilter = activeWishFilter === "all" ||
+            (activeWishFilter === "active" && !wish.done) ||
+            (activeWishFilter === "done" && wish.done);
+          const matchesSearch = !searchTerm ||
+            String(wish.text || "").toLocaleLowerCase().includes(searchTerm);
+          return matchesFilter && matchesSearch;
+        }));
         if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
         if (!visibleWishes.length) {
           const empty = document.createElement("div");
           empty.className = "empty";
           const emoji = document.createElement("span");
           emoji.className = "empty-emoji";
-          emoji.textContent = activeWishFilter === "active" ? "🎉" : "🌱";
+          emoji.textContent = searchTerm ? "🔎" : (activeWishFilter === "active" ? "🎉" : "🌱");
           const title = document.createElement("strong");
-          title.textContent = activeWishFilter === "active"
-            ? "Все желания уже выполнены!"
-            : "Пока нет выполненных желаний";
+          title.textContent = searchTerm
+            ? "Ничего не найдено"
+            : (activeWishFilter === "active" ? "Все желания уже выполнены!" : "Пока нет выполненных желаний");
           const desc = document.createElement("span");
-          desc.textContent = activeWishFilter === "active"
-            ? "Можно добавить новую мечту или посмотреть выполненные."
-            : "Отмечайте желания галочкой, когда они исполнятся.";
+          desc.textContent = searchTerm
+            ? "Попробуй изменить запрос или переключить фильтр."
+            : (activeWishFilter === "active"
+              ? "Можно добавить новую мечту или посмотреть выполненные."
+              : "Отмечайте желания галочкой, когда они исполнятся.");
           empty.append(emoji, title, desc);
           elements.list.appendChild(empty);
           updateProgress();
@@ -2131,6 +2170,10 @@
       elements.filterBar.addEventListener("click", handleWishFilterActivation);
       elements.filterBar.addEventListener("touchend", handleWishFilterActivation, { passive: false });
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
+      elements.searchInput.addEventListener("input", () => {
+        activeWishSearch = elements.searchInput.value;
+        render();
+      });
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
         if (addBusy) return;
