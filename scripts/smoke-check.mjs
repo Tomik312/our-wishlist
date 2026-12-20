@@ -626,7 +626,7 @@ assert.match(html, /const safeWishUrl = normalizeWishUrl\(wish\.url\);[\s\S]*?if
 assert.match(html, /function normalizeWishUrl\(value\)/, 'Wish URLs must be normalized before persistence and rendering');
 assert.match(html, /if \(parsed\.username \|\| parsed\.password\) return null/, 'Wish URLs must reject embedded credentials');
 assert.match(html, /telegram\.openLink|telegram\.openTelegramLink/, 'Telegram Mini Apps must open supported external and Telegram links through their native methods');
-assert.match(setupSql, /url text check \([\s\S]*?url ~\* '\^https\?:\/\//, 'The fresh-install database schema must include a nullable URL with an HTTP(S)-only constraint');
+assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
 
 const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n      \}/);
 assert.ok(urlNormalizerMatch, 'A dedicated URL normalizer must exist for unit-level validation');
