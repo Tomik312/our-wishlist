@@ -242,9 +242,9 @@ assert.match(html, /if \(added\)\s*\{[\s\S]*?elements\.addWishDisclosure\.open =
 assert.match(html, /#viewWishes \.add-wish-close\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'The composer close control must retain a 44px touch target');
 assert.match(html, /html\[data-theme="light"\] #viewWishes \.add-wish-close/, 'The composer close control must be styled in the light theme');
 assert.match(html, /sectionHeading\.classList\.toggle\("is-composing", isOpen\)/, 'The wish section heading must switch layout when the composer opens');
-assert.match(html, /#wishlistSection \.section-heading\.is-composing\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s, 'The opened composer must move below the title and use the full row width');
-assert.match(html, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/s, 'Composer input and submit button must sit in one compact row');
-assert.match(html, /#viewWishes \.add-wish-composer \.add-button\s*\{[^}]*min-height:\s*44px/s, 'Compact composer submit button must retain a 44px touch target');
+assert.match(html, /#wishlistSection \.section-heading\.is-composing\s*\{[^}]*display:\s*block/s, 'The opened composer must use the full section width');
+assert.match(html, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 44px 44px/s, 'Composer input, checkmark, and close control must fill one row');
+assert.match(html, /#viewWishes \.add-wish-composer \.add-button\s*\{[^}]*width:\s*44px[^}]*min-height:\s*44px/s, 'Checkmark submit button must retain a 44px touch target');
 assert.match(html, /#viewWishes \.add-wish-composer \.wish-input\s*\{[^}]*min-height:\s*44px/s, 'Compact composer input must retain a usable 44px height');
 assert.match(html, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.app-view \.wish:hover/, 'Wish row hover styling must only apply to mouse/trackpad devices');
 assert.match(html, /\.app-view \.wish:active\s*\{[^}]*transform:\s*none !important/s, 'Tapping a wish must not scale the row and expose dark slivers');
@@ -256,8 +256,8 @@ assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the h
 // Add-wish action placement: keep the CTA beside the wishlist title, not below the card.
 assert.match(
   homeMarkup,
-  /<div class="section-heading">\s*<h2>Список желаний<\/h2>\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
-  'Add-wish action must sit in the wishlist section heading',
+  /<div class="section-heading">\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
+  'Add-wish action must remain inside the full-width section heading without a section title',
 );
 assert.doesNotMatch(
   homeMarkup,
@@ -536,3 +536,16 @@ assert.match(oneRowComposerStyles, /@media \(max-width: 760px\)[\s\S]*?max-width
 assert.ok(oneRowComposerStyles.includes("grid-template-columns: minmax(0, 1fr) 68px 44px"), 'The compact composer must fit input, submit, and close in one row');
 assert.match(oneRowComposerStyles, /\.add-wish-composer \.add-form\s*\{[^}]*margin:\s*0/s, 'The one-row composer must not reserve space for a header');
 assert.ok(oneRowComposerStyles.includes("height: 44px"), 'Compact input height must remain 44px');
+
+
+// Full-width wishlist entry row and icon-only submit action.
+assert.doesNotMatch(homeMarkup, /<h2>Список желаний<\/h2>/, 'The redundant wishlist section heading must be removed');
+assert.match(homeMarkup, /id="addForm"[^>]*aria-label="Добавить желание"/, 'The full-width composer must retain its accessible form label');
+assert.match(homeMarkup, /class="add-button" type="submit" aria-label="Добавить желание"[^>]*><span aria-hidden="true">✓<\/span>/, 'The submit action must use a checkmark instead of the Добавить label');
+const fullWidthComposerStart = html.lastIndexOf('/* Full-width wishlist composer: no section title, input fills the row, checkmark submits. */');
+assert.notEqual(fullWidthComposerStart, -1, 'Full-width composer overrides must exist');
+const fullWidthComposer = html.slice(fullWidthComposerStart, html.lastIndexOf('</style>'));
+assert.match(fullWidthComposer, /\.add-wish-disclosure\s*\{[^}]*width:\s*100%/s, 'The add-wish disclosure must use the full wishlist section width');
+assert.match(fullWidthComposer, /\.add-wish-composer\s*\{[^}]*width:\s*100% !important/s, 'The open composer must span the full wishlist section');
+assert.match(fullWidthComposer, /grid-template-columns:\s*minmax\(0, 1fr\) 44px 44px/s, 'The input must take the remaining row width beside the icon controls');
+assert.match(fullWidthComposer, /\.add-wish-composer \.add-button span\s*\{[^}]*font-size:\s*22px/s, 'The checkmark must remain visibly legible');
