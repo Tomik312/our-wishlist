@@ -102,8 +102,8 @@ assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => se
 assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /class="app-shell"/, 'Application must use the new app shell');
 assert.match(html, /class="app-sidebar"/, 'Application must include a persistent desktop sidebar');
-assert.match(html, /data-view="wishes"[\s\S]*?data-view="participants"[\s\S]*?data-view="progress"[\s\S]*?data-view="connection"/, 'Sidebar must provide all four app views');
-assert.match(html, /id="viewWishes"[\s\S]*?id="viewParticipants"[\s\S]*?id="viewProgress"[\s\S]*?id="viewConnection"/, 'Each navigation destination must have a matching view container');
+assert.match(html, /data-view="wishes"[\s\S]*?data-view="participants"[\s\S]*?data-view="connection"/, 'Sidebar must provide Home, Participants and Connection views');
+assert.match(html, /id="viewWishes"[\s\S]*?id="viewParticipants"[\s\S]*?id="viewConnection"/, 'Each navigation destination must have a matching view container');
 assert.match(html, /aria-controls="appSidebar"[\s\S]*?aria-expanded="false"/, 'Mobile menu toggle must expose its controlled drawer state');
 assert.match(html, /function setAppView\(viewName\)/, 'Sidebar navigation must switch between views');
 assert.match(html, /appSidebar\.inert = hiddenOnMobile/, 'Closed mobile drawer must not remain keyboard-focusable');
