@@ -7059,6 +7059,7 @@
     /* Compact wishlist controls, quieter overflow action and smaller wish rows. */
     #wishlistSection { position: relative; }
     #wishlistSection > .wishlist-tools { position: absolute; top: 14px; right: 16px; z-index: 18; }
+    #wishProgress .progress-count { margin-right: 44px; }
     .wishlist-tools-toggle {
       display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
       border: 0; border-radius: 9px; color: var(--ios-secondary-label, #b8aab9);
@@ -7126,6 +7127,7 @@
     #viewWishes[hidden], #viewParticipants[hidden], #viewConnection[hidden] { display: none !important; }
     @media (max-width: 760px) {
       #wishlistSection > .wishlist-tools { top: 10px; right: 10px; }
+      #wishProgress .progress-count { margin-right: 46px; }
       .wishlist-tools-toggle { width: 40px; height: 40px; }
       .wishlist-tools-popover { width: min(280px, calc(100vw - 34px)); }
       .app-view .wish { min-height: 52px; padding: 7px 8px; }
