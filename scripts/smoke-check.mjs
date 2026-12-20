@@ -436,7 +436,7 @@ assert.match(html, /color-scheme:\s*dark/i, 'The app must retain a dark native-c
 
 
 // Persistent theme switch — desktop/mobile control, light/dark palettes and Telegram chrome.
-assert.match(html, /<html lang="ru" data-theme="dark">/, 'Dark mode must remain the default theme');
+assert.match(html, /<html lang="ru" data-theme="light">/, 'Light mode must be the first-run default theme');
 assert.match(html, /id="themeToggle"[\s\S]*?aria-pressed="true"/, 'A labelled theme toggle must be available in the top navigation');
 assert.match(html, /id="themeToggleIcon"/, 'The theme toggle must expose its current icon');
 assert.match(html, /our-wishlist-theme-v1/, 'Theme preference must use a dedicated local storage key');
