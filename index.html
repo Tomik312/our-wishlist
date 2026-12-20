@@ -7331,6 +7331,30 @@
     @media (max-width: 760px) {
       .app-view .wish-edit-url-input { font-size: 16px; }
       #viewWishes .wish-url-disclosure > summary { min-height: 44px; }
+
+      .app-view .wish.is-editing {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        align-items: start;
+        column-gap: 10px;
+        row-gap: 6px;
+      }
+
+      .app-view .wish.is-editing > .check-button {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+      }
+
+      .app-view .wish.is-editing > .wish-edit-fields {
+        grid-column: 2;
+        width: 100%;
+        min-width: 0;
+      }
+
+      .app-view .wish.is-editing > .wish-edit-actions {
+        grid-column: 2;
+        justify-content: flex-end;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -8068,6 +8092,7 @@
           check.title = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
           const pending = pendingWishActions.has(wish.id);
           const isEditing = editingWishId === wish.id;
+          if (isEditing) row.classList.add("is-editing");
           check.disabled = pending || isEditing;
           check.setAttribute("aria-busy", String(pending));
           check.addEventListener("click", () => toggleWish(wish.id));
