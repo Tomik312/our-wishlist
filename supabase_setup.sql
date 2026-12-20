@@ -134,15 +134,20 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
   target_room public.wishlist_rooms%rowtype;
   current_user_id uuid := auth.uid();
+  current_telegram_id bigint;
   member_count integer;
 begin
   if current_user_id is null then
     raise exception 'Сначала войдите в приложение';
   end if;
+
+  select telegram_id into current_telegram_id
+  from public.wishlist_device_identities
+  where user_id = current_user_id;
 
   select * into target_room
   from public.wishlist_rooms
@@ -160,9 +165,26 @@ begin
     return target_room.id;
   end if;
 
-  select count(*) into member_count
-  from public.wishlist_members
-  where room_id = target_room.id;
+  if current_telegram_id is not null and exists (
+    select 1
+    from public.wishlist_members m
+    left join public.wishlist_profiles p on p.user_id = m.user_id
+    left join public.wishlist_device_identities d on d.user_id = m.user_id
+    where m.room_id = target_room.id
+      and coalesce(d.telegram_id, p.telegram_id) = current_telegram_id
+  ) then
+    insert into public.wishlist_members (room_id, user_id)
+    values (target_room.id, current_user_id)
+    on conflict (room_id, user_id) do nothing;
+    return target_room.id;
+  end if;
+
+  select count(distinct coalesce(d.telegram_id::text, p.telegram_id::text, 'uid:' || m.user_id::text))
+    into member_count
+  from public.wishlist_members m
+  left join public.wishlist_profiles p on p.user_id = m.user_id
+  left join public.wishlist_device_identities d on d.user_id = m.user_id
+  where m.room_id = target_room.id;
 
   if member_count >= 2 then
     raise exception 'В этом списке уже два участника';
@@ -173,7 +195,7 @@ begin
 
   return target_room.id;
 end;
-$$;
+$;
 
 revoke all on function public.create_wishlist_room() from public;
 revoke all on function public.join_wishlist_room(text) from public;
@@ -214,3 +236,19 @@ revoke all on table public.wishlist_profiles from anon, authenticated;
 grant all on table public.wishlist_profiles to service_role;
 create index if not exists wishlist_profiles_telegram_id_idx
   on public.wishlist_profiles (telegram_id);
+
+-- Связь анонимных Supabase-сессий с проверенным Telegram-аккаунтом.
+-- Таблица недоступна клиенту напрямую; запись выполняет только Edge Function.
+create table if not exists public.wishlist_device_identities (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  telegram_id bigint not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.wishlist_device_identities enable row level security;
+revoke all on table public.wishlist_device_identities from anon, authenticated;
+grant all on table public.wishlist_device_identities to service_role;
+
+create index if not exists wishlist_device_identities_telegram_id_idx
+  on public.wishlist_device_identities (telegram_id);
