@@ -107,7 +107,9 @@ test.describe("mobile viewports", () => {
     const { context, page } = await newMobilePage(browser, browserName, 844, 390);
     try {
       await expect(page.locator(".premium-hero")).toBeVisible();
-      await expect(page.locator("#sidebarToggle")).toBeVisible();
+      // At 844 CSS pixels the app intentionally switches to its wide sidebar layout.
+      await expect(page.locator(".app-sidebar")).toBeVisible();
+      await expect(page.locator("#sidebarToggle")).toBeHidden();
       await noHorizontalOverflow(page);
       await screenshot(page, testInfo, "mobile-landscape-844x390.png");
     } finally { await context.close(); }
