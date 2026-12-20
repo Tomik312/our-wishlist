@@ -1,0 +1,203 @@
+import { test, expect } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
+
+async function installSafeAppMocks(page) {
+  // Telegram and Supabase are mocked: tests never create accounts or write to production.
+  await page.route("https://telegram.org/js/telegram-web-app.js", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+  );
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+  );
+  await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
+
+  await page.addInitScript(() => {
+    const telegramCalls = { ready: 0, expand: 0, headerColors: [], backgroundColors: [] };
+    window.__telegramMockCalls = telegramCalls;
+    window.Telegram = {
+      WebApp: {
+        version: "8.0",
+        platform: "android",
+        initData: "query_id=playwright-test&user=%7B%22id%22%3A123456%2C%22first_name%22%3A%22Test%22%7D",
+        initDataUnsafe: { user: { id: 123456, first_name: "Test", username: "ourwishlist_test" } },
+        colorScheme: "light",
+        themeParams: {},
+        viewportHeight: 844,
+        viewportStableHeight: 844,
+        isExpanded: true,
+        ready() { telegramCalls.ready += 1; },
+        expand() { telegramCalls.expand += 1; },
+        setHeaderColor(color) { telegramCalls.headerColors.push(color); },
+        setBackgroundColor(color) { telegramCalls.backgroundColors.push(color); },
+        openTelegramLink() {},
+        openLink() {}
+      }
+    };
+    const supabaseCalls = [];
+    window.__supabaseMockCalls = supabaseCalls;
+    window.supabase = {
+      createClient(url, key) {
+        supabaseCalls.push({ type: "createClient", url, key });
+        return {
+          auth: {
+            async getSession() { return { data: { session: null }, error: null }; },
+            async signInAnonymously() {
+              return { data: { session: { user: { id: "ourwishlist-playwright-user" } } }, error: null };
+            }
+          },
+          functions: {
+            async invoke(name, options) {
+              supabaseCalls.push({ type: "invoke", name, options });
+              return { data: { canonicalUserId: "ourwishlist-playwright-user", rooms: [] }, error: null };
+            }
+          }
+        };
+      }
+    };
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+  await expect(page.locator("#premiumHeroTitle")).toBeVisible();
+}
+
+async function newMobilePage(browser, browserName, width, height = 844) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: browserName !== "firefox",
+    colorScheme: "light"
+  });
+  const page = await context.newPage();
+  await installSafeAppMocks(page);
+  return { context, page };
+}
+
+async function screenshot(page, testInfo, name) {
+  const path = testInfo.outputPath(name);
+  await mkdir(dirname(path), { recursive: true });
+  await page.screenshot({ path, fullPage: true });
+}
+
+async function noHorizontalOverflow(page) {
+  const size = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+  }));
+  expect(size.content, `horizontal overflow: ${JSON.stringify(size)}`).toBeLessThanOrEqual(size.viewport);
+}
+
+test.describe("mobile viewports", () => {
+  for (const width of [320, 360, 390, 430]) {
+    test(`${width}px portrait: no clipping and original sidebar navigation`, async ({ browser, browserName }, testInfo) => {
+      const { context, page } = await newMobilePage(browser, browserName, width);
+      try {
+        await expect(page.locator(".premium-hero")).toBeVisible();
+        await expect(page.locator("#sidebarToggle")).toBeVisible();
+        await expect(page.locator(".mobile-bottom-nav")).toHaveCount(0);
+        await noHorizontalOverflow(page);
+        await screenshot(page, testInfo, `mobile-${width}px.png`);
+      } finally { await context.close(); }
+    });
+  }
+
+  test("landscape: content remains inside the viewport", async ({ browser, browserName }, testInfo) => {
+    const { context, page } = await newMobilePage(browser, browserName, 844, 390);
+    try {
+      await expect(page.locator(".premium-hero")).toBeVisible();
+      // At 844 CSS pixels the app intentionally switches to its wide sidebar layout.
+      await expect(page.locator(".app-sidebar")).toBeVisible();
+      await expect(page.locator("#sidebarToggle")).toBeHidden();
+      await noHorizontalOverflow(page);
+      await screenshot(page, testInfo, "mobile-landscape-844x390.png");
+    } finally { await context.close(); }
+  });
+});
+
+test("desktop layout keeps the sidebar and has no horizontal overflow", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installSafeAppMocks(page);
+  await expect(page.locator(".app-sidebar")).toBeVisible();
+  await expect(page.locator("#sidebarToggle")).toBeHidden();
+  await expect(page.locator(".premium-hero")).toBeVisible();
+  await expect(page.locator(".mobile-bottom-nav")).toHaveCount(0);
+  await noHorizontalOverflow(page);
+  await screenshot(page, testInfo, "desktop-1440x900.png");
+});
+
+test("mobile sidebar changes sections and closes after navigation", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    const shell = page.locator(".app-shell");
+    await page.locator("#sidebarToggle").click();
+    await expect(shell).toHaveClass(/sidebar-open/);
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+    await expect(page.locator("#viewConnection")).toBeVisible();
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="wishes"]').click();
+    await expect(page.locator("#viewWishes")).toBeVisible();
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await screenshot(page, testInfo, "mobile-sidebar-navigation.png");
+  } finally { await context.close(); }
+});
+
+test("theme toggle changes the welcome hero for both themes", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  const root = page.locator("html");
+  const hero = page.locator(".premium-hero");
+  await expect(root).toHaveAttribute("data-theme", "light");
+  const lightTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
+  await page.locator("#themeToggle").click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  const darkTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
+  const darkBackground = await hero.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(darkTitle).not.toBe(lightTitle);
+  expect(darkBackground).toContain("39, 31, 40");
+  await screenshot(page, testInfo, "welcome-hero-dark-theme.png");
+  await page.locator("#themeToggle").click();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await screenshot(page, testInfo, "welcome-hero-light-theme.png");
+});
+
+test("Telegram Mini App bootstrap uses the WebApp API mock and no live backend", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  const calls = await page.evaluate(() => ({
+    telegram: window.__telegramMockCalls,
+    supabase: window.__supabaseMockCalls
+  }));
+  expect(calls.telegram.ready).toBe(1);
+  expect(calls.telegram.expand).toBe(1);
+  expect(calls.telegram.headerColors.length).toBeGreaterThan(0);
+  expect(calls.telegram.backgroundColors.length).toBeGreaterThan(0);
+  const registration = calls.supabase.find(call => call.type === "invoke");
+  expect(registration).toBeTruthy();
+  expect(registration.name).toBe("ourwishlist-api");
+  expect(registration.options.body.action).toBe("register");
+  expect(registration.options.body.initData).toContain("playwright-test");
+});
+
+test("search stays reachable when a mobile keyboard reduces the viewport", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.locator("#wishlistTools > summary").click();
+    const search = page.locator("#wishSearch");
+    await expect(search).toBeVisible();
+    await search.focus();
+    await expect(search).toBeFocused();
+    // This is a reduced-viewport simulation, not a physical software keyboard.
+    await page.setViewportSize({ width: 390, height: 430 });
+    await search.scrollIntoViewIfNeeded();
+    await expect(search).toBeFocused();
+    const bounds = await search.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(430);
+    await noHorizontalOverflow(page);
+    await screenshot(page, testInfo, "mobile-search-keyboard-viewport.png");
+  } finally { await context.close(); }
+});
