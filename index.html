@@ -7729,6 +7729,67 @@
       html[data-theme="dark"] .app-topbar { border-bottom-color: rgba(235, 190, 211, .07); }
     }
 
+
+    /* Dark-theme surface enforcement for the real shared-list and home participant markup. */
+    html[data-theme="dark"] #viewConnection .connection-card {
+      border-color: rgba(235, 190, 211, .10) !important;
+      background: #241e29 !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .18) !important;
+    }
+    html[data-theme="dark"] #viewConnection .connection-members {
+      border-color: rgba(235, 190, 211, .13) !important;
+      background: linear-gradient(135deg, #2d2630, #332934) !important;
+      box-shadow: none !important;
+    }
+    html[data-theme="dark"] #connectionParticipantList .home-participant,
+    html[data-theme="dark"] #homeParticipantList .home-participant {
+      min-height: 56px;
+      padding: 9px 11px;
+      border: 1px solid rgba(235, 190, 211, .14) !important;
+      border-radius: 14px;
+      color: #f3eaf0 !important;
+      background: #332a36 !important;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, .13) !important;
+    }
+    html[data-theme="dark"] #connectionParticipantList .home-participant-avatar,
+    html[data-theme="dark"] #homeParticipantList .home-participant-avatar {
+      border: 1px solid rgba(232, 166, 194, .2) !important;
+      color: #efb4cb !important;
+      background: linear-gradient(145deg, #594052, #403341) !important;
+      box-shadow: none !important;
+    }
+    html[data-theme="dark"] #connectionParticipantList .home-participant-name,
+    html[data-theme="dark"] #homeParticipantList .home-participant-name {
+      color: #f3eaf0 !important;
+    }
+    html[data-theme="dark"] #connectionParticipantList .home-participant-state,
+    html[data-theme="dark"] #homeParticipantList .home-participant-state {
+      color: #b9a8b3 !important;
+    }
+    html[data-theme="dark"] #connectionParticipantList .home-participant-state.online,
+    html[data-theme="dark"] #homeParticipantList .home-participant-state.online {
+      color: #8bd1aa !important;
+    }
+    html[data-theme="dark"] .app-view .wish-list {
+      border-color: rgba(235, 190, 211, .10) !important;
+      background: #211b25 !important;
+      box-shadow: none !important;
+    }
+    html[data-theme="dark"] .app-view .wish-list > .wish {
+      border-bottom-color: rgba(235, 190, 211, .10) !important;
+      background: transparent !important;
+    }
+    html[data-theme="dark"] .app-view .wish-list > .wish.done {
+      background: #2a222d !important;
+    }
+    html[data-theme="dark"] .app-shell {
+      border-color: rgba(235, 190, 211, .08) !important;
+    }
+    html[data-theme="dark"] .app-topbar {
+      border-bottom-color: rgba(235, 190, 211, .09) !important;
+      background: rgba(31, 26, 36, .90) !important;
+    }
+
 </style>
 </head>
 <body>
