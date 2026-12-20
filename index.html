@@ -2628,6 +2628,657 @@
       }
     }
 
+  
+
+    /* OurWishlist — iOS-inspired visual system: restrained surfaces, grouped rows, clear hierarchy. */
+    :root {
+      color-scheme: light;
+      --ios-background: #f5f3f5;
+      --ios-surface: #ffffff;
+      --ios-secondary-surface: #f3f0f3;
+      --ios-label: #302830;
+      --ios-secondary-label: #8d828a;
+      --ios-separator: rgba(61, 43, 54, .105);
+      --ios-accent: #d77d9d;
+      --ios-accent-strong: #c96586;
+      --ios-accent-tint: #fff0f5;
+      --ios-shadow: 0 8px 26px rgba(47, 33, 41, .055);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      color: var(--ios-label);
+      background: var(--ios-background);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .app-shell {
+      color: var(--ios-label);
+      background: var(--ios-background);
+    }
+
+    .app-sidebar {
+      border-right: 1px solid var(--ios-separator);
+      background: rgba(255,255,255,.86);
+      box-shadow: none;
+      backdrop-filter: blur(24px) saturate(1.35);
+      -webkit-backdrop-filter: blur(24px) saturate(1.35);
+    }
+
+    .sidebar-brand {
+      border-bottom-color: var(--ios-separator);
+    }
+
+    .sidebar-brand-mark {
+      border: 1px solid rgba(215,125,157,.15);
+      border-radius: 14px;
+      color: var(--ios-accent-strong);
+      background: var(--ios-accent-tint);
+      box-shadow: none;
+    }
+
+    .sidebar-brand-copy strong {
+      color: var(--ios-label);
+      font-size: 15px;
+      font-weight: 720;
+      letter-spacing: -.35px;
+    }
+
+    .sidebar-brand-copy small,
+    .sidebar-label {
+      color: var(--ios-secondary-label);
+      letter-spacing: 1.15px;
+    }
+
+    .sidebar-link {
+      min-height: 48px;
+      border-radius: 13px;
+      color: #71666e;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .sidebar-icon {
+      border-radius: 10px;
+      color: var(--ios-accent-strong);
+      background: #f7f3f5;
+    }
+
+    .sidebar-link.is-active {
+      border-color: rgba(215,125,157,.12);
+      color: #a64e70;
+      background: var(--ios-accent-tint);
+      box-shadow: none;
+      font-weight: 700;
+    }
+
+    .sidebar-link.is-active .sidebar-icon {
+      color: var(--ios-accent-strong);
+      background: #fff;
+    }
+
+    .sidebar-badge {
+      color: #a64e70;
+      background: #f8e7ee;
+    }
+
+    .sidebar-bottom {
+      border-color: var(--ios-separator);
+      border-radius: 15px;
+      color: var(--ios-secondary-label);
+      background: #f8f6f7;
+    }
+
+    .sidebar-bottom-mark {
+      color: var(--ios-accent-strong);
+      background: #f8eaf0;
+    }
+
+    .sidebar-bottom strong { color: #63565f; }
+    .sidebar-bottom small { color: var(--ios-secondary-label); }
+
+    .app-topbar {
+      border-bottom: 1px solid var(--ios-separator);
+      background: rgba(250,249,250,.84);
+      box-shadow: none;
+      backdrop-filter: blur(22px) saturate(1.35);
+      -webkit-backdrop-filter: blur(22px) saturate(1.35);
+    }
+
+    .app-topbar-breadcrumb { color: var(--ios-secondary-label); }
+    .app-topbar-breadcrumb strong { color: var(--ios-label); font-weight: 700; }
+    .app-topbar-breadcrumb > span:nth-child(2) { color: #c4b8bf; }
+
+    .app-topbar-tag {
+      border-color: var(--ios-separator);
+      color: #9c5e76;
+      background: rgba(255,255,255,.78);
+      font-size: 9px;
+      letter-spacing: .8px;
+    }
+
+    .page-heading {
+      padding: 4px 2px 8px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    .page-heading::after { display: none; }
+
+    .page-eyebrow {
+      width: fit-content;
+      margin-bottom: 9px;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      color: var(--ios-accent-strong);
+      background: transparent;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 1.1px;
+    }
+
+    .page-heading h1 {
+      color: var(--ios-label);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      font-size: clamp(32px,3.8vw,40px);
+      font-weight: 760;
+      line-height: 1.12;
+      letter-spacing: -1.15px;
+    }
+
+    .page-heading h1 span { color: var(--ios-accent-strong); }
+
+    .page-heading > p:last-child {
+      max-width: 62ch;
+      margin-top: 8px;
+      color: var(--ios-secondary-label);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .app-view .panel {
+      border: 1px solid var(--ios-separator);
+      border-radius: 20px;
+      background: var(--ios-surface);
+      box-shadow: var(--ios-shadow);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .app-view .progress-card,
+    .app-view .participants-card,
+    .app-view .connection-card {
+      background: var(--ios-surface);
+    }
+
+    .app-view .section-heading h2 {
+      color: var(--ios-label);
+      font-size: 17px;
+      font-weight: 720;
+      letter-spacing: -.35px;
+    }
+
+    .app-view .section-heading > .tiny-label,
+    .tiny-label {
+      color: var(--ios-secondary-label);
+      font-size: 11px;
+      font-weight: 550;
+    }
+
+    .app-view .progress-title {
+      color: var(--ios-label);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .app-view .progress-count {
+      border-color: rgba(215,125,157,.17);
+      color: #a64e70;
+      background: var(--ios-accent-tint);
+      font-weight: 700;
+    }
+
+    .app-view .progress-track {
+      border: 0;
+      background: #eee9ed;
+      box-shadow: none;
+    }
+
+    .app-view .progress-fill {
+      background: linear-gradient(90deg,#d77d9d,#e7a3b8);
+      box-shadow: none;
+    }
+
+    .app-view .progress-note {
+      color: var(--ios-secondary-label);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .app-view .wish-list {
+      display: grid;
+      gap: 0;
+      min-width: 0;
+      overflow: hidden;
+      padding: 2px 14px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 17px;
+      background: #fff;
+    }
+
+    .app-view .wish {
+      position: relative;
+      min-height: 68px;
+      gap: 10px;
+      padding: 10px 0;
+      border: 0;
+      border-bottom: 1px solid var(--ios-separator);
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      animation: card-in .2s ease both;
+    }
+
+    .app-view .wish:last-child { border-bottom: 0; }
+
+    .app-view .wish.done {
+      border-color: var(--ios-separator);
+      background: #fffafd;
+      box-shadow: none;
+    }
+
+    .app-view .check-button {
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      border: 1.5px solid #d9cfd5;
+      border-radius: 50%;
+      color: #fff;
+      background: #fff;
+      box-shadow: none;
+      font-size: 17px;
+      font-weight: 750;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+
+    .app-view .done .check-button {
+      border-color: var(--ios-accent-strong);
+      color: #fff;
+      background: var(--ios-accent-strong);
+      box-shadow: none;
+    }
+
+    .app-view .wish-text {
+      color: var(--ios-label);
+      font-size: 15px;
+      font-weight: 560;
+      line-height: 1.42;
+      letter-spacing: -.18px;
+    }
+
+    .app-view .done .wish-text {
+      color: #a59ba2;
+      text-decoration-color: #c8a9b7;
+    }
+
+    .app-view .wish-actions { gap: 0; }
+
+    .wish-more-button {
+      width: 44px;
+      height: 44px;
+      padding: 0 0 3px;
+      border: 0;
+      border-radius: 13px;
+      color: #8d8189;
+      background: var(--ios-secondary-surface);
+      box-shadow: none;
+      font-size: 24px;
+      font-weight: 650;
+    }
+
+    .wish-menu[open] .wish-more-button {
+      color: var(--ios-accent-strong);
+      background: var(--ios-accent-tint);
+    }
+
+    .wish-menu-popover {
+      min-width: 168px;
+      padding: 6px;
+      border: 1px solid rgba(65,46,57,.09);
+      border-radius: 15px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 14px 34px rgba(44,31,39,.16);
+      backdrop-filter: blur(20px) saturate(1.25);
+      -webkit-backdrop-filter: blur(20px) saturate(1.25);
+    }
+
+    .wish-menu-item {
+      min-height: 44px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      color: #51454d;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .wish-menu-item.danger { color: #bf5478; }
+
+    .wish-search label,
+    .wish-sort label {
+      color: var(--ios-secondary-label);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .wish-search input,
+    .wish-sort select,
+    .app-view .wish-input,
+    .app-view .wish-edit-input {
+      border: 1px solid transparent;
+      border-radius: 13px;
+      color: var(--ios-label);
+      background: var(--ios-secondary-surface);
+      box-shadow: none;
+      font-family: inherit;
+    }
+
+    .wish-search input { min-height: 46px; }
+    .wish-sort select { min-height: 46px; }
+
+    .wish-search input::placeholder,
+    .app-view .wish-input::placeholder { color: #a59aa2; }
+
+    .wish-search input:focus,
+    .wish-sort select:focus,
+    .app-view .wish-input:focus,
+    .app-view .wish-edit-input:focus {
+      border-color: rgba(201,101,134,.42);
+      outline: 3px solid rgba(201,101,134,.13);
+      outline-offset: 1px;
+      box-shadow: none;
+    }
+
+    .wish-filters {
+      border: 0;
+      border-radius: 14px;
+      background: #f0edf0;
+      padding: 4px;
+    }
+
+    .wish-filter {
+      min-height: 40px;
+      border-radius: 10px;
+      color: #81757e;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+    }
+
+    .wish-filter.active {
+      color: #4d4149;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(46,32,41,.09);
+    }
+
+    .filter-count {
+      color: #9d5a74;
+      background: #f7e8ee;
+      font-weight: 700;
+    }
+
+    .app-view .add-wish-toggle {
+      border-color: rgba(215,125,157,.2);
+      color: #a64e70;
+      background: #fff;
+      box-shadow: 0 2px 7px rgba(47,33,41,.045);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .add-wish-plus {
+      border-radius: 9px;
+      background: var(--ios-accent);
+      box-shadow: none;
+      font-size: 16px;
+    }
+
+    .app-view .add-card {
+      border-color: var(--ios-separator);
+      background: #fff;
+    }
+
+    .app-view .add-card h2 { color: var(--ios-label); }
+
+    .app-view .add-button,
+    .app-view .connection-button:not(.secondary) {
+      border: 1px solid var(--ios-accent-strong);
+      border-radius: 13px;
+      color: #fff;
+      background: var(--ios-accent-strong);
+      box-shadow: none;
+      font-weight: 650;
+    }
+
+    .app-view .connection-button.secondary {
+      border: 1px solid var(--ios-separator);
+      border-radius: 13px;
+      color: #5e525a;
+      background: var(--ios-secondary-surface);
+      box-shadow: none;
+      font-weight: 600;
+    }
+
+    .app-view .connection-help {
+      border: 1px solid var(--ios-separator);
+      border-radius: 15px;
+      color: #756a72;
+      background: #f8f6f7;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .app-view .invite-code-wrap {
+      border-color: rgba(215,125,157,.28);
+      border-radius: 16px;
+      background: #fff8fa;
+    }
+
+    .app-view .invite-code-row strong {
+      border-color: var(--ios-separator);
+      border-radius: 11px;
+      color: #9f5572;
+      background: #fff;
+    }
+
+    .app-view .participant {
+      border: 1px solid var(--ios-separator);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: none;
+    }
+
+    .app-view .participant-name {
+      color: var(--ios-label);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .app-view .participant-state { color: var(--ios-secondary-label); }
+
+    .sidebar-toggle,
+    .sidebar-close {
+      border: 1px solid var(--ios-separator);
+      border-radius: 13px;
+      color: #665a63;
+      background: rgba(255,255,255,.88);
+      box-shadow: none;
+    }
+
+    .sidebar-backdrop { background: rgba(38,28,35,.28); }
+
+    .app-view .state-retry {
+      border-radius: 13px;
+      color: #fff;
+      background: var(--ios-accent-strong);
+    }
+
+    .toast {
+      border: 1px solid rgba(65,46,57,.08);
+      border-radius: 16px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 10px 30px rgba(44,31,39,.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid rgba(201,101,134,.28);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .sidebar-link:not(.is-active):hover {
+        color: #5d4d57;
+        background: #f5f1f4;
+      }
+
+      .app-view .panel:hover {
+        border-color: rgba(61,43,54,.13);
+        box-shadow: var(--ios-shadow);
+      }
+
+      .app-view .wish:hover {
+        background: #fcf9fb;
+      }
+
+      .wish-more-button:hover,
+      .sidebar-toggle:hover,
+      .sidebar-close:hover {
+        color: #6d5964;
+        background: #ece8ec;
+      }
+
+      .app-view .add-button:hover,
+      .app-view .connection-button:not(.secondary):hover {
+        filter: brightness(1.035);
+        box-shadow: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-sidebar {
+        border-radius: 0 20px 20px 0;
+        background: rgba(255,255,255,.96);
+        box-shadow: 16px 0 42px rgba(44,31,39,.14);
+      }
+
+      .app-topbar {
+        background: rgba(250,249,250,.9);
+      }
+
+      .app-content {
+        padding-top: 19px;
+      }
+
+      .page-heading {
+        padding: 4px 2px 5px;
+        margin-bottom: 15px;
+      }
+
+      .page-heading h1 {
+        font-size: clamp(30px,7vw,35px);
+      }
+
+      .app-view .panel {
+        border-radius: 19px;
+      }
+
+      .app-view .list-card,
+      .app-view .add-card,
+      .app-view .participants-card,
+      .app-view .progress-card,
+      .app-view .connection-card {
+        padding: 15px;
+      }
+
+      .app-view .wish-list {
+        padding-inline: 12px;
+      }
+
+      .app-view .wish {
+        min-height: 66px;
+        gap: 8px;
+      }
+
+      .app-view .check-button,
+      .wish-more-button {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+      }
+
+      .app-view .wish-text { font-size: 14px; }
+
+      .app-view .wish-search input,
+      .app-view .wish-input,
+      .app-view .wish-edit-input {
+        font-size: 16px;
+      }
+
+      .app-view .wish-sort select {
+        min-height: 48px;
+        font-size: 16px;
+      }
+
+      .app-view .wish-filter {
+        min-height: 44px;
+        font-size: 11px;
+      }
+
+      .app-view .connection-button,
+      .app-view .add-button {
+        min-height: 48px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .app-content {
+        padding-right: 10px;
+        padding-left: 10px;
+      }
+
+      .app-view .list-card,
+      .app-view .progress-card {
+        padding: 13px;
+      }
+
+      .app-view .wish-list { padding-inline: 9px; }
+
+      .app-view .section-heading h2 {
+        font-size: 15px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .app-shell *,
+      .app-shell *::before,
+      .app-shell *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
   </style>
 </head>
 <body>
