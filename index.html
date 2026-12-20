@@ -7182,7 +7182,7 @@
     .home-participant-state { font-size: 11px; }
 
     @media (max-width: 760px) {
-      .app-sidebar, .sidebar-backdrop { touch-action: pan-y; }
+      .app-shell, .app-main, .app-content, .app-sidebar, .sidebar-backdrop { touch-action: pan-y; }
       #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle { min-height: 56px; }
       .home-participants-list { gap: 11px 16px; }
     }
@@ -7442,6 +7442,7 @@
       // swipe left from the drawer or its backdrop to close.
       let sidebarSwipeStart = null;
       let suppressSidebarClick = false;
+      let suppressSidebarClickTarget = null;
       let suppressSidebarClickTimer = 0;
 
       document.addEventListener("touchstart", event => {
@@ -7455,8 +7456,8 @@
         const startedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(event.target);
         const mode = isOpen && (startedInSidebar || startedOnBackdrop)
           ? "close"
-          : (!isOpen && touch.clientX <= Math.min(28, window.innerWidth * 0.07) ? "open" : null);
-        sidebarSwipeStart = mode ? { x: touch.clientX, y: touch.clientY, mode } : null;
+          : (!isOpen && touch.clientX <= Math.min(64, window.innerWidth * 0.18) ? "open" : null);
+        sidebarSwipeStart = mode ? { x: touch.clientX, y: touch.clientY, mode, target: event.target } : null;
       }, { passive: true });
 
       document.addEventListener("touchmove", event => {
@@ -7486,9 +7487,11 @@
         if (!isHorizontalSwipe || !isCorrectDirection) return;
         if (event.cancelable) event.preventDefault();
         suppressSidebarClick = true;
+        suppressSidebarClickTarget = start.target || null;
         window.clearTimeout(suppressSidebarClickTimer);
         suppressSidebarClickTimer = window.setTimeout(() => {
           suppressSidebarClick = false;
+          suppressSidebarClickTarget = null;
         }, 500);
         if (start.mode === "open") openAppSidebar();
         else closeAppSidebar();
@@ -7501,14 +7504,18 @@
       document.addEventListener("click", event => {
         if (!suppressSidebarClick) return;
         const target = event.target;
+        const path = typeof event.composedPath === "function" ? event.composedPath() : [];
         const originatedInSidebar = appSidebar && appSidebar.contains(target);
         const originatedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(target);
-        if (originatedInSidebar || originatedOnBackdrop) {
+        const originatedOnSwipeTarget = suppressSidebarClickTarget
+          && (target === suppressSidebarClickTarget || path.includes(suppressSidebarClickTarget));
+        if (originatedInSidebar || originatedOnBackdrop || originatedOnSwipeTarget) {
           event.preventDefault();
           event.stopPropagation();
           if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
         }
         suppressSidebarClick = false;
+        suppressSidebarClickTarget = null;
         window.clearTimeout(suppressSidebarClickTimer);
       }, true);
 
@@ -8561,7 +8568,12 @@
           ? target.closest(".wish-filter")
           : null;
         if (!button || !elements.filterButtons.includes(button)) return;
-        if (event.type === "touchend") event.preventDefault();
+        if (event.type === "touchend") {
+          // A horizontal edge gesture beginning over a filter is navigation,
+          // not a filter tap. Let the document-level drawer handler finish it.
+          if (sidebarSwipeStart && sidebarSwipeStart.mode) return;
+          event.preventDefault();
+        }
         setWishFilter(button.dataset.filter);
       }
 
@@ -8570,7 +8582,7 @@
       elements.filterButtons.forEach(button => {
         button.style.minHeight = "48px";
         button.style.minWidth = "0";
-        button.style.touchAction = "manipulation";
+        button.style.touchAction = "pan-y";
         button.style.pointerEvents = "auto";
         button.style.position = "relative";
         button.style.zIndex = "1";

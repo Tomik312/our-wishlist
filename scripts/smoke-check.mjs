@@ -587,7 +587,11 @@ assert.doesNotMatch(html, /<h1>Главная<\/h1>|id="appTopbarTitle"|>Гла�
 assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure > \.add-wish-toggle\s*\{[^}]*align-items:\s*center[^}]*justify-content:\s*center/s, 'The bottom add-wish button contents must be centered both vertically and horizontally');
 assert.match(html, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must use the restored larger size');
 assert.match(html, /document\.addEventListener\("touchstart"[\s\S]*?document\.addEventListener\("touchmove"[\s\S]*?document\.addEventListener\("touchend"/, 'Mobile sidebar must support edge-swipe opening and swipe closing');
-assert.match(html, /touch\.clientX <= Math\.min\(28, window\.innerWidth \* 0\.07\)/, 'The drawer must open only from a deliberate left-edge swipe');
+assert.match(html, /touch\.clientX <= Math\.min\(64, window\.innerWidth \* 0\.18\)/, 'The drawer must accept a practical 64px left-edge swipe zone');
+assert.match(html, /button\.style\.touchAction = "pan-y"/, 'Wish filter buttons must not claim horizontal pan gestures');
+assert.match(html, /if \(sidebarSwipeStart && sidebarSwipeStart\.mode\) return;/, 'A drawer edge swipe starting over a filter must not be handled as a filter tap');
+assert.match(html, /suppressSidebarClickTarget = start\.target \|\| null/, 'A swipe must suppress the synthetic click on its original touch target');
+assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop\s*\{\s*touch-action:\s*pan-y\s*;\s*\}/, 'Mobile horizontal gestures must be handled without blocking vertical scrolling');
 assert.match(html, /if \(start\.mode === "open"\) openAppSidebar\(\);[\s\S]*?else closeAppSidebar\(\);/, 'Swipe direction must open and close the drawer predictably');
 
 
