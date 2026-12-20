@@ -574,3 +574,8 @@ assert.match(html, /@media \(max-width: 760px\)[\s\S]*?#wishProgress \.progress-
 // The empty-state CTA must not duplicate the add-wish button above the bottom action.
 assert.doesNotMatch(html, /addFirstWish|Добавить первую мечту/, 'The empty state must not render a second add-wish CTA above the bottom action');
 assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure">[\s\S]*?<span>Добавить мечту<\/span>/, 'The single add-wish action must remain at the bottom of the wishlist block');
+
+
+// Closed details must keep the menu panel out of layout and hit-testing on every viewport.
+assert.match(html, /#wishlistTools:not\(\[open\]\) > \.wishlist-tools-popover\s*\{\s*display:\s*none !important/s, 'Search and sort must be hidden until the three-dot menu is opened');
+assert.match(html, /#wishlistTools\[open\] > \.wishlist-tools-popover\s*\{\s*display:\s*grid\s*\}/s, 'Search and sort must be shown when the three-dot menu is opened');
