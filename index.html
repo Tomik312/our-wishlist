@@ -2811,6 +2811,7 @@
       const pendingWishActions = new Set();
       let editingWishId = null;
       let currentUserId = null;
+      let presenceUserId = null;
       let roomProfiles = [];
       let presenceUsers = new Set();
       let listLoadSequence = 0;
@@ -3392,7 +3393,7 @@
         presenceUsers = new Set();
         channel = supabaseClient
           .channel("wishlist-room-" + roomId, {
-            config: { presence: { key: currentUserId || "guest" } }
+            config: { presence: { key: presenceUserId || currentUserId || "guest" } }
           })
           .on("postgres_changes", {
             event: "INSERT", schema: "public", table: "wishlist_items",
@@ -3421,9 +3422,9 @@
           .subscribe(async status => {
             if (status === "SUBSCRIBED" && currentUserId) {
               try {
-                const profile = roomProfiles.find(item => item.user_id === currentUserId);
+                const profile = roomProfiles.find(item => item.user_id === (presenceUserId || currentUserId));
                 await channel.track({
-                  user_id: currentUserId,
+                  user_id: presenceUserId || currentUserId,
                   display_name: profile ? profile.display_name : "Участник",
                   online_at: new Date().toISOString()
                 });
@@ -3842,6 +3843,7 @@
         const session = await ensureSignedIn();
         currentUserId = session && session.user ? session.user.id : null;
         const registration = await registerTelegramProfile();
+        presenceUserId = (registration && registration.canonicalUserId) || currentUserId;
         if (!registration && telegram && telegram.initData) {
           console.warn("Telegram-профиль не удалось сохранить; остальные функции продолжают работать.");
         }
