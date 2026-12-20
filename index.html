@@ -8702,6 +8702,7 @@
         elements.help.textContent = "Ты вышел из общего режима на этом устройстве. Сам список и желания сохранены — можно создать новый список или подключиться к другому.";
         disconnectBusy = false;
         updateActionButtons();
+        elements.create.focus();
         showToast("Ты вышел из общего режима. Список сохранён.");
         return true;
       }
