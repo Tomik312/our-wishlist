@@ -348,7 +348,7 @@ assert.notEqual(navigationShellStart, -1, 'Navigation shell polish styles must b
 const navigationShell = html.slice(navigationShellStart);
 assert.match(navigationShell, /\.app-topbar-breadcrumb > span:last-child\s*\{[^}]*text-overflow:\s*ellipsis/s, 'Long route names must not push the mobile menu control off-screen');
 assert.match(navigationShell, /\.sidebar-toggle,[\s\S]*?min-width:\s*44px/s, 'Navigation toggle must retain a 44px touch target');
-assert.match(navigationShell, /\.sidebar-close\s*\{[^}]*min-height:\s*44px/s, 'Drawer close action must retain a 44px touch target');
+assert.match(navigationShell, /\.sidebar-toggle,\s*\.sidebar-close\s*\{[^}]*min-height:\s*44px/s, 'Drawer close action must retain a 44px touch target');
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-top, 0px\)/s, 'Mobile shell must respect the iOS top safe area');
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-bottom, 0px\)/s, 'Mobile drawer and content must respect the iOS bottom safe area');
 assert.match(navigationShell, /\.app-sidebar\s*\{[^}]*overscroll-behavior:\s*contain/s, 'Mobile navigation drawer must contain its scroll area');
