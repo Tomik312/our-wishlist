@@ -7129,7 +7129,7 @@
     html[data-theme="light"] .home-presence-heading, html[data-theme="light"] .home-participant-name { color: #302833; }
     html[data-theme="light"] .home-presence-heading span:last-child,
     html[data-theme="light"] .home-presence-empty, html[data-theme="light"] .home-participant-state { color: #887b87; }
-    #viewWishes[hidden], #viewParticipants[hidden], #viewConnection[hidden] { display: none !important; }
+    #viewWishes[hidden], #viewConnection[hidden] { display: none !important; }
     @media (max-width: 760px) {
       #wishlistSection > .wishlist-tools { top: 10px; right: 10px; }
       #wishProgress .progress-count { margin-right: 46px; }
@@ -7202,9 +7202,6 @@
         <button class="sidebar-link is-active" type="button" data-view="wishes" aria-current="page">
           <span class="sidebar-icon" aria-hidden="true">⌂</span><span>Желания</span>
           <span class="sidebar-badge" id="sidebarWishCount">0</span>
-        </button>
-        <button class="sidebar-link" type="button" data-view="participants">
-          <span class="sidebar-icon" aria-hidden="true">♧</span><span>Участники</span>
         </button>
         <button class="sidebar-link" type="button" data-view="connection">
           <span class="sidebar-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
@@ -7297,24 +7294,6 @@
 
         </section>
 
-        <section class="app-view" id="viewParticipants" data-app-view="participants" hidden>
-          <header class="page-heading">
-            <p class="page-eyebrow">ВАША КОМАНДА</p>
-            <h1>Мы вдвоём <span aria-hidden="true">♡</span></h1>
-            <p>Здесь видно, кто подключён к вашему общему списку</p>
-          </header>
-          <section class="panel participants-card" aria-label="Участники общего списка">
-            <div class="section-heading">
-              <h2>Участники общего списка</h2>
-              <span class="tiny-label" id="participantsCount">0 участников</span>
-            </div>
-            <div class="participants-list" id="participantList">
-              <div class="participants-hint">Профили появятся, когда участники откроют приложение в Telegram.</div>
-            </div>
-            <p class="participants-hint">Зелёная точка показывает, кто сейчас онлайн.</p>
-          </section>
-        </section>
-
         <section class="app-view" id="viewConnection" data-app-view="connection" hidden>
           <header class="page-heading">
             <p class="page-eyebrow">СИНХРОНИЗАЦИЯ</p>
@@ -7382,8 +7361,6 @@
         inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
         copyInvite: $("copyInviteButton"),
         shareInvite: $("shareInviteButton"),
-        participantList: $("participantList"),
-        participantsCount: $("participantsCount"),
         addWishToggle: $("addWishToggle"),
         addWishComposer: $("addWishComposer"),
         addWishDisclosure: $("addWishDisclosure"),
@@ -7411,7 +7388,6 @@
       }
       const appViews = {
         wishes: $("viewWishes"),
-        participants: $("viewParticipants"),
         connection: $("viewConnection")
       };
       const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
@@ -8077,62 +8053,50 @@
       }
 
       function renderParticipants() {
-        const targets = [
-          { node: elements.participantList, compact: false },
-          { node: $("homeParticipantList"), compact: true }
-        ].filter(target => target.node);
+        const node = $("homeParticipantList");
+        if (!node) return;
         const profiles = roomProfiles.slice();
         const onlineIds = presenceUsers;
-        if (elements.participantsCount) elements.participantsCount.textContent = profiles.length + " из 2 участников";
         const homeCount = $("homeParticipantsCount");
         if (homeCount) homeCount.textContent = profiles.length + " из 2";
 
-        targets.forEach(({ node, compact }) => {
-          node.replaceChildren();
-          if (!profiles.length) {
-            const hint = document.createElement("div");
-            hint.className = compact ? "home-presence-empty" : "participants-hint";
-            hint.textContent = compact
-              ? "Участники появятся после входа в общий список"
-              : "Профили появятся, когда участники откроют приложение в Telegram.";
-            node.appendChild(hint);
-            return;
+        node.replaceChildren();
+        if (!profiles.length) {
+          const hint = document.createElement("div");
+          hint.className = "home-presence-empty";
+          hint.textContent = "Участники появятся после входа в общий список";
+          node.appendChild(hint);
+          return;
+        }
+
+        profiles.forEach(profile => {
+          const card = document.createElement("div");
+          card.className = "home-participant";
+          const avatar = document.createElement("div");
+          avatar.className = "home-participant-avatar";
+          const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+          if (profile.photo_url) {
+            const img = document.createElement("img");
+            img.src = profile.photo_url;
+            img.alt = "";
+            img.referrerPolicy = "no-referrer";
+            img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
+            avatar.appendChild(img);
+          } else {
+            avatar.textContent = initials || "💗";
           }
-          profiles.forEach(profile => {
-            const card = document.createElement("div");
-            card.className = compact ? "home-participant" : "participant";
-            const avatar = document.createElement("div");
-            avatar.className = compact ? "home-participant-avatar" : "participant-avatar";
-            const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
-            if (profile.photo_url) {
-              const img = document.createElement("img");
-              img.src = profile.photo_url;
-              img.alt = "";
-              img.referrerPolicy = "no-referrer";
-              img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
-              avatar.appendChild(img);
-            } else {
-              avatar.textContent = initials || "💗";
-            }
-            const info = document.createElement("div");
-            info.className = compact ? "home-participant-info" : "participant-info";
-            const name = document.createElement("div");
-            name.className = compact ? "home-participant-name" : "participant-name";
-            name.textContent = profile.display_name || "Участник";
-            const state = document.createElement("div");
-            const isOnline = onlineIds.has(profile.user_id);
-            state.className = (compact ? "home-participant-state" : "participant-state") + (isOnline ? " online" : "");
-            state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
-            info.append(name, state);
-            card.append(avatar, info);
-            node.appendChild(card);
-          });
-          if (!compact && profiles.length < 2) {
-            const waiting = document.createElement("div");
-            waiting.className = "participants-hint";
-            waiting.textContent = "Второй участник появится здесь после первого открытия Mini App.";
-            node.appendChild(waiting);
-          }
+          const info = document.createElement("div");
+          info.className = "home-participant-info";
+          const name = document.createElement("div");
+          name.className = "home-participant-name";
+          name.textContent = profile.display_name || "Участник";
+          const state = document.createElement("div");
+          const isOnline = onlineIds.has(profile.user_id);
+          state.className = "home-participant-state" + (isOnline ? " online" : "");
+          state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
+          info.append(name, state);
+          card.append(avatar, info);
+          node.appendChild(card);
         });
       }
 
