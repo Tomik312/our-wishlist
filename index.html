@@ -1034,6 +1034,9 @@
       let roomProfiles = [];
       let presenceUsers = new Set();
       let listLoadSequence = 0;
+      let deletionSyncTimer = null;
+      let deletionSyncBusy = false;
+      const DELETE_SYNC_INTERVAL_MS = 2500;
 
       function createId() {
         return window.crypto && crypto.randomUUID
@@ -1391,6 +1394,45 @@
         loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
       }
 
+      // Realtime is the primary sync path; this lightweight check is a safety net
+      // for missed DELETE events or a temporarily disconnected Mini App session.
+      async function syncDeletedWishes() {
+        const requestedRoomId = roomId;
+        if (!requestedRoomId || document.hidden || deletionSyncBusy) return;
+        deletionSyncBusy = true;
+        try {
+          const { data, error } = await supabaseClient
+            .from("wishlist_items")
+            .select("id")
+            .eq("room_id", requestedRoomId);
+          if (error) throw error;
+          if (roomId !== requestedRoomId) return;
+
+          const existingIds = new Set((data || []).map(item => item.id));
+          const remainingWishes = wishes.filter(item => existingIds.has(item.id));
+          if (remainingWishes.length !== wishes.length) {
+            wishes = remainingWishes;
+            render();
+          }
+        } catch (error) {
+          console.warn("Не удалось выполнить фоновую сверку удалений:", error);
+        } finally {
+          deletionSyncBusy = false;
+        }
+      }
+
+      function startDeletionSync() {
+        if (deletionSyncTimer !== null) clearInterval(deletionSyncTimer);
+        deletionSyncTimer = setInterval(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS);
+        syncDeletedWishes();
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) syncDeletedWishes();
+      });
+      window.addEventListener("focus", syncDeletedWishes);
+      window.addEventListener("online", syncDeletedWishes);
+
       async function subscribeToRoom() {
         if (channel) await supabaseClient.removeChannel(channel);
         presenceUsers = new Set();
@@ -1447,6 +1489,7 @@
           await loadRoomItems();
           await refreshRoomProfiles();
           await subscribeToRoom();
+          startDeletionSync();
           updateConnectionUI(true);
         } catch (error) {
           roomId = null;

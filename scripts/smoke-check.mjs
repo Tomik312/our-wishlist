@@ -67,6 +67,11 @@ assert.match(html, /function applyRealtimeChange\(payload\)/, 'Realtime events m
 assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'Delete must be optimistic');
 assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
+assert.match(html, /async function syncDeletedWishes\(\)/, 'Missed deletes must be reconciled automatically');
+assert.match(html, /\.from\("wishlist_items"\)\s*\.select\("id"\)\s*\.eq\("room_id", requestedRoomId\)/, 'Fallback sync must fetch only wish IDs in the active room');
+assert.match(html, /setInterval\(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS\)/, 'Fallback sync must run periodically while the room is open');
+assert.match(html, /document\.addEventListener\("visibilitychange"/, 'Fallback sync must run when the Mini App becomes visible');
+assert.match(html, /startDeletionSync\(\)/, 'Fallback sync must start after connecting to a room');
 assert.match(html, /telegram-web-app\.js/, 'Telegram Mini App SDK must remain');
 assert.match(html, /@media\s*\(max-width:\s*430px\)/, 'Narrow-phone layout must remain');
 assert.match(html, /env\(safe-area-inset-top/, 'Top safe-area padding must remain');
