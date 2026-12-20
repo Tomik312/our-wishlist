@@ -42,7 +42,7 @@ begin
       check (
         url is null or (
           char_length(url) <= 2048
-          and url ~* '^https?://[^/?#[:space:]]+([/?#][^[:space:]]*)?$'
+          and url ~* '^https?://[^/@?#[:space:]]+([/?#][^[:space:]]*)?$'
         )
       );
   end if;
