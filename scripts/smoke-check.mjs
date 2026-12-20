@@ -146,3 +146,5 @@ assert.match(html, /https:\/\/t\.me\/OurWishlist812Bot[\s\S]*?Код пригл�
 assert.match(html, /navigator\.clipboard\.writeText\(inviteMessage\)/, 'Share action must fall back to copying the full invitation');
 assert.match(html, /\.invite-actions[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/, 'Invitation actions must fit side by side on narrow phone screens');
 assert.match(html, /\.invite-actions \.connection-button[\s\S]*?min-height: 48px/, 'Mobile invitation actions must have comfortable touch targets');
+
+assert.doesNotMatch(html.slice(html.indexOf('async function shareInvite'), html.indexOf('elements.shareInvite.addEventListener')), /\\\\n/, 'Shared invitation must contain real newline escapes, not literal backslash-n text');
