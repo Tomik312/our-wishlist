@@ -200,7 +200,7 @@ assert.match(html, /--cute-surface:/, 'Cute app theme must define a shared surfa
 assert.match(html, /--cute-border:/, 'Cute app theme must define a shared border token');
 assert.match(html, /\.page-heading::after/, 'Page headings must use the subtle decorative accent');
 assert.match(html, /\.app-view \.panel\s*\{[^}]*box-shadow:/s, 'All app panels must share a consistent elevated surface');
-assert.match(html, /\.app-view \.progress-track\s*\{[^}]*height:\s*14px/s, 'Progress must use the refreshed, more visible track');
+assert.match(html, /#viewWishes \.wish-progress \.progress-track\s*\{[^}]*height:\s*6px/s, 'The inline progress track must be slim and compact');
 assert.match(html, /\.app-view \.connection-help\s*\{[^}]*background:/s, 'Connection guidance must be presented as a distinct soft surface');
 assert.match(html, /\.sidebar-toggle\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile navigation toggle must meet the 44px touch target');
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.page-heading::after\s*\{\s*display:\s*none/s, 'Decorative heading accent must be hidden on narrow screens');
@@ -224,10 +224,8 @@ const homeMarkup = html.slice(homeViewStart, participantsViewStart);
 assert.match(html, /data-view="wishes"[\s\S]*?<span>Главная<\/span>/, 'The first sidebar destination must be labelled Главная');
 assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
 assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
-assert.ok(
-  homeMarkup.indexOf('id="progressTrack"') < homeMarkup.indexOf('id="wishlistSection"'),
-  'Progress must appear above the wishlist on the home view',
-);
+assert.match(homeMarkup, /id="wishlistSection"[\s\S]*?class="wish-progress"[\s\S]*?id="progressTrack"/, 'Progress must be integrated inside the wishlist card, not rendered as a separate panel');
+assert.doesNotMatch(homeMarkup, /class="panel progress-card"/, 'The old standalone progress panel must be removed');
 assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure">\s*<summary class="add-wish-toggle" id="addWishToggle"[^>]*aria-expanded="false"[^>]*aria-controls="addWishComposer"/, 'The compact plus action must use a native collapsed disclosure');
 assert.doesNotMatch(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure"[^>]*\sopen(?:[=>\s])/, 'The add-wish composer must start collapsed');
 assert.match(homeMarkup, /<section class="panel add-card add-wish-composer" id="addWishComposer">[\s\S]*?id="addForm"/, 'The existing add form must remain inside the native disclosure');
@@ -274,14 +272,15 @@ assert.match(
 const dashboardPhaseFour = html.slice(html.lastIndexOf('/* Cute dashboard — phase 4'));
 assert.notEqual(html.lastIndexOf('/* Cute dashboard — phase 4'), -1, 'Dashboard phase 4 styles must be present');
 assert.match(dashboardPhaseFour, /@media \(min-width: 1180px\)[\s\S]*?#viewWishes\s*\{[^}]*display:\s*grid/s, 'Wide desktop home must use the dashboard grid');
-assert.match(dashboardPhaseFour, /grid-template-areas:[\s\S]*?"heading heading"[\s\S]*?"progress wishlist"/s, 'Desktop dashboard must keep the heading full-width, with progress beside the wishlist');
+assert.match(dashboardPhaseFour, /grid-template-areas:[\s\S]*?"heading"[\s\S]*?"wishlist"/s, 'Desktop dashboard must keep progress integrated inside the wishlist instead of a separate column');
 assert.doesNotMatch(dashboardPhaseFour, /"footer footer"/, 'The removed footer tagline must not leave an empty desktop grid row');
 assert.doesNotMatch(homeMarkup, /Все желания и общий прогресс — в одном месте/, 'The home subtitle must remain removed');
 assert.doesNotMatch(homeMarkup, /Создано с любовью для вас двоих/, 'The footer tagline must remain removed');
 assert.doesNotMatch(html, /footer-note/, 'Obsolete footer tagline styles must remain removed');
 assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-search\s*\{[^}]*grid-column:\s*1/s, 'Desktop search must occupy the first controls column');
 assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-sort\s*\{[^}]*grid-column:\s*2/s, 'Desktop sorting must align beside search');
-assert.match(dashboardPhaseFour, /@media \(max-width: 760px\)[\s\S]*?#viewWishes > \.progress-card[\s\S]*?margin-bottom:\s*14px/s, 'Mobile and Telegram layout must retain vertical progress order');
+assert.match(homeMarkup, /class="wish-progress"[\s\S]*?class="wish-search"/, 'Mobile and Telegram layout must place the inline progress before the wish controls');
+assert.doesNotMatch(dashboardPhaseFour, /#viewWishes > \.progress-card/, 'Desktop layout must not reserve a standalone progress column');
 assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-toggle[\s\S]*?font-size:\s*9px/s, 'The add-wish action must compact at very narrow phone widths');
 
 
@@ -293,7 +292,10 @@ assert.match(iosVisual, /--ios-background:\s*#17131b/, 'The iOS surface palette 
 assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
 assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
 assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
-assert.match(iosVisual, /\.app-view \.done \.check-button\s*\{[^}]*background:\s*var\(--ios-accent-strong\)/s, 'Completed wishes must use the restrained iOS pink accent');
+assert.match(html, /check\.textContent = wish\.done \? "♥" : "♡"/, 'Wish completion must use an outlined/filled heart glyph');
+assert.match(html, /#viewWishes \.wish \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Heart icon must remain inside a 44px touch target');
+assert.match(html, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must have a restrained glow');
+
 assert.match(iosVisual, /\.wish-filters\s*\{[^}]*background:\s*#302633/s, 'Wish filters must use a dark segmented-control surface');
 assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
 assert.match(iosVisual, /@media \(prefers-reduced-motion: reduce\)/, 'The iOS refresh must respect reduced-motion preferences');
@@ -462,3 +464,22 @@ const edgeErrorHandler = edgeApi.slice(edgeApi.lastIndexOf('} catch (error)'));
 assert.match(edgeErrorHandler, /console\.error\("OurWishlist API error:", detail \|\| String\(error\)\)/, 'Edge API must retain server-side diagnostics');
 assert.match(edgeErrorHandler, /return json\(\{ error: "Не удалось выполнить запрос\. Попробуйте позже\." \}, 500\)/, 'Edge API must return a generic server error instead of leaking internal details');
 assert.doesNotMatch(edgeErrorHandler, /return json\(\{ error: detail/, 'Raw internal error details must never be returned to the client');
+
+
+// Inline shared progress and heart-based completion control — mobile-first behavior.
+const inlineProgressStart = html.lastIndexOf('/* Inline shared-progress summary and compact heart completion controls. */');
+assert.notEqual(inlineProgressStart, -1, 'The final inline progress and heart-control styles must be present');
+const inlineProgressStyles = html.slice(inlineProgressStart, html.lastIndexOf('</style>'));
+assert.match(homeMarkup, /Сбывается вместе/, 'The progress summary must use the selected new title');
+assert.match(homeMarkup, /aria-valuetext="0 из 0 желаний выполнено"/, 'The progress bar must expose a readable textual value');
+assert.match(html, /elements\.count\.textContent = `\$\{completed\}\/\$\{total\}`/, 'Progress count must use compact completed/total notation');
+assert.match(html, /elements\.track\.setAttribute\("aria-valuetext"/, 'Progress must update its accessible value text dynamically');
+assert.match(inlineProgressStyles, /\.wish-progress \.progress-track\s*\{[^}]*height:\s*6px/s, 'Inline progress must remain a slim six-pixel line');
+assert.match(inlineProgressStyles, /html\[data-theme="light"\] #viewWishes \.wish-progress/, 'Inline progress must have light-theme colors');
+assert.match(inlineProgressStyles, /#viewWishes \.wish-progress \.progress-fill\s*\{[^}]*transition:\s*width/s, 'Progress fill must animate smoothly when its value changes');
+assert.match(inlineProgressStyles, /#viewWishes \.wish \.check-button\s*\{[^}]*flex:\s*0 0 44px/s, 'Heart control must preserve its 44px touch target');
+assert.match(inlineProgressStyles, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must use a subtle glow');
+assert.match(inlineProgressStyles, /@keyframes wish-heart-complete/, 'Completing a wish must have a restrained heart animation');
+assert.match(inlineProgressStyles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?wish-heart-complete[\s\S]*?animation:\s*none/s, 'Reduced-motion preferences must disable the completion animation');
+assert.match(html, /recentlyCompletedWishIds\.add\(id\)/, 'The subtle completion animation must be limited to a newly completed wish');
+assert.match(html, /recentlyCompletedWishIds\.delete\(id\)/, 'The completion animation state must be cleared after playing');
