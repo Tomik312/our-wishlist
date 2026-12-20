@@ -876,13 +876,12 @@
       }
 
       async function registerTelegramProfile() {
-        if (!telegram || !telegram.initData) return false;
+        if (!telegram || !telegram.initData) return null;
         try {
-          await apiCall("register");
-          return true;
+          return await apiCall("register");
         } catch (error) {
           console.warn("Не удалось зарегистрировать Telegram-профиль:", error);
-          return false;
+          return null;
         }
       }
 
@@ -1182,8 +1181,8 @@
 
         const session = await ensureSignedIn();
         currentUserId = session && session.user ? session.user.id : null;
-        const profileReady = await registerTelegramProfile();
-        if (!profileReady && telegram && telegram.initData) {
+        const registration = await registerTelegramProfile();
+        if (!registration && telegram && telegram.initData) {
           console.warn("Telegram-профиль не удалось сохранить; остальные функции продолжают работать.");
         }
         let saved = null;
@@ -1199,6 +1198,15 @@
             inviteCode = null;
             updateConnectionUI(false);
             showToast("Создай новый список или введи код приглашения");
+          }
+        } else if (registration && Array.isArray(registration.rooms) && registration.rooms.length === 1) {
+          try {
+            await connectToRoom(registration.rooms[0].room_id, null);
+            showToast("Общий список восстановлен 💗");
+          } catch (error) {
+            console.warn("Не удалось восстановить список Telegram-аккаунта:", error);
+            updateConnectionUI(false);
+            showToast("Не удалось автоматически открыть список. Введи код приглашения.");
           }
         } else {
           updateConnectionUI(false);
