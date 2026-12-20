@@ -3535,6 +3535,12 @@
 
     /* Secondary screens — complete iOS treatment for participants, sharing and app states. */
     #viewParticipants .participants-card,
+    #viewParticipants .participants-card,
+    #viewConnection .connection-card {
+      width: 100%;
+      margin-inline: auto;
+    }
+
     #viewConnection .connection-card {
       max-width: 980px;
       border-color: var(--ios-separator);
@@ -3682,6 +3688,13 @@
     #viewConnection .connection-card > .section-heading,
     #viewConnection .connection-card > .invite-code-wrap {
       grid-column: 1 / -1;
+    }
+
+    @supports selector(.connection-card:has(#connectionActions[hidden])) {
+      #viewConnection .connection-card:has(#connectionActions[hidden]) > .connection-help {
+        grid-column: 1 / -1;
+        min-height: auto;
+      }
     }
 
     #viewConnection .connection-card > .section-heading {
