@@ -821,3 +821,15 @@ assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descri
 assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
 assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)/, "Editing a wish must persist its description");
 assert.match(html, /className = "wish-description"/, "Wish cards must render an optional description");
+
+
+// The connection screen must expose the same live member list as the home presence block.
+assert.match(html, /id="connectionParticipantList"/, "The sharing screen must show both list participants");
+assert.match(html, /id="connectionParticipantsCount"/, "The sharing screen must show the participant count");
+assert.match(html, /const nodes = \[\$\("homeParticipantList"\), \$\("connectionParticipantList"\)\]/, "Home and sharing participant views must share one renderer");
+assert.match(html, /nodes\.forEach\(node => \{/, "Participant updates must refresh both views together");
+assert.match(html, /class="connection-members"/, "The sharing screen must group members in a dedicated section");
+assert.match(html, /\.connection-members[\s\S]*?\.connection-member-list/, "The member section must have responsive styling");
+assert.match(html, /navigator\.share/, "Invitation sharing must continue using the system share sheet when available");
+assert.match(html, /elements\.copyInvite\.addEventListener\("click"/, "Invitation code copying must remain available");
+assert.match(html, /elements\.confirmExitRoom\.addEventListener\("click"/, "Leaving the shared mode must retain explicit confirmation");
