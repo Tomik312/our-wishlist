@@ -8608,7 +8608,7 @@ undefined
       }
 
       async function joinRoom() {
-        if (!appReady || busy) return;
+        if (!appReady || busy || disconnectBusy) return;
         const code = elements.inviteInput.value.trim().toUpperCase();
         if (!code) {
           showToast("Введи код приглашения");
@@ -8932,6 +8932,23 @@ undefined
       });
       elements.create.addEventListener("click", createRoom);
       elements.join.addEventListener("click", joinRoom);
+
+      elements.exitRoom.addEventListener("click", () => {
+        if (!roomId || disconnectBusy || busy) return;
+        elements.exitRoom.hidden = true;
+        elements.connectionExitConfirm.hidden = false;
+        elements.confirmExitRoom.focus();
+      });
+      elements.cancelExitRoom.addEventListener("click", () => {
+        if (disconnectBusy) return;
+        elements.connectionExitConfirm.hidden = true;
+        elements.exitRoom.hidden = false;
+        elements.exitRoom.focus();
+      });
+      elements.confirmExitRoom.addEventListener("click", () => {
+        disconnectFromRoom();
+      });
+
       function buildInviteMessage(code) {
         return [
           "Давай вести общий список желаний вместе в OurWishlist 💗",
@@ -9028,10 +9045,16 @@ undefined
           console.warn("Telegram-профиль не удалось сохранить; остальные функции продолжают работать.");
         }
         let saved = null;
-        try { saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null"); } catch (_) {}
-        if (saved && saved.roomId) {
+        let dismissedRoomId = null;
+        try {
+          saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null");
+          dismissedRoomId = localStorage.getItem(DISMISSED_ROOM_STORAGE_KEY);
+        } catch (_) {}
+
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
+        if (savedRoomId && savedRoomId !== dismissedRoomId) {
           try {
-            await connectToRoom(saved.roomId, saved.inviteCode || null);
+            await connectToRoom(savedRoomId, saved.inviteCode || null);
             showToast("Общий список загружен");
           } catch (error) {
             console.warn("Не удалось открыть сохранённый список:", error);
@@ -9042,19 +9065,28 @@ undefined
             renderListError("Сохранённый список не удалён. Повтори открытие приложения после проверки интернета.");
             showToast("Не удалось загрузить список. Попробуй снова позже.");
           }
-        } else if (registration && Array.isArray(registration.rooms) && registration.rooms.length === 1) {
-          try {
-            await connectToRoom(registration.rooms[0].room_id, null);
-            showToast("Общий список восстановлен 💗");
-          } catch (error) {
-            console.warn("Не удалось восстановить список Telegram-аккаунта:", error);
-            updateConnectionUI(false);
-            elements.help.textContent = "Не получилось восстановить список автоматически. Проверь интернет или введи код приглашения.";
-            showToast("Не удалось восстановить список: " + getFriendlyError(error, "проверь подключение."));
-          }
         } else {
-          updateConnectionUI(false);
-          render();
+          if (savedRoomId && savedRoomId === dismissedRoomId) {
+            try { localStorage.removeItem(ROOM_STORAGE_KEY); } catch (_) {}
+          }
+
+          const registeredRoomId = registration && Array.isArray(registration.rooms) && registration.rooms.length === 1
+            ? String(registration.rooms[0].room_id)
+            : null;
+          if (registeredRoomId && registeredRoomId !== dismissedRoomId) {
+            try {
+              await connectToRoom(registeredRoomId, null);
+              showToast("Общий список восстановлен 💗");
+            } catch (error) {
+              console.warn("Не удалось восстановить список Telegram-аккаунта:", error);
+              updateConnectionUI(false);
+              elements.help.textContent = "Не получилось восстановить список автоматически. Проверь интернет или введи код приглашения.";
+              showToast("Не удалось восстановить список: " + getFriendlyError(error, "проверь подключение."));
+            }
+          } else {
+            updateConnectionUI(false);
+            render();
+          }
         }
         appReady = true;
         updateActionButtons();
