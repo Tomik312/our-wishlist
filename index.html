@@ -7456,13 +7456,12 @@
     .premium-hero-orbit { position:absolute; inset:5px 0; border:1px solid rgba(218,161,180,.45); border-radius:50%; transform:rotate(-22deg) scaleX(1.25); }
     .premium-hero-spark { position:absolute; top:0; right:0; color:#d7a1a1; font-size:24px; }
     .wish-progress,.home-presence,.list-card,.connection-card { border-color:rgba(255,255,255,.96); box-shadow:0 13px 36px rgba(113,71,90,.055),inset 0 1px 0 #fff; }
-    .mobile-bottom-nav { display:none; }
     @media (min-width:761px) { body{padding:20px 24px 28px}.app-shell{min-height:calc(100dvh - 48px)}.app-content{padding:30px 34px 48px} }
     @media (max-width:760px) {
       body{padding:0;background:#fcf8f7}
       .app-shell{width:100%;min-height:100dvh;min-height:var(--tg-viewport-stable-height,100dvh);border:0;border-radius:0;box-shadow:none;background:transparent}
       .app-topbar{min-height:calc(58px + env(safe-area-inset-top,0px))}
-      .app-content{padding:15px 14px calc(112px + env(safe-area-inset-bottom,0px))}
+      .app-content{padding:22px 13px max(30px,env(safe-area-inset-bottom,0px))}
       .premium-hero{min-height:164px;padding:21px 19px;margin:0 0 13px;border-radius:21px}
       .premium-hero h1{max-width:255px;font-size:clamp(27px,7vw,32px);line-height:1.13}
       .premium-hero-copy>p:last-child{max-width:230px;margin-top:8px;font-size:11px}
@@ -7470,14 +7469,9 @@
       .premium-hero-art{position:absolute;right:-37px;bottom:-19px;width:132px;height:120px;margin:0;opacity:.58}
       .premium-hero-heart{width:76px;height:76px;border-radius:24px;font-size:49px}
       .premium-hero-spark{top:0;right:12px}
-      .mobile-bottom-nav{position:fixed;inset:auto 0 0;z-index:35;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:calc(68px + env(safe-area-inset-bottom,0px));padding:7px max(14px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border-top:1px solid rgba(230,216,223,.88);background:rgba(255,255,255,.94);box-shadow:0 -8px 26px rgba(77,51,64,.055);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-      .mobile-bottom-nav .mobile-nav-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:50px;padding:5px 8px;border:0;border-radius:13px;color:#9a8791;background:transparent;font-size:10px;font-weight:650;touch-action:manipulation}
-      .mobile-bottom-nav .mobile-nav-link.is-active{color:#a45170;background:#fff0f4}
-      .mobile-nav-icon{font-size:20px;line-height:1.1}
-      .toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
     }
     @media (max-width:360px) { .app-content{padding-left:11px;padding-right:11px}.premium-hero{padding-left:15px;padding-right:15px}.premium-hero h1{max-width:232px;font-size:26px} }
-    @media (orientation:landscape) and (max-width:900px) { .premium-hero{min-height:138px}.premium-hero-art{right:18px;opacity:.48}.app-content{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))} }
+    @media (orientation:landscape) and (max-width:900px) { .premium-hero{min-height:138px}.premium-hero-art{right:18px;opacity:.48} }
 
 
     /* Wish cards and composer — shared visual language, touch-first controls */
@@ -7621,6 +7615,26 @@
       .wish-skeleton-line,.wish-skeleton-detail { animation:none; }
       .mobile-bottom-nav { transition:none; }
     }
+
+
+    /* The welcome hero follows the selected theme instead of remaining light in dark mode. */
+    html[data-theme="dark"] .premium-hero {
+      border-color: rgba(235, 190, 211, .13);
+      background: linear-gradient(112deg, rgba(39, 31, 40, .97), rgba(51, 37, 49, .96) 68%, rgba(47, 39, 57, .96));
+      box-shadow: 0 15px 42px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255,255,255,.045);
+    }
+    html[data-theme="dark"] .premium-hero-eyebrow { color: #c894aa; }
+    html[data-theme="dark"] .premium-hero h1 { color: #f7edf2; }
+    html[data-theme="dark"] .premium-hero h1 em { color: #e6a1ba; }
+    html[data-theme="dark"] .premium-hero-copy > p:last-child { color: #c4b1bd; }
+    html[data-theme="dark"] .premium-hero-heart {
+      border-color: rgba(233, 167, 193, .25);
+      color: #efb1c8;
+      background: linear-gradient(145deg, #594052, #352a3b);
+      box-shadow: 0 16px 38px rgba(0,0,0,.24);
+    }
+    html[data-theme="dark"] .premium-hero-orbit { border-color: rgba(224, 161, 188, .27); }
+    html[data-theme="dark"] .premium-hero-spark { color: #d7a1bb; }
 
 </style>
 </head>
@@ -7800,14 +7814,6 @@
         </section>
       </div>
     </div>
-    <nav class="mobile-bottom-nav" aria-label="Основная навигация">
-      <button class="sidebar-link mobile-nav-link is-active" type="button" data-view="wishes" aria-current="page">
-        <span class="mobile-nav-icon" aria-hidden="true">♡</span><span>Желания</span>
-      </button>
-      <button class="sidebar-link mobile-nav-link" type="button" data-view="connection">
-        <span class="mobile-nav-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
-      </button>
-    </nav>
   </main>
 
   <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
@@ -9442,23 +9448,8 @@
         }
       });
 
-      function syncKeyboardVisibility() {
-        const viewport = window.visualViewport;
-        if (!viewport) return;
-        const keyboardOpen = window.matchMedia("(max-width: 760px)").matches &&
-          document.documentElement.clientHeight - viewport.height > 130;
-        document.documentElement.classList.toggle("keyboard-open", keyboardOpen);
-      }
-
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", syncKeyboardVisibility);
-        window.visualViewport.addEventListener("scroll", syncKeyboardVisibility);
-        syncKeyboardVisibility();
-      }
-
       async function init() {
         updateNetworkStatus();
-        syncKeyboardVisibility();
         elements.status.textContent = "Подключаемся…";
         elements.status.dataset.state = "loading";
         elements.help.textContent = "Проверяем подключение и загружаем общий список.";
