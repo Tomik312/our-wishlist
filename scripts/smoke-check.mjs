@@ -205,3 +205,21 @@ assert.match(homeMarkup, /<section class="panel add-card add-wish-composer" id="
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"/, 'The native disclosure must keep its accessible expanded state in sync');
 assert.match(html, /elements\.addWishDisclosure\.open = false;[\s\S]*?elements\.addWishToggle\.focus\(\)/, 'A successful add must close the composer and return focus to the plus control');
 assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
+
+
+// Add-wish action placement: keep the CTA beside the wishlist title, not below the card.
+assert.match(
+  homeMarkup,
+  /<div class="section-heading">\s*<h2>Список желаний<\/h2>\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
+  'Add-wish action must sit in the wishlist section heading',
+);
+assert.doesNotMatch(
+  homeMarkup,
+  /<div class="add-wish-entry">/,
+  'The old standalone add-wish row must not return',
+);
+assert.match(
+  homeMarkup,
+  /\.section-heading \.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s,
+  'The heading add-wish action must retain a comfortable touch target',
+);
