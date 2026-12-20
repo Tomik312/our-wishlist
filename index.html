@@ -2506,6 +2506,128 @@
       .section-heading .add-wish-composer .add-button { min-height: 48px; }
     }
 
+  
+
+    /* Cute dashboard — phase 4: a calmer desktop workspace with a mobile-first stack. */
+    @media (min-width: 1180px) {
+      #viewWishes {
+        display: grid;
+        grid-template-columns: minmax(245px,.76fr) minmax(0,1.74fr);
+        grid-template-areas:
+          "heading heading"
+          "progress wishlist"
+          "footer footer";
+        align-items: start;
+        column-gap: 18px;
+        row-gap: 18px;
+      }
+
+      #viewWishes > .page-heading {
+        grid-area: heading;
+        margin: 0;
+      }
+
+      #viewWishes > .progress-card {
+        grid-area: progress;
+        align-self: start;
+        position: sticky;
+        top: 82px;
+        margin: 0;
+      }
+
+      #viewWishes > #wishlistSection {
+        grid-area: wishlist;
+        display: grid;
+        grid-template-columns: minmax(0,1.12fr) minmax(175px,.88fr);
+        align-content: start;
+        gap: 14px 12px;
+        min-width: 0;
+        margin: 0;
+      }
+
+      #wishlistSection > .section-heading,
+      #wishlistSection > .wish-filters,
+      #wishlistSection > .wish-list {
+        grid-column: 1 / -1;
+      }
+
+      #wishlistSection > .section-heading {
+        margin: 0 2px 2px;
+      }
+
+      #wishlistSection > .wish-search {
+        grid-column: 1;
+        min-width: 0;
+        margin: 0;
+      }
+
+      #wishlistSection > .wish-sort {
+        display: grid;
+        grid-column: 2;
+        align-content: end;
+        gap: 6px;
+        min-width: 0;
+        margin: 0;
+      }
+
+      #wishlistSection > .wish-sort select {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        min-height: 44px;
+      }
+
+      #wishlistSection > .wish-filters { margin: 0; }
+      #wishlistSection > .wish-list { min-width: 0; }
+
+      #viewWishes > .footer-note {
+        grid-area: footer;
+        margin: 0;
+        padding-top: 1px;
+      }
+
+      #viewWishes > .progress-card .progress-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 11px;
+        margin-bottom: 16px;
+      }
+
+      #viewWishes > .progress-card .progress-count {
+        padding: 7px 10px;
+        border: 1px solid rgba(222,166,188,.28);
+        border-radius: 999px;
+        background: rgba(255,255,255,.82);
+      }
+
+      #viewWishes > .progress-card .progress-note {
+        font-size: 12px;
+        line-height: 1.55;
+      }
+    }
+
+    /* Keep the same clear vertical rhythm in Telegram and narrow browser windows. */
+    @media (max-width: 760px) {
+      #viewWishes > .progress-card { margin-bottom: 14px; }
+      #viewWishes > #wishlistSection { margin-bottom: 0; }
+      #wishlistSection > .wish-search,
+      #wishlistSection > .wish-sort { min-width: 0; }
+      #wishlistSection > .wish-list { gap: 9px; }
+    }
+
+    @media (max-width: 380px) {
+      #wishlistSection .section-heading > h2 {
+        font-size: 14px;
+        letter-spacing: -.3px;
+      }
+
+      #wishlistSection .section-heading .add-wish-toggle {
+        gap: 5px;
+        padding-inline: 5px 7px;
+        font-size: 9px;
+      }
+    }
+
   </style>
 </head>
 <body>
