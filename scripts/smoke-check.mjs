@@ -676,6 +676,7 @@ assert.match(html, /\.connection-exit-actions\s*\{[^}]*grid-column:\s*1 \/ -1/s,
 assert.match(html, /elements\.exitRoom\.addEventListener\("click"/, 'The exit action must open its confirmation');
 assert.match(html, /elements\.cancelExitRoom\.addEventListener\("click"/, 'The user must be able to cancel the exit');
 assert.match(html, /elements\.confirmExitRoom\.addEventListener\("click"/, 'The confirmed action must invoke the local disconnect');
+assert.match(html, /elements\.create\.focus\(\)[\s\S]*?Ты вышел из общего режима/, 'After leaving, keyboard focus must move to the available create-list action');
 assert.match(html, /localStorage\.setItem\(DISMISSED_ROOM_STORAGE_KEY, disconnectedRoomId\)[\s\S]*?localStorage\.removeItem\(ROOM_STORAGE_KEY\)/, 'The exited room must be remembered locally so it does not auto-restore');
 assert.match(html, /localStorage\.removeItem\(DISMISSED_ROOM_STORAGE_KEY\)[\s\S]*?localStorage\.setItem\(ROOM_STORAGE_KEY/, 'Connecting to a room again must clear its local dismissal marker');
 assert.match(html, /getRestorableRoom\(saved, registration && registration\.rooms, dismissedRoomId\)/, 'Startup room restoration must respect the local dismissal marker');
