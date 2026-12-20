@@ -6602,6 +6602,76 @@
       }
     }
 
+
+    
+    /* Smaller expanded wish composer — compact dimensions without collapsing its controls. */
+    #wishlistSection .section-heading.is-composing .add-wish-composer {
+      width: min(100%, 360px);
+      max-width: 360px;
+      padding: 8px 9px;
+      justify-self: start;
+    }
+
+    #viewWishes .add-wish-composer-heading {
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    #viewWishes .add-wish-composer-heading h2 {
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    #viewWishes .add-wish-composer .add-form {
+      gap: 6px;
+    }
+
+    #viewWishes .add-wish-composer .wish-input,
+    #viewWishes .add-wish-composer .add-button {
+      min-height: 42px;
+    }
+
+    #viewWishes .add-wish-composer .wish-input {
+      padding: 8px 10px;
+      font-size: 15px;
+    }
+
+    #viewWishes .add-wish-composer .add-button {
+      min-width: 80px;
+      padding-inline: 11px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 760px) {
+      #wishlistSection .section-heading.is-composing .add-wish-composer {
+        width: min(100%, 290px);
+        max-width: 290px;
+        padding: 8px 9px;
+        justify-self: center;
+      }
+
+      #viewWishes .add-wish-composer .wish-input,
+      #viewWishes .add-wish-composer .add-button {
+        min-height: 42px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      #wishlistSection .section-heading.is-composing .add-wish-composer {
+        width: 100%;
+        max-width: 100%;
+      }
+
+      #viewWishes .add-wish-composer .wish-input {
+        padding-inline: 8px;
+      }
+
+      #viewWishes .add-wish-composer .add-button {
+        min-width: 76px;
+        padding-inline: 8px;
+      }
+    }
+
 </style>
 </head>
 <body>
