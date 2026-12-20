@@ -6834,6 +6834,51 @@
       }
     }
 
+
+    
+    /* Keep all one-row composer actions within comfortable touch targets. */
+    #viewWishes .add-wish-composer .add-form {
+      grid-template-columns: minmax(0, 1fr) 68px 44px;
+      gap: 4px;
+    }
+
+    #viewWishes .add-wish-composer .wish-input,
+    #viewWishes .add-wish-composer .add-button {
+      min-height: 44px;
+      height: 44px;
+    }
+
+    #viewWishes .add-wish-composer .add-button {
+      width: 68px;
+      min-width: 68px;
+    }
+
+    #viewWishes .add-wish-composer .add-wish-close {
+      flex: 0 0 44px;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+    }
+
+    @media (max-width: 350px) {
+      #viewWishes .add-wish-composer .add-form {
+        grid-template-columns: minmax(0, 1fr) 62px 44px;
+        gap: 3px;
+      }
+
+      #viewWishes .add-wish-composer .add-button {
+        width: 62px;
+        min-width: 62px;
+      }
+
+      #viewWishes .add-wish-composer .add-wish-close {
+        flex-basis: 44px;
+        width: 44px;
+        min-width: 44px;
+      }
+    }
+
 </style>
 </head>
 <body>
