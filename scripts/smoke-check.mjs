@@ -325,3 +325,18 @@ assert.match(secondaryDesign, /\.app-view \.empty\s*\{/, 'Empty states must matc
 assert.match(secondaryDesign, /\.app-view \.loading-state\s*\{/, 'Loading states must match the shared application surfaces');
 
 assert.match(secondaryDesign, /@supports selector\(\.connection-card:has\(#connectionActions\[hidden\]\)\)[\s\S]*?grid-column:\s*1 \/ -1/s, 'Connected shared access must use the full content width when room actions are hidden');
+
+
+// Home controls polish — native-feeling sorting, equal filter segments and long-text safety.
+const homePolishStart = html.lastIndexOf('/* Home screen refinement');
+assert.notEqual(homePolishStart, -1, 'Home screen refinement styles must be present');
+const homePolish = html.slice(homePolishStart);
+assert.match(homePolish, /#viewWishes \.wish-sort select\s*\{[^}]*appearance:\s*none/s, 'Sort control must use a consistent custom appearance');
+assert.match(homePolish, /#viewWishes \.wish-sort::after\s*\{[^}]*pointer-events:\s*none/s, 'Custom sort indicator must not block select interaction');
+assert.match(homePolish, /#viewWishes \.wish-filters\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s, 'Wish filters must keep three balanced segments');
+assert.match(homePolish, /#viewWishes \.wish-filter\s*\{[^}]*min-height:\s*48px/s, 'Filter segments must preserve comfortable tap height');
+assert.match(homePolish, /#viewWishes \.filter-count\s*\{[^}]*border-radius:\s*999px/s, 'Filter counts must read as compact count pills');
+assert.match(homePolish, /#viewWishes \.wish-text\s*\{[^}]*overflow-wrap:\s*anywhere/s, 'Long wish names must wrap without breaking the row layout');
+assert.match(homePolish, /@media \(max-width: 760px\)[\s\S]*?#viewWishes \.wish-search input,[\s\S]*?font-size:\s*16px/s, 'Mobile text controls must avoid automatic focus zoom');
+assert.match(homePolish, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile composer must stack its controls without horizontal overflow');
+assert.match(homePolish, /\.toast\s*\{[^}]*max-width:\s*calc\(100vw - 28px\)/s, 'Toast messages must remain within narrow viewport width');
