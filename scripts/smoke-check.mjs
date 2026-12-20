@@ -56,6 +56,11 @@ const requiredIds = [
   'connectionStatus',
   'wishSearchClear',
   'shareInviteButton',
+  'connectionExitActions',
+  'exitRoomButton',
+  'connectionExitConfirm',
+  'cancelExitRoomButton',
+  'confirmExitRoomButton',
 ];
 
 for (const id of requiredIds) {
@@ -80,6 +85,8 @@ const requiredFlows = [
   'cancelEditingWish',
   'saveWishEdit',
   'shareInvite',
+  'disconnectFromRoom',
+  'getRestorableRoom',
 ];
 
 for (const flow of requiredFlows) {
@@ -658,3 +665,120 @@ assert.equal(normalizeWishUrl("https://user:pass@example.com"), null, 'URLs with
 assert.equal(normalizeWishUrl("https://"), null, 'URLs without a hostname must be rejected');
 assert.equal(normalizeWishUrl("x".repeat(2049)), null, 'URLs longer than 2048 characters must be rejected');
 
+
+
+// Safe exit from shared mode: local session teardown only, never deletes room data or membership.
+assert.match(html, /id="connectionExitActions"[\s\S]*?id="exitRoomButton"/, 'The connected state must expose a dedicated exit action');
+assert.match(html, /id="connectionExitConfirm"[\s\S]*?id="cancelExitRoomButton"[\s\S]*?id="confirmExitRoomButton"/, 'The exit action must require an explicit confirmation with a cancel option');
+assert.match(html, /Список и все желания останутся сохранены[\s\S]*?Отключение произойдёт только на этом устройстве/, 'The confirmation must clearly explain that only this device disconnects and shared data remains');
+assert.match(html, /elements\.connectionExitActions\.hidden = !connected/, 'The exit action must be visible only while connected');
+assert.match(html, /\.connection-exit-actions\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'The exit confirmation must span the full width of the connection card grid');
+assert.match(html, /elements\.exitRoom\.addEventListener\("click"/, 'The exit action must open its confirmation');
+assert.match(html, /elements\.cancelExitRoom\.addEventListener\("click"/, 'The user must be able to cancel the exit');
+assert.match(html, /elements\.confirmExitRoom\.addEventListener\("click"/, 'The confirmed action must invoke the local disconnect');
+assert.match(html, /elements\.create\.focus\(\)[\s\S]*?Ты вышел из общего режима/, 'After leaving, keyboard focus must move to the available create-list action');
+assert.match(html, /localStorage\.setItem\(DISMISSED_ROOM_STORAGE_KEY, disconnectedRoomId\)[\s\S]*?localStorage\.removeItem\(ROOM_STORAGE_KEY\)/, 'The exited room must be remembered locally so it does not auto-restore');
+assert.match(html, /localStorage\.removeItem\(DISMISSED_ROOM_STORAGE_KEY\)[\s\S]*?localStorage\.setItem\(ROOM_STORAGE_KEY/, 'Connecting to a room again must clear its local dismissal marker');
+assert.match(html, /getRestorableRoom\(saved, registration && registration\.rooms, dismissedRoomId\)/, 'Startup room restoration must respect the local dismissal marker');
+assert.match(html, /clearInterval\(deletionSyncTimer\)[\s\S]*?deletionSyncTimer = null/, 'Leaving must stop the background deletion-check timer');
+assert.match(html, /const previousChannel = channel;\s*channel = null;[\s\S]*?supabaseClient\.removeChannel\(previousChannel\)/, 'Leaving must detach the local realtime and presence channel');
+const disconnectFunctionMatch = html.match(/async function disconnectFromRoom\(\) \{[\s\S]*?\n      \}/);
+assert.ok(disconnectFunctionMatch, 'The local disconnect routine must exist');
+const disconnectFunction = disconnectFunctionMatch[0];
+assert.doesNotMatch(disconnectFunction, /\.from\(["'](?:wishlist_items|wishlist_rooms|wishlist_members)["']\)/, 'Leaving must not access shared room, membership or wish tables');
+assert.doesNotMatch(disconnectFunction, /\.delete\(|\.update\(|rpc\(/, 'Leaving must not delete or mutate any server-side data');
+assert.match(disconnectFunction, /roomId = null[\s\S]*?wishes = \[\][\s\S]*?roomProfiles = \[\][\s\S]*?presenceUsers = new Set\(\)/, 'Leaving must clear only the local room view and cached participant state');
+
+const restorableMatch = html.match(/function getRestorableRoom\(saved, registeredRooms, dismissedRoomId\) \{[\s\S]*?\n      \}/);
+assert.ok(restorableMatch, 'Room restoration decision must be a dedicated pure helper');
+const getRestorableRoom = new Script(`(${restorableMatch[0]})`).runInNewContext();
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], null))), {
+  roomId: "room-A", inviteCode: "CODE-A", source: "saved"
+}, 'An ordinary saved room must still be restored');
+assert.equal(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], "room-A"), null,
+  'The room explicitly left by the user must not be auto-restored from saved state or registration');
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(null, [{ room_id: "room-B" }], "room-A"))), {
+  roomId: "room-B", inviteCode: null, source: "registered"
+}, 'A different sole registered room may still be restored');
+assert.equal(getRestorableRoom(null, [{ room_id: "room-A" }, { room_id: "room-B" }], null), null,
+  'Multiple registered rooms must not trigger an arbitrary auto-restore');
+
+const disconnectStorage = new Map([
+  ["our-wishlist-room-v2", JSON.stringify({ roomId: "room-A", inviteCode: "CODE-A" })]
+]);
+const disconnectHarness = new Script(`
+(async () => {
+  const ROOM_STORAGE_KEY = "our-wishlist-room-v2";
+  const DISMISSED_ROOM_STORAGE_KEY = "our-wishlist-dismissed-room-v1";
+  let roomId = "room-A";
+  let inviteCode = "CODE-A";
+  let appReady = true;
+  let busy = false;
+  let disconnectBusy = false;
+  let addBusy = false;
+  let copyBusy = false;
+  let shareBusy = false;
+  const pendingWishActions = new Set();
+  let listLoadSequence = 12;
+  let wishes = [{ id: "wish-1", text: "Сохранить старое желание" }];
+  let roomProfiles = [{ user_id: "user-1" }];
+  let presenceUsers = new Set(["user-1"]);
+  let deletionSyncTimer = 99;
+  let channel = { id: "realtime-channel" };
+  const timerClears = [];
+  const removedChannels = [];
+  const databaseCalls = [];
+  const toasts = [];
+  let rendered = 0;
+  let connectedState = true;
+  let createFocusCount = 0;
+  const elements = { help: { textContent: "" }, create: { focus() { createFocusCount += 1; } } };
+  const localStorage = {
+    getItem(key) { return disconnectStorage.get(key) ?? null; },
+    setItem(key, value) { disconnectStorage.set(key, String(value)); },
+    removeItem(key) { disconnectStorage.delete(key); }
+  };
+  const supabaseClient = {
+    async removeChannel(value) { removedChannels.push(value); return "ok"; },
+    from(table) { databaseCalls.push(table); throw new Error("A local exit must not write database tables"); },
+    rpc(name) { databaseCalls.push(name); throw new Error("A local exit must not call database functions"); }
+  };
+  const clearInterval = value => timerClears.push(value);
+  const updateActionButtons = () => {};
+  const updateConnectionUI = connected => { connectedState = connected; };
+  const render = () => { rendered += 1; };
+  const showToast = message => toasts.push(message);
+  const console = { warn() {}, error() {} };
+  ${disconnectFunctionMatch[0]}
+  const result = await disconnectFromRoom();
+  return {
+    result, roomId, inviteCode, appReady, disconnectBusy, listLoadSequence,
+    wishes, roomProfiles, presenceUsers: [...presenceUsers], deletionSyncTimer,
+    channel, timerClears, removedChannels, databaseCalls, toasts, rendered, connectedState,
+    help: elements.help.textContent,
+    createFocusCount,
+    storage: [...disconnectStorage.entries()]
+  };
+})()
+`);
+const disconnectResult = JSON.parse(JSON.stringify(await disconnectHarness.runInNewContext({ disconnectStorage })));
+assert.equal(disconnectResult.result, true, 'A connected user must be able to leave after confirmation');
+assert.equal(disconnectResult.roomId, null, 'Leaving must clear the local room ID');
+assert.equal(disconnectResult.inviteCode, null, 'Leaving must clear the local invite code');
+assert.equal(disconnectResult.disconnectBusy, false, 'The disconnect lock must be released afterward');
+assert.deepEqual(disconnectResult.wishes, [], 'Leaving must clear the local wish view without deleting the database rows');
+assert.deepEqual(disconnectResult.roomProfiles, [], 'Leaving must clear the local participant profile cache');
+assert.deepEqual(disconnectResult.presenceUsers, [], 'Leaving must clear the local presence cache');
+assert.equal(disconnectResult.deletionSyncTimer, null, 'The background timer must be stopped');
+assert.deepEqual(disconnectResult.timerClears, [99], 'The existing timer must be cleared exactly once');
+assert.deepEqual(disconnectResult.removedChannels.map(channel => channel.id), ["realtime-channel"], 'Only this client realtime channel must be removed');
+assert.deepEqual(disconnectResult.databaseCalls, [], 'No database table, membership or room mutation is allowed');
+assert.ok(disconnectResult.storage.some(([key, value]) => key === "our-wishlist-dismissed-room-v1" && value === "room-A"),
+  'The local dismissal marker must retain the exact disconnected room ID');
+assert.ok(!disconnectResult.storage.some(([key]) => key === "our-wishlist-room-v2"),
+  'The active local room pointer must be removed');
+assert.equal(disconnectResult.connectedState, false, 'The UI must return to the disconnected state');
+assert.equal(disconnectResult.rendered, 1, 'The local view must be re-rendered after leaving');
+assert.equal(disconnectResult.createFocusCount, 1, 'Focus must return to the create-list button after leaving');
+assert.match(disconnectResult.help, /на этом устройстве[\s\S]*список и желания сохранены/, 'The disconnected view must explain that shared data remains intact');
+assert.ok(disconnectResult.toasts.some(message => /Список сохранён/.test(message)), 'The user must receive a successful exit confirmation');
