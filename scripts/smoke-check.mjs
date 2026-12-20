@@ -637,6 +637,11 @@ assert.match(html, /const openMethod = isTelegramLink\s*\?\s*telegram\.openTeleg
 assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
 assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
 assert.match(wishUrlMigration, /add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The production migration must constrain stored wish URLs to HTTP and HTTPS');
+const credentialMigration = readFileSync(new URL('../supabase/migrations/20261220223856_tighten_wishlist_item_url_constraint.sql', import.meta.url), 'utf8');
+assert.match(credentialMigration, /drop constraint if exists wishlist_items_url_http_check[\s\S]*?add constraint wishlist_items_url_http_check/, 'The second migration must replace the initial URL check safely');
+assert.match(credentialMigration, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'The database URL constraint must reject credentials in the authority');
+assert.match(setupSql, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'New installations must use the final credential-free HTTP(S) URL constraint');
+
 
 
 const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n      \}/);
