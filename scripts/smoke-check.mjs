@@ -240,7 +240,7 @@ assert.match(html, /elements\.closeAddWish\.addEventListener\("click", \(\) => \
 assert.match(html, /if \(added\)\s*\{[\s\S]*?elements\.addWishDisclosure\.open = false;\s*\}/, 'A successful add must close the composer without attempting to focus a hidden trigger');
 assert.match(html, /#viewWishes \.add-wish-close\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'The composer close control must retain a 44px touch target');
 assert.match(html, /html\[data-theme="light"\] #viewWishes \.add-wish-close/, 'The composer close control must be styled in the light theme');
-assert.match(html, /elements\.addWishDisclosure\.open = false;[\s\S]*?elements\.addWishToggle\.focus\(\)/, 'A successful add must close the composer and return focus to the plus control');
+assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\)/, 'Any close path must restore focus only after the add-wish trigger is visible');
 assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
 
 
