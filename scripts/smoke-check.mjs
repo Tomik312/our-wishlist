@@ -241,8 +241,8 @@ assert.match(html, /elements\.closeAddWish\.addEventListener\("click", \(\) => \
 assert.match(html, /if \(added\)\s*\{[\s\S]*?elements\.addWishDisclosure\.open = false;\s*\}/, 'A successful add must close the composer without attempting to focus a hidden trigger');
 assert.match(html, /#viewWishes \.add-wish-close\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'The composer close control must retain a 44px touch target');
 assert.match(html, /html\[data-theme="light"\] #viewWishes \.add-wish-close/, 'The composer close control must be styled in the light theme');
-assert.match(html, /sectionHeading\.classList\.toggle\("is-composing", isOpen\)/, 'The wish section heading must switch layout when the composer opens');
-assert.match(html, /#wishlistSection \.section-heading\.is-composing\s*\{[^}]*display:\s*block/s, 'The opened composer must use the full section width');
+assert.match(html, /elements\.addWishDisclosure\.classList\.toggle\("is-composing", isOpen\)/, 'The add-wish disclosure must track its expanded composer state');
+assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure\.is-composing > \.add-wish-composer\s*\{[^}]*width:\s*100% !important/s, 'The opened composer must use the full wishlist section width');
 assert.match(html, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 44px 44px/s, 'Composer input, checkmark, and close control must fill one row');
 assert.match(html, /#viewWishes \.add-wish-composer \.add-button\s*\{[^}]*width:\s*44px[^}]*min-height:\s*44px/s, 'Checkmark submit button must retain a 44px touch target');
 assert.match(html, /#viewWishes \.add-wish-composer \.wish-input\s*\{[^}]*min-height:\s*44px/s, 'Compact composer input must retain a usable 44px height');
@@ -253,21 +253,15 @@ assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S
 assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
 
 
-// Add-wish action placement: keep the CTA beside the wishlist title, not below the card.
-assert.match(
-  homeMarkup,
-  /<div class="section-heading">\s*<details class="add-wish-disclosure" id="addWishDisclosure">/,
-  'Add-wish action must remain inside the full-width section heading without a section title',
-);
+// Add-wish action placement: keep the disclosure after the entire wish list.
+const placementWishList = homeMarkup.indexOf('id="wishList"');
+const placementAddWish = homeMarkup.indexOf('id="addWishDisclosure"');
+assert.ok(placementWishList >= 0 && placementAddWish > placementWishList, 'Add-wish action must be placed at the bottom of the wishlist card');
+assert.doesNotMatch(homeMarkup, /<div class="section-heading">\s*<details class="add-wish-disclosure"/, 'The add-wish action must not remain in the top heading');
 assert.doesNotMatch(
   homeMarkup,
   /<div class="add-wish-entry">/,
   'The old standalone add-wish row must not return',
-);
-assert.match(
-  html,
-  /\.section-heading \.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s,
-  'The heading add-wish action must retain a comfortable touch target',
 );
 
 
@@ -554,3 +548,11 @@ assert.match(fullWidthComposer, /\.add-wish-composer \.add-button span\s*\{[^}]*
 // The submit controller must preserve the icon-only checkmark after app initialization.
 assert.match(html, /const submitGlyph = elements\.submit\.querySelector\("span"\)[\s\S]*?submitGlyph\.textContent = addBusy \? "…" : "✓"/, 'App initialization and busy-state changes must preserve the checkmark glyph');
 assert.doesNotMatch(html, /elements\.submit\.textContent = addBusy \? "Добавляем…" : "Добавить"/, 'The submit controller must not replace the checkmark with a text label');
+
+
+// Bottom placement: the disclosure is the final direct child of the wishlist card.
+const wishListMarkupPosition = homeMarkup.indexOf('id="wishList"');
+const disclosureMarkupPosition = homeMarkup.indexOf('<details class="add-wish-disclosure" id="addWishDisclosure">');
+assert.ok(disclosureMarkupPosition > wishListMarkupPosition, 'The add-wish control must follow the rendered wish list');
+assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'The bottom add-wish control must span the full width of the desktop grid');
+assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure\.is-composing > \.add-wish-composer/, 'The composer must expand from the bottom position');
