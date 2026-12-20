@@ -359,7 +359,7 @@ assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?\.sidebar-back
 const iosThemeStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosThemeStart, -1, 'iOS visual token block must remain present');
 const iosTheme = html.slice(iosThemeStart);
-assert.match(iosTheme, /--ios-background:\s*#e3dbe4/i, 'App background must use the darker muted rose-grey');
+assert.match(iosTheme, /--ios-background:\s*#cfc4d1/i, 'App background must use the visibly darker muted mauve-grey');
 assert.match(iosTheme, /--ios-surface:\s*#ffffff/i, 'Primary cards must remain white');
 assert.match(iosTheme, /--ios-secondary-surface:\s*#eee8ef/i, 'Secondary controls must remain distinct from the main canvas');
 assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\(135deg,\s*#e9e2e9 0%,\s*var\(--ios-background\) 52%,\s*#ded5df 100%\)/s, 'Desktop and mobile app canvas must have a consistent darker gradient');
