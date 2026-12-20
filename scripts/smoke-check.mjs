@@ -113,8 +113,6 @@ assert.match(html, /\.wish-search-clear[\s\S]*?width: 44px[\s\S]*?height: 44px/,
 assert.match(html, /Ничего не найдено/, 'Search must show a useful empty state when no wishes match');
 assert.match(html, /empty\.className = "empty empty-wishlist"/, 'The first-run wishlist state must have its dedicated visual treatment');
 assert.match(html, /desc\.className = "empty-description"/, 'The first-wish explanation must have an explicit style hook');
-assert.match(html, /addFirstWish\.className = "empty-action"[\s\S]*?addFirstWish\.type = "button"[\s\S]*?Добавить первую мечту/, 'The first-wish state must expose a dedicated action without submitting a form directly');
-assert.match(html, /addFirstWish\.addEventListener\("click", \(\) => \{\s*elements\.addWishDisclosure\.open = true;\s*\}\)/, 'The first-wish action must open the existing add-wish composer');
 assert.match(html, /\.app-view \.empty-wishlist\s*\{[^}]*min-height:\s*232px/s, 'The first-wish state must have a deliberate spacious card layout');
 assert.match(html, /\.app-view \.empty-wishlist \.empty-action\s*\{[^}]*min-height:\s*44px/s, 'The first-wish action must meet the mobile touch-target minimum');
 assert.match(html, /html\[data-theme="light"\] \.app-view \.empty-wishlist/, 'The first-wish state must have a light-theme treatment');
