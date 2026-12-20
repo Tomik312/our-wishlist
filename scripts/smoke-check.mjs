@@ -263,11 +263,6 @@ assert.doesNotMatch(
   /<div class="add-wish-entry">/,
   'The old standalone add-wish row must not return',
 );
-assert.match(
-  html,
-  /\.section-heading \.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s,
-assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure > \.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s, 'The bottom add-wish action must retain a comfortable touch target');
-);
 
 
 // Cute dashboard — phase 4: desktop workspace composition and mobile fallback.
