@@ -4083,6 +4083,270 @@
       }
     }
 
+
+    /* Home screen refinement — compact controls, legible filters and robust wish text. */
+    #viewWishes .progress-top {
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    #viewWishes .progress-title {
+      color: var(--ios-label);
+      font-size: 15px;
+      font-weight: 680;
+      letter-spacing: -.2px;
+    }
+
+    #viewWishes .progress-count {
+      white-space: nowrap;
+    }
+
+    #viewWishes .progress-note {
+      margin-bottom: 0;
+      color: var(--ios-secondary-label);
+      line-height: 1.5;
+    }
+
+    #viewWishes .wish-search,
+    #viewWishes .wish-sort {
+      min-width: 0;
+    }
+
+    #viewWishes .wish-sort {
+      position: relative;
+    }
+
+    #viewWishes .wish-sort select {
+      width: 100%;
+      min-width: 0;
+      padding-right: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    #viewWishes .wish-sort::after {
+      content: "⌄";
+      position: absolute;
+      right: 15px;
+      bottom: 10px;
+      color: #746973;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1;
+      pointer-events: none;
+      transform: translateY(-1px);
+    }
+
+    #viewWishes .wish-search-control {
+      min-width: 0;
+    }
+
+    #viewWishes .wish-search input {
+      width: 100%;
+      min-width: 0;
+      padding-right: 46px;
+    }
+
+    #viewWishes .wish-search-clear {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      color: #8d7481;
+      background: #f0edf0;
+      font-size: 20px;
+    }
+
+    #viewWishes .wish-filters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 4px;
+      padding: 4px;
+    }
+
+    #viewWishes .wish-filter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      padding: 6px 4px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      line-height: 1.15;
+      text-align: center;
+      white-space: normal;
+    }
+
+    #viewWishes .wish-filter.active {
+      border-color: rgba(61, 43, 54, .045);
+      box-shadow: 0 1px 3px rgba(46, 32, 41, .075);
+    }
+
+    #viewWishes .filter-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      min-height: 19px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    #viewWishes .wish-filter.active .filter-count {
+      color: var(--ios-accent-strong);
+      background: var(--ios-accent-tint);
+    }
+
+    #viewWishes .wish-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      hyphens: auto;
+    }
+
+    #viewWishes .wish-edit-input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    #viewWishes .wish-menu-popover {
+      z-index: 20;
+      box-sizing: border-box;
+    }
+
+    #viewWishes .add-wish-composer {
+      box-sizing: border-box;
+    }
+
+    #viewWishes .add-wish-composer .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: stretch;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    #viewWishes .add-wish-composer .wish-input {
+      width: 100%;
+      min-width: 0;
+    }
+
+    #viewWishes .add-wish-composer .add-button {
+      min-width: 104px;
+      min-height: 46px;
+    }
+
+    .toast {
+      box-sizing: border-box;
+      width: max-content;
+      max-width: calc(100vw - 28px);
+      padding: 12px 16px;
+      line-height: 1.4;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 760px) {
+      #viewWishes .progress-top {
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      #viewWishes .progress-count {
+        padding: 6px 9px;
+        font-size: 11px;
+      }
+
+      #viewWishes .wish-filters {
+        gap: 3px;
+      }
+
+      #viewWishes .wish-filter {
+        min-height: 50px;
+        padding: 6px 3px;
+        font-size: 11px;
+      }
+
+      #viewWishes .wish-search input,
+      #viewWishes .wish-sort select {
+        min-height: 48px;
+        font-size: 16px;
+      }
+
+      #viewWishes .wish-sort::after {
+        bottom: 14px;
+      }
+
+      #viewWishes .add-wish-composer .add-form {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #viewWishes .add-wish-composer .add-button {
+        width: 100%;
+        min-height: 48px;
+      }
+
+      #viewWishes .wish-text {
+        line-height: 1.4;
+      }
+    }
+
+    @media (max-width: 430px) {
+      #viewWishes .wish-filter {
+        font-size: 10.5px;
+      }
+
+      #viewWishes .filter-count {
+        min-width: 21px;
+        min-height: 18px;
+        font-size: 10px;
+      }
+
+      #viewWishes .progress-note {
+        font-size: 11px;
+      }
+
+      .toast {
+        max-width: calc(100vw - 24px);
+        padding: 11px 14px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      #viewWishes .wish-filter {
+        gap: 3px;
+        padding-inline: 2px;
+        font-size: 9.5px;
+      }
+
+      #viewWishes .progress-title {
+        font-size: 14px;
+      }
+
+      #viewWishes .progress-count {
+        font-size: 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #viewWishes .wish,
+      #viewWishes .wish-filter,
+      #viewWishes .add-wish-toggle,
+      .toast {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
