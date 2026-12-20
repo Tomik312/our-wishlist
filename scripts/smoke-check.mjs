@@ -234,12 +234,20 @@ assert.match(homeMarkup, /<section class="panel add-card add-wish-composer" id="
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"/, 'The native disclosure must keep its accessible expanded state in sync');
 assert.match(homeMarkup, /<button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"/, 'The open composer must offer an accessible close action after the trigger is hidden');
 assert.match(html, /#wishlistSection \.add-wish-disclosure\[open\] > \.add-wish-toggle\s*\{[^}]*display:\s*none\s*!important/s, 'The add-wish trigger must disappear while the composer is open');
-assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle", \(\) => \{\s*const isOpen = elements\.addWishDisclosure\.open;\s*elements\.addWishToggle\.hidden = isOpen;\s*elements\.addWishToggle\.setAttribute\("aria-expanded", String\(isOpen\)\);/, 'The add-wish trigger must be hidden in the actual disclosure state');
+assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle", \(\) => \{\s*const isOpen = elements\.addWishDisclosure\.open;[\s\S]*?elements\.addWishToggle\.hidden = isOpen;\s*elements\.addWishToggle\.setAttribute\("aria-expanded", String\(isOpen\)\);/, 'The add-wish trigger must be hidden in the actual disclosure state');
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\);\s*\}/, 'Closing the composer must restore focus after the trigger becomes visible');
 assert.match(html, /elements\.closeAddWish\.addEventListener\("click", \(\) => \{\s*elements\.addWishDisclosure\.open = false;\s*\}\)/, 'The composer close action must collapse the form and let the disclosure restore the trigger');
 assert.match(html, /if \(added\)\s*\{[\s\S]*?elements\.addWishDisclosure\.open = false;\s*\}/, 'A successful add must close the composer without attempting to focus a hidden trigger');
 assert.match(html, /#viewWishes \.add-wish-close\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'The composer close control must retain a 44px touch target');
 assert.match(html, /html\[data-theme="light"\] #viewWishes \.add-wish-close/, 'The composer close control must be styled in the light theme');
+assert.match(html, /sectionHeading\.classList\.toggle\("is-composing", isOpen\)/, 'The wish section heading must switch layout when the composer opens');
+assert.match(html, /#wishlistSection \.section-heading\.is-composing\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s, 'The opened composer must move below the title and use the full row width');
+assert.match(html, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/s, 'Composer input and submit button must sit in one compact row');
+assert.match(html, /#viewWishes \.add-wish-composer \.add-button\s*\{[^}]*min-height:\s*44px/s, 'Compact composer submit button must retain a 44px touch target');
+assert.match(html, /#viewWishes \.add-wish-composer \.wish-input\s*\{[^}]*min-height:\s*44px/s, 'Compact composer input must retain a usable 44px height');
+assert.match(html, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.app-view \.wish:hover/, 'Wish row hover styling must only apply to mouse/trackpad devices');
+assert.match(html, /\.app-view \.wish:active\s*\{[^}]*transform:\s*none !important/s, 'Tapping a wish must not scale the row and expose dark slivers');
+
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\)/, 'Any close path must restore focus only after the add-wish trigger is visible');
 assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
 
