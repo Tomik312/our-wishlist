@@ -184,3 +184,24 @@ const narrowMobilePolish = html.slice(narrowMobilePolishStart);
 assert.match(narrowMobilePolish, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish action menu must keep a 44px touch target on mobile');
 assert.match(narrowMobilePolish, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Wish completion control must keep a 44px touch target on mobile');
 assert.match(narrowMobilePolish, /@media \(max-width: 430px\)[\s\S]*?\.app-topbar-tag\s*\{\s*display:\s*none/s, 'The secondary topbar tag must be hidden on narrow phones');
+
+
+// Home screen consolidation and compact add-wish entry.
+const homeViewStart = html.indexOf('<section class="app-view" id="viewWishes"');
+const participantsViewStart = html.indexOf('<section class="app-view" id="viewParticipants"');
+assert.notEqual(homeViewStart, -1, 'The home view must remain available');
+assert.notEqual(participantsViewStart, -1, 'The participants view must remain available');
+const homeMarkup = html.slice(homeViewStart, participantsViewStart);
+assert.match(html, /data-view="wishes"[\s\S]*?<span>Главная<\/span>/, 'The first sidebar destination must be labelled Главная');
+assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
+assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
+assert.ok(
+  homeMarkup.indexOf('id="progressTrack"') < homeMarkup.indexOf('id="wishlistSection"'),
+  'Progress must appear above the wishlist on the home view',
+);
+assert.match(homeMarkup, /id="addWishToggle"[\s\S]*?aria-expanded="false"[\s\S]*?aria-controls="addWishComposer"/, 'The compact add-wish control must expose its collapsed state');
+assert.match(homeMarkup, /id="addWishComposer"[^>]*hidden[\s\S]*?id="addForm"/, 'The existing add form must start collapsed inside the composer');
+assert.match(html, /function setAddWishComposerOpen\(isOpen\)/, 'The add-wish composer must have one state transition helper');
+assert.match(html, /elements\.addWishToggle\.addEventListener\("click", \(\) => setAddWishComposerOpen\(!elements\.addWishComposer\.hidden\)\)/, 'The plus control must open and close the composer');
+assert.match(html, /setAddWishComposerOpen\(false\);[\s\S]*?elements\.addWishToggle\.focus\(\)/, 'A successful add must close the composer and return focus to the plus control');
+assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
