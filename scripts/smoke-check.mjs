@@ -33,6 +33,7 @@ const requiredIds = [
   'wishInput',
   'connectionStatus',
   'participantList',
+  'wishSearchClear',
 ];
 
 for (const id of requiredIds) {
@@ -84,6 +85,10 @@ assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be expos
 assert.match(html, /id="wishSearch"[\s\S]*?type="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
 assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
 assert.match(html, /elements\.searchInput\.addEventListener\("input"/, 'Search must update immediately while typing');
+assert.match(html, /id="wishSearchClear"[\s\S]*?aria-label="Очистить поиск"[\s\S]*?hidden/, 'Search must provide an accessible clear button hidden until needed');
+assert.match(html, /elements\.searchClear\.addEventListener\("click"/, 'Clear button must reset the search without reloading the page');
+assert.match(html, /elements\.searchInput\.value = "";[\s\S]*?activeWishSearch = "";[\s\S]*?elements\.searchInput\.focus\(\)/, 'Clearing search must reset results and return focus to the search field');
+assert.match(html, /\.wish-search-clear[\s\S]*?width: 44px[\s\S]*?height: 44px/, 'Mobile clear-search button must have a 44px touch target');
 assert.match(html, /Ничего не найдено/, 'Search must show a useful empty state when no wishes match');
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
