@@ -785,20 +785,20 @@ assert.ok(disconnectResult.toasts.some(message => /Список сохранён
 
 
 // Mobile gesture handling: disable double-tap zoom without disabling pinch zoom or scrolling.
-const viewportMeta = html.match(/<meta\\s+name=["']viewport["']\\s+content=["']([^"']+)["']/i)?.[1] || "";
+const viewportMeta = html.match(/<meta\s+name=["']viewport["']\s+content=["']([^"']+)["']/i)?.[1] || "";
 assert.match(viewportMeta, /width=device-width/, 'The viewport must remain responsive');
 assert.match(viewportMeta, /initial-scale=1/, 'The viewport must keep its normal initial scale');
-assert.doesNotMatch(viewportMeta, /user-scalable\\s*=\\s*no|maximum-scale\\s*=\\s*1/i,
+assert.doesNotMatch(viewportMeta, /user-scalable\s*=\s*no|maximum-scale\s*=\s*1/i,
   'The viewport must not block user zoom for accessibility');
-assert.match(html, /@media \\(max-width: 760px\\)[\\s\\S]*?html, body \\{\\s*touch-action: manipulation;\\s*\\}/,
+assert.match(html, /@media \(max-width: 760px\)[\s\S]*?html, body \{\s*touch-action: manipulation;\s*\}/,
   'Mobile root surfaces must use manipulation to prevent double-tap zoom');
-assert.match(html, /\\.app-shell, \\.app-main, \\.app-content, \\.app-sidebar, \\.sidebar-backdrop \\{\\s*touch-action: pan-y pinch-zoom;\\s*\\}/,
+assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop \{\s*touch-action: pan-y pinch-zoom;\s*\}/,
   'Mobile app surfaces must preserve vertical scrolling and pinch zoom while custom horizontal swipes continue to work');
-assert.match(html, /\\.wish-filters \\{[\\s\\S]*?touch-action: pan-y pinch-zoom;/,
+assert.match(html, /\.wish-filters \{[\s\S]*?touch-action: pan-y pinch-zoom;/,
   'The filter rail must preserve vertical scrolling and pinch zoom');
-assert.match(html, /button\\.style\\.touchAction = "pan-y pinch-zoom"/,
+assert.match(html, /button\.style\.touchAction = "pan-y pinch-zoom"/,
   'Dynamically configured filter buttons must preserve pinch zoom');
-assert.doesNotMatch(html, /touch-action:\\s*none\\s*;/i,
+assert.doesNotMatch(html, /touch-action:\s*none\s*;/i,
   'The app must not globally disable touch gestures and zoom');
-assert.doesNotMatch(html, /touch-action:\\s*pan-y\\s*;/i,
+assert.doesNotMatch(html, /touch-action:\s*pan-y\s*;/i,
   'No mobile pan-y restriction may unintentionally block pinch zoom');
