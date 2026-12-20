@@ -265,3 +265,15 @@ assert.match(iosVisual, /\.wish-filters\s*\{[^}]*background:\s*#f0edf0/s, 'Wish 
 assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
 assert.match(iosVisual, /@media \(prefers-reduced-motion: reduce\)/, 'The iOS refresh must respect reduced-motion preferences');
 assert.match(iosVisual, /\.app-view \.connection-button:not\(\.secondary\)\s*\{/, 'Primary connection actions must share the refreshed action styling');
+
+
+// iOS polish — phase 6: responsive CTA, touch ergonomics and consistent secondary screens.
+const iosPolishStart = html.lastIndexOf('/* iOS polish — phase 6');
+assert.notEqual(iosPolishStart, -1, 'The iOS polish phase 6 styles must be present');
+const iosPolish = html.slice(iosPolishStart);
+assert.ok(iosPolish.includes('min-height: 44px'), 'The add-wish action must keep a 44px minimum target');
+assert.ok(iosPolish.includes('white-space: nowrap'), 'Mobile wishlist title must stay on one line beside the CTA');
+assert.ok(iosPolish.includes('font-size: 10.5px'), 'Narrow phone CTA must retain a legible compact label');
+assert.ok(iosPolish.includes('border-radius: 17px'), 'The add-wish composer must match the iOS grouped-surface treatment');
+assert.ok(iosPolish.includes('border-radius: 16px'), 'Participant cards must use consistent iOS radii');
+assert.ok(iosPolish.includes('touch-action: manipulation'), 'Primary touch controls must use direct manipulation handling');
