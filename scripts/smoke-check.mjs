@@ -23,9 +23,13 @@ assert.ok(html.length > 10000, 'index.html should not be unexpectedly empty');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter(([, attributes, body]) => !/\bsrc\s*=/.test(attributes) && body.trim());
+const themeBootstrapScripts = inlineScripts.filter(([, attributes]) => /\bid=["']themePreferenceBootstrap["']/.test(attributes));
+const applicationScripts = inlineScripts.filter(([, attributes]) => !/\bid=["']themePreferenceBootstrap["']/.test(attributes));
 
-assert.equal(inlineScripts.length, 1, 'Expected exactly one non-empty inline application script');
-new Script(inlineScripts[0][2], { filename: 'index.html:inline-script' });
+assert.equal(themeBootstrapScripts.length, 1, 'Expected one early theme preference bootstrap script');
+assert.equal(applicationScripts.length, 1, 'Expected exactly one inline application script');
+new Script(themeBootstrapScripts[0][2], { filename: 'index.html:theme-bootstrap' });
+new Script(applicationScripts[0][2], { filename: 'index.html:inline-script' });
 
 const openingScripts = (html.match(/<script\b/gi) || []).length;
 const closingScripts = (html.match(/<\/script>/gi) || []).length;
