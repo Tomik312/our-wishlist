@@ -479,6 +479,23 @@
       .participants-list { grid-template-columns: 1fr; }
     }
 
+
+    .participant {
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .participant:hover {
+      transform: translateY(-2px);
+      border-color: rgba(220, 120, 152, .32);
+      box-shadow: 0 8px 20px rgba(151, 105, 127, .08);
+    }
+    .participant-state.online {
+      animation: online-glow 2s ease-in-out infinite;
+    }
+    @keyframes online-glow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .68; }
+    }
+
     @keyframes rise {
       from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
@@ -823,7 +840,7 @@
           card.className = "participant";
           const avatar = document.createElement("div");
           avatar.className = "participant-avatar";
-          const initials = String(profile.display_name || "У").trim().split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+          const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
           if (profile.photo_url) {
             const img = document.createElement("img");
             img.src = profile.photo_url;
@@ -901,6 +918,7 @@
             const ids = Object.values(state).flat().map(meta => meta.user_id).filter(Boolean);
             presenceUsers = new Set(ids);
             renderParticipants();
+            refreshRoomProfiles();
           })
           .subscribe(async status => {
             if (status === "SUBSCRIBED" && currentUserId) {
