@@ -220,6 +220,7 @@ Deno.serve(async (req: Request) => {
       return json({
         ok: true,
         displayName,
+        canonicalUserId,
         rooms: (ownMemberships || []).map((row: { room_id: string }) => ({ room_id: row.room_id }))
       });
     }
