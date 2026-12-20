@@ -7138,6 +7138,55 @@
       .app-view .wish { min-height: 52px; padding: 7px 8px; }
     }
 
+
+    /* Final mobile-first alignment and navigation refinements. */
+    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      align-content: center;
+      gap: 10px;
+      min-height: 54px;
+      padding: 10px 16px;
+      text-align: center;
+      line-height: 1.2;
+    }
+    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle > span:last-child {
+      display: block;
+      align-self: center;
+      text-align: center;
+      line-height: 1.2;
+    }
+    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle .add-wish-plus {
+      display: grid;
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      align-self: center;
+      margin: 0;
+      line-height: 1;
+    }
+
+    .home-participants-list { gap: 10px 18px; }
+    .home-participant { align-items: center; gap: 10px; }
+    .home-participant-avatar {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      font-size: 14px;
+    }
+    .home-participant-name { font-size: 13px; max-width: 180px; }
+    .home-participant-state { font-size: 11px; }
+
+    @media (max-width: 760px) {
+      .app-sidebar, .sidebar-backdrop { touch-action: pan-y; }
+      #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle { min-height: 56px; }
+      .home-participants-list { gap: 11px 16px; }
+    }
+
   </style>
 </head>
 <body>
@@ -7146,13 +7195,12 @@
       <div class="sidebar-brand">
         <span class="sidebar-brand-mark" aria-hidden="true">💗</span>
         <span class="sidebar-brand-copy"><strong>OurWishlist</strong><small>НАШЕ ПРОСТРАНСТВО</small></span>
-        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Закрыть меню">×</button>
       </div>
 
       <p class="sidebar-label">РАЗДЕЛЫ</p>
       <nav class="sidebar-nav" aria-label="Разделы приложения">
         <button class="sidebar-link is-active" type="button" data-view="wishes" aria-current="page">
-          <span class="sidebar-icon" aria-hidden="true">⌂</span><span>Главная</span>
+          <span class="sidebar-icon" aria-hidden="true">⌂</span><span>Желания</span>
           <span class="sidebar-badge" id="sidebarWishCount">0</span>
         </button>
         <button class="sidebar-link" type="button" data-view="participants">
@@ -7174,7 +7222,7 @@
     <div class="app-main">
       <header class="app-topbar">
         <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Открыть меню" aria-controls="appSidebar" aria-expanded="false">☰</button>
-        <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong><span aria-hidden="true">/</span><span id="appTopbarTitle">Главная</span></div>
+        <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong></div>
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включена тёмная тема. Переключить на светлую" aria-pressed="true" title="Переключить тему">
           <span id="themeToggleIcon" aria-hidden="true">☼</span>
         </button>
@@ -7183,11 +7231,6 @@
 
       <div class="app-content">
         <section class="app-view" id="viewWishes" data-app-view="wishes">
-          <header class="page-heading">
-            <p class="page-eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
-            <h1>Главная</h1>
-          </header>
-
           <section class="panel list-card" id="wishlistSection">
             <div class="wish-progress" id="wishProgress" aria-label="Сбывается вместе">
               <div class="progress-top">
@@ -7357,7 +7400,6 @@
       const appShell = document.querySelector(".app-shell");
       const appSidebar = $("appSidebar");
       const sidebarToggle = $("sidebarToggle");
-      const sidebarClose = $("sidebarClose");
       const sidebarBackdrop = $("sidebarBackdrop");
       const sidebarBreakpoint = window.matchMedia("(max-width: 760px)");
       function syncSidebarAccessibility() {
@@ -7367,19 +7409,12 @@
         if (hiddenOnMobile) appSidebar.setAttribute("aria-hidden", "true");
         else appSidebar.removeAttribute("aria-hidden");
       }
-      const appTopbarTitle = $("appTopbarTitle");
       const appViews = {
         wishes: $("viewWishes"),
         participants: $("viewParticipants"),
         connection: $("viewConnection")
       };
       const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
-      const appViewLabels = {
-        wishes: "Главная",
-        participants: "Участники",
-        connection: "Общий доступ"
-      };
-
       function closeAppSidebar() {
         if (!appShell) return;
         const focusWasInSidebar = appSidebar && appSidebar.contains(document.activeElement);
@@ -7414,7 +7449,6 @@
           if (active) link.setAttribute("aria-current", "page");
           else link.removeAttribute("aria-current");
         });
-        if (appTopbarTitle) appTopbarTitle.textContent = appViewLabels[viewName];
         closeAppSidebar();
         window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }
@@ -7426,8 +7460,82 @@
         if (appShell && appShell.classList.contains("sidebar-open")) closeAppSidebar();
         else openAppSidebar();
       });
-      if (sidebarClose) sidebarClose.addEventListener("click", closeAppSidebar);
       if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeAppSidebar);
+
+      // Mobile edge-swipe gestures: swipe right from the left edge to open,
+      // swipe left from the drawer or its backdrop to close.
+      let sidebarSwipeStart = null;
+      let suppressSidebarClick = false;
+      let suppressSidebarClickTimer = 0;
+
+      document.addEventListener("touchstart", event => {
+        if (!sidebarBreakpoint.matches || !event.touches || event.touches.length !== 1) {
+          sidebarSwipeStart = null;
+          return;
+        }
+        const touch = event.touches[0];
+        const isOpen = appShell && appShell.classList.contains("sidebar-open");
+        const startedInSidebar = appSidebar && appSidebar.contains(event.target);
+        const startedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(event.target);
+        const mode = isOpen && (startedInSidebar || startedOnBackdrop)
+          ? "close"
+          : (!isOpen && touch.clientX <= Math.min(28, window.innerWidth * 0.07) ? "open" : null);
+        sidebarSwipeStart = mode ? { x: touch.clientX, y: touch.clientY, mode } : null;
+      }, { passive: true });
+
+      document.addEventListener("touchmove", event => {
+        if (!sidebarSwipeStart || !event.touches || event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        const deltaX = touch.clientX - sidebarSwipeStart.x;
+        const deltaY = touch.clientY - sidebarSwipeStart.y;
+        const intendedDirection = sidebarSwipeStart.mode === "open" ? deltaX > 0 : deltaX < 0;
+        if (intendedDirection && Math.abs(deltaX) > 12 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15 && event.cancelable) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("touchend", event => {
+        if (!sidebarSwipeStart || !event.changedTouches || event.changedTouches.length !== 1) {
+          sidebarSwipeStart = null;
+          return;
+        }
+        const start = sidebarSwipeStart;
+        sidebarSwipeStart = null;
+        if (!sidebarBreakpoint.matches) return;
+        const touch = event.changedTouches[0];
+        const deltaX = touch.clientX - start.x;
+        const deltaY = touch.clientY - start.y;
+        const isHorizontalSwipe = Math.abs(deltaX) >= 64 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15;
+        const isCorrectDirection = start.mode === "open" ? deltaX > 0 : deltaX < 0;
+        if (!isHorizontalSwipe || !isCorrectDirection) return;
+        if (event.cancelable) event.preventDefault();
+        suppressSidebarClick = true;
+        window.clearTimeout(suppressSidebarClickTimer);
+        suppressSidebarClickTimer = window.setTimeout(() => {
+          suppressSidebarClick = false;
+        }, 500);
+        if (start.mode === "open") openAppSidebar();
+        else closeAppSidebar();
+      }, { passive: false });
+
+      document.addEventListener("touchcancel", () => {
+        sidebarSwipeStart = null;
+      }, { passive: true });
+
+      document.addEventListener("click", event => {
+        if (!suppressSidebarClick) return;
+        const target = event.target;
+        const originatedInSidebar = appSidebar && appSidebar.contains(target);
+        const originatedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(target);
+        if (originatedInSidebar || originatedOnBackdrop) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+        }
+        suppressSidebarClick = false;
+        window.clearTimeout(suppressSidebarClickTimer);
+      }, true);
+
       syncSidebarAccessibility();
       if (sidebarBreakpoint.addEventListener) {
         sidebarBreakpoint.addEventListener("change", () => {
