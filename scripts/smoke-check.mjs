@@ -4,6 +4,13 @@ import { Script } from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
+assert.match(
+  setupSql,
+  /create or replace function public\\.join_wishlist_room\\(p_invite_code text\\)[\\s\\S]*?set search_path = ''\\s+as \\\$\\$/,
+  'join_wishlist_room must use a valid dollar-quoted PL/pgSQL function body',
+);
+
 assert.ok(html.length > 10000, 'index.html should not be unexpectedly empty');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
