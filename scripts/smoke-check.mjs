@@ -248,7 +248,7 @@ assert.match(html, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.app-v
 assert.match(html, /\.app-view \.wish:active\s*\{[^}]*transform:\s*none !important/s, 'Tapping a wish must not scale the row and expose dark slivers');
 
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\)/, 'Any close path must restore focus only after the add-wish trigger is visible');
-assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
+assert.doesNotMatch(html, /wishes: "Главная"|id="appTopbarTitle"/, 'The redundant home title must not be added to the top bar');
 
 
 // Add-wish action placement: keep the disclosure after the entire wish list.
