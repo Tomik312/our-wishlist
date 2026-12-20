@@ -204,6 +204,9 @@ grant execute on function public.join_wishlist_room(text) to authenticated;
 
 grant select on public.wishlist_rooms to authenticated;
 grant select on public.wishlist_members to authenticated;
+-- Edge Function needs these server-only privileges to mirror a verified Telegram member
+-- onto an additional device. Authenticated clients still cannot insert membership rows.
+grant select, insert on public.wishlist_members to service_role;
 grant select, insert, update, delete on public.wishlist_items to authenticated;
 
 -- Включаем Realtime для таблицы желаний (если она ещё не добавлена).
