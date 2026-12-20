@@ -219,7 +219,7 @@ assert.doesNotMatch(
   'The old standalone add-wish row must not return',
 );
 assert.match(
-  homeMarkup,
+  html,
   /\.section-heading \.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s,
   'The heading add-wish action must retain a comfortable touch target',
 );
