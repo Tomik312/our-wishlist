@@ -1340,8 +1340,10 @@
             const edit = document.createElement("button");
             edit.className = "edit-button";
             edit.type = "button";
-            edit.textContent = "Изменить";
+            edit.textContent = "✎ Изменить";
             edit.setAttribute("aria-label", "Изменить желание");
+            edit.setAttribute("title", "Изменить желание");
+            edit.style.cssText = "display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:84px;height:40px;padding:0 10px;border:1px solid #e8bdca;border-radius:12px;color:#9a526e;background:#fff0f4;font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap;opacity:1;position:relative;z-index:2;";
             edit.disabled = pending;
             edit.addEventListener("click", () => startEditingWish(wish.id));
 
