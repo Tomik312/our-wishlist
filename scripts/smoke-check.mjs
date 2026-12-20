@@ -376,7 +376,7 @@ assert.match(darkTheme, /\.app-sidebar\s*\{[^}]*background:\s*rgba\(32, 26, 37, 
 assert.match(darkTheme, /\.app-topbar\s*\{[^}]*background:\s*rgba\(31, 26, 36, \.9\)\s*!important/s, 'Topbar must use the dark navigation surface');
 assert.match(darkTheme, /\.wish-search input,[\s\S]*?background:\s*#302834\s*!important/s, 'Search, sort and edit fields must use dark input surfaces');
 assert.match(darkTheme, /\.wish-menu-popover\s*\{[^}]*background:\s*rgba\(43, 35, 48, \.98\)\s*!important/s, 'Context menus must use dark surfaces');
-assert.match(darkTheme, /data-state="connected"\s*\{[^}]*background:\s*#20392e\s*!important/s, 'Connected status must retain a readable dark-green state');
+assert.match(darkTheme, /data-state="connected"\]\s*\{[^}]*background:\s*#20392e\s*!important/s, 'Connected status must retain a readable dark-green state');
 assert.match(html, /telegram\.setHeaderColor\("#211b25"\)/, 'Telegram header color must match the dark topbar');
 assert.match(html, /telegram\.setBackgroundColor\("#17131b"\)/, 'Telegram background color must match the dark canvas');
 assert.match(html, /button\.style\.backgroundColor = selected \? "rgba\(224, 139, 170, \.18\)" : "transparent"/, 'Selected filters must use a dark-compatible pink tint');
