@@ -628,7 +628,7 @@ assert.match(html, /if \(parsed\.username \|\| parsed\.password\) return null/, 
 assert.match(html, /telegram\.openLink|telegram\.openTelegramLink/, 'Telegram Mini Apps must open supported external and Telegram links through their native methods');
 assert.match(setupSql, /url text check \([\s\S]*?url ~\* '\^https\?:\/\//, 'The fresh-install database schema must include a nullable URL with an HTTP(S)-only constraint');
 
-const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\\n      \}/);
+const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n      \}/);
 assert.ok(urlNormalizerMatch, 'A dedicated URL normalizer must exist for unit-level validation');
 const normalizeWishUrl = new Script(`(${urlNormalizerMatch[0]})`).runInNewContext({ URL });
 assert.equal(normalizeWishUrl(""), "", 'A blank wish URL must remain optional');
