@@ -239,3 +239,14 @@ assert.match(
   /\.section-heading \.add-wish-toggle\s*\{[^}]*min-height:\s*44px/s,
   'The heading add-wish action must retain a comfortable touch target',
 );
+
+
+// Cute dashboard — phase 4: desktop workspace composition and mobile fallback.
+const dashboardPhaseFour = html.slice(html.lastIndexOf('/* Cute dashboard — phase 4'));
+assert.notEqual(html.lastIndexOf('/* Cute dashboard — phase 4'), -1, 'Dashboard phase 4 styles must be present');
+assert.match(dashboardPhaseFour, /@media \(min-width: 1180px\)[\s\S]*?#viewWishes\s*\{[^}]*display:\s*grid/s, 'Wide desktop home must use the dashboard grid');
+assert.match(dashboardPhaseFour, /grid-template-areas:[\s\S]*?"heading heading"[\s\S]*?"progress wishlist"[\s\S]*?"footer footer"/s, 'Desktop dashboard must keep the heading and footer full-width, with progress beside the wishlist');
+assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-search\s*\{[^}]*grid-column:\s*1/s, 'Desktop search must occupy the first controls column');
+assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-sort\s*\{[^}]*grid-column:\s*2/s, 'Desktop sorting must align beside search');
+assert.match(dashboardPhaseFour, /@media \(max-width: 760px\)[\s\S]*?#viewWishes > \.progress-card[\s\S]*?margin-bottom:\s*14px/s, 'Mobile and Telegram layout must retain vertical progress order');
+assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-toggle[\s\S]*?font-size:\s*9px/s, 'The add-wish action must compact at very narrow phone widths');
