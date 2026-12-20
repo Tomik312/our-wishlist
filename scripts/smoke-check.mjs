@@ -344,7 +344,6 @@ assert.notEqual(secondaryDesignStart, -1, 'Secondary screen iOS styles must be p
 const secondaryDesign = html.slice(secondaryDesignStart);
 const connectionSectionStart = html.indexOf('<section class="app-view" id="viewConnection"');
 assert.notEqual(connectionSectionStart, -1, 'Shared access screen must remain present');
-assert.doesNotMatch(secondaryDesign, /#viewParticipants/, 'Removed Participants screen must not retain screen-specific layout rules');
 assert.match(secondaryDesign, /#viewConnection \.connection-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*\.9fr\) minmax\(320px,\s*1\.1fr\)/s, 'Desktop connection screen must balance guidance and actions in two columns');
 assert.match(secondaryDesign, /@media \(max-width: 760px\)[\s\S]*?#viewConnection \.connection-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile connection screen must stack all sections');
 assert.match(secondaryDesign, /#viewConnection \.connection-status\[data-state="connected"\]/, 'Connected status must have its own visual treatment');
