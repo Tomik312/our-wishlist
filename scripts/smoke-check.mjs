@@ -520,3 +520,16 @@ assert.match(tighterComposer, /\.add-wish-close\s*\{[^}]*flex:\s*0 0 32px[^}]*wi
 assert.match(tighterComposer, /\.add-wish-composer \.wish-input,[\s\S]*?\.add-wish-composer \.add-button\s*\{[^}]*min-height:\s*36px[^}]*height:\s*36px/s, 'Composer fields and action must be reduced to 36px');
 assert.match(tighterComposer, /padding:\s*7px 8px/s, 'Composer padding must be tightened');
 assert.match(tighterComposer, /\.add-wish-composer-heading\s*\{[^}]*margin-bottom:\s*4px/s, 'Composer header spacing must be compact');
+
+
+// Ultra-compact single-row composer — remove the redundant title row and reduce the card footprint.
+const oneRowComposerStart = html.lastIndexOf('/* Ultra-compact one-row wish composer. */');
+assert.notEqual(oneRowComposerStart, -1, 'The ultra-compact one-row composer styles must be present');
+const oneRowComposerStyles = html.slice(oneRowComposerStart, html.lastIndexOf('</style>'));
+const composerMarkup = html.slice(html.indexOf('id="addWishComposer"'), html.indexOf('</section>', html.indexOf('id="addWishComposer"')) + 10);
+assert.doesNotMatch(composerMarkup, /add-wish-composer-heading|Новая мечта/, 'The redundant composer heading must be removed from the compact card');
+assert.match(composerMarkup, /id="addForm"[\s\S]*?id="wishInput"[\s\S]*?class="add-button"[\s\S]*?id="closeAddWishComposer"/, 'The compact row must retain input, submit, and close controls');
+assert.match(oneRowComposerStyles, /@media \(max-width: 760px\)[\s\S]*?max-width:\s*236px/s, 'Mobile composer must be restricted to 236px');
+assert.match(oneRowComposerStyles, /grid-template-columns:\s*minmax\(0, 1fr\) 66px 30px/s, 'The compact composer must fit input, submit, and close in one row');
+assert.match(oneRowComposerStyles, /\.add-wish-composer \.add-form\s*\{[^}]*margin:\s*0/s, 'The one-row composer must not reserve space for a header');
+assert.match(oneRowComposerStyles, /\.add-wish-composer \.wish-input\s*\{[^}]*height:\s*36px/s, 'Compact input height must remain 36px');
