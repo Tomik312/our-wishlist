@@ -8628,15 +8628,25 @@
       });
       elements.create.addEventListener("click", createRoom);
       elements.join.addEventListener("click", joinRoom);
+      function buildInviteMessage(code) {
+        return [
+          "Давай вести общий список желаний вместе в OurWishlist 💗",
+          "",
+          "Открой Telegram-бота и нажми «Открыть наш вишлист»:",
+          "https://t.me/OurWishlist812Bot",
+          "",
+          "Код приглашения:",
+          code,
+          "",
+          "Введи его в приложении, чтобы присоединиться. Будем вместе добавлять желания и отмечать исполненные."
+        ].join("\n");
+      }
+
       async function shareInvite() {
         if (!appReady || busy || copyBusy || shareBusy || !inviteCode) return;
         shareBusy = true;
         updateActionButtons();
-        const inviteMessage =
-          "Присоединяйся к нашему общему списку желаний OurWishlist 💗\n\n" +
-          "1. Открой Telegram-бота: https://t.me/OurWishlist812Bot\n" +
-          "2. Нажми «Открыть наш вишлист».\n" +
-          "3. Введи код приглашения: " + inviteCode;
+        const inviteMessage = buildInviteMessage(inviteCode);
         try {
           if (typeof navigator.share === "function") {
             await navigator.share({ title: "Приглашение в OurWishlist 💗", text: inviteMessage });
