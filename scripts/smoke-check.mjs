@@ -837,8 +837,6 @@ assert.match(html, /id="networkStatus"/, "Offline state must be announced in the
 assert.match(html, /window\.addEventListener\("offline"/, "The app must detect loss of connectivity");
 assert.match(html, /window\.addEventListener\("online"/, "The app must recover after connectivity returns");
 assert.match(html, /await loadRoomItems\(\)[\s\S]*?await refreshRoomProfiles\(\)/, "Reconnect must refresh wishes and participant profiles");
-assert.match(html, /window\.visualViewport\.addEventListener\("resize"/, "Mobile keyboard viewport changes must be observed");
-assert.match(html, /keyboard-open/, "The mobile navigation must respond to the on-screen keyboard");
 assert.match(html, /className = "wish-skeleton"/, "Wishlist loading must use animated skeleton rows");
 assert.match(html, /retry\.className = "state-retry"/, "Loading errors must retain a retry action");
 assert.match(html, /prefers-reduced-motion: reduce/, "Motion must respect the reduced-motion preference");
@@ -847,4 +845,6 @@ assert.doesNotMatch(html, /class="mobile-bottom-nav"/, "The extra mobile bottom 
 assert.match(html, /html\[data-theme="dark"\] \.premium-hero\s*\{/, "The welcome hero must have a dedicated dark-theme surface");
 assert.match(html, /html\[data-theme="dark"\] \.premium-hero h1\s*\{/, "The welcome hero title must adapt its text color in dark mode");
 assert.match(html, /\.app-content\{padding:22px 13px max\(30px,env\(safe-area-inset-bottom,0px\)\)\}/, "Mobile content padding must not reserve space for a removed bottom bar");
-assert.doesNotMatch(html, /keyboard-open \.mobile-bottom-nav/, "The removed mobile navigation must not leave keyboard-specific styling behind");
+assert.match(html, /id="sidebarToggle"/, "The original mobile hamburger navigation control must remain available");
+assert.match(html, /class="sidebar-nav"/, "The mobile app must continue to use the original slide-out sidebar navigation");
+assert.doesNotMatch(html, /keyboard-open/, "No keyboard visibility hooks should remain solely for the removed bottom navigation");
