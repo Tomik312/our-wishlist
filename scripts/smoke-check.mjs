@@ -833,3 +833,15 @@ assert.match(html, /\.connection-members[\s\S]*?\.connection-member-list/, "The 
 assert.match(html, /navigator\.share/, "Invitation sharing must continue using the system share sheet when available");
 assert.match(html, /elements\.copyInvite\.addEventListener\("click"/, "Invitation code copying must remain available");
 assert.match(html, /elements\.confirmExitRoom\.addEventListener\("click"/, "Leaving the shared mode must retain explicit confirmation");
+
+
+// Mobile keyboard, offline recovery, loading and empty/error states.
+assert.match(html, /id="networkStatus"/, "Offline state must be announced in the app shell");
+assert.match(html, /window\.addEventListener\("offline"/, "The app must detect loss of connectivity");
+assert.match(html, /window\.addEventListener\("online"/, "The app must recover after connectivity returns");
+assert.match(html, /await loadRoomItems\(\)[\s\S]*?await refreshRoomProfiles\(\)/, "Reconnect must refresh wishes and participant profiles");
+assert.match(html, /window\.visualViewport\.addEventListener\("resize"/, "Mobile keyboard viewport changes must be observed");
+assert.match(html, /keyboard-open/, "The mobile navigation must respond to the on-screen keyboard");
+assert.match(html, /className = "wish-skeleton"/, "Wishlist loading must use animated skeleton rows");
+assert.match(html, /class="state-retry"/, "Loading errors must retain a retry action");
+assert.match(html, /prefers-reduced-motion: reduce/, "Motion must respect the reduced-motion preference");
