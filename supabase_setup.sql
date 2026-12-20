@@ -23,8 +23,31 @@ create table if not exists public.wishlist_items (
   room_id uuid not null references public.wishlist_rooms(id) on delete cascade,
   text text not null check (char_length(trim(text)) between 1 and 500),
   done boolean not null default false,
+  url text,
   created_at timestamptz not null default now()
 );
+
+-- Keep this bootstrap script safe to re-run against an existing installation.
+alter table public.wishlist_items add column if not exists url text;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'wishlist_items_url_http_check'
+      and conrelid = 'public.wishlist_items'::regclass
+  ) then
+    alter table public.wishlist_items
+      add constraint wishlist_items_url_http_check
+      check (
+        url is null or (
+          char_length(url) <= 2048
+          and url ~* '^https?://[^/@?#[:space:]]+([/?#][^[:space:]]*)?$'
+        )
+      );
+  end if;
+end
+$$;
 
 alter table public.wishlist_rooms enable row level security;
 alter table public.wishlist_members enable row level security;

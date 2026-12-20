@@ -12,6 +12,7 @@ assert.ok(html.includes('config: { presence: { key: presenceUserId || currentUse
 assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence metadata must use the canonical profile identity');
 
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
+const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
 const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
 const joinRoomSql = setupSql.slice(joinRoomSqlStart, joinRoomSqlEnd);
@@ -50,6 +51,8 @@ const requiredIds = [
   'inviteInput',
   'addForm',
   'wishInput',
+  'wishUrlDisclosure',
+  'wishUrlInput',
   'connectionStatus',
   'wishSearchClear',
   'shareInviteButton',
@@ -120,7 +123,7 @@ assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.app-view \.empty-wishli
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
 assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
-assert.match(html, /\.select\("id, text, done, created_at"\)/, 'Wish creation timestamps must be loaded for accurate date sorting');
+assert.match(html, /\.select\("id, text, done, url, created_at"\)/, 'Wish URL and creation timestamps must be loaded for list rendering and sorting');
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
 assert.match(html, /visibleWishes = getSortedWishes\(wishes\.filter/, 'Sorting must be applied after the current wish filter');
 assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => setWishSort\(elements\.sortSelect\.value\)\)/, 'Sorting control must update the visible list');
@@ -150,7 +153,7 @@ assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be 
 assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500 character limit');
 assert.match(html, /event\.key === "Enter"/, 'Enter must save an edited wish');
 assert.match(html, /event\.key === "Escape"/, 'Escape must cancel wish editing');
-assert.match(html, /\.update\(\{ text: cleanText \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Wish edits must update only the selected item in the active room');
+assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Wish edits must update text and optional URL only for the selected item in the active room');
 assert.match(html, /\.wish-more-button \{[\s\S]*?width: 42px[\s\S]*?height: 42px/, 'Ellipsis action trigger must have a comfortable touch target');
 assert.match(html, /\.wish-menu-item \{[\s\S]*?min-height: 42px/, 'Contextual menu actions must be comfortable to tap');
 assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.wish-menu-item \{ min-height: 44px; \}/, 'Contextual menu actions must be at least 44px tall on mobile');
@@ -611,3 +614,47 @@ assert.match(html, /id="homeParticipantList"/, 'The home screen must retain part
 assert.match(html, /id="homeParticipantsCount"/, 'The home screen must retain the participant count');
 assert.match(html, /home-participant-state/, 'The home screen must retain online/offline participant status');
 assert.doesNotMatch(html, /elements\.participantList|elements\.participantsCount/, 'No script logic may depend on the removed Participants screen');
+
+// Optional external links: validation, persistence, editing and rendering.
+assert.match(html, /id="wishUrlDisclosure"[\s\S]*?id="wishUrlInput"[^>]*maxlength="2048"/, 'The add form must expose an optional URL field with a length limit');
+assert.match(html, /addWish\(elements\.input\.value, elements\.wishUrlInput\.value\)/, 'New wishes must pass the optional URL through the add flow');
+assert.match(html, /elements\.wishUrlInput\.value = ""[\s\S]*?elements\.wishUrlDisclosure\.open = false/, 'Successful wish creation must clear and collapse the optional URL field');
+assert.match(html, /url: cleanUrl \|\| null/, 'Wishes without a URL must be stored with a nullable URL');
+assert.match(html, /wish\.url = nextUrl[\s\S]*?\.update\(\{ text: cleanText, url: nextUrl \}\)/, 'Wish editing must update or clear the optional URL');
+assert.match(html, /url: item\.url \|\| null/, 'Older wishes without URLs must load as null URL values');
+assert.match(html, /url: row\.url \|\| null/, 'Realtime updates must propagate the URL to every participant');
+assert.match(html, /const safeWishUrl = normalizeWishUrl\(wish\.url\);[\s\S]*?if \(safeWishUrl\) \{[\s\S]*?link\.target = "_blank";[\s\S]*?link\.rel = "noopener noreferrer";/s, 'A wish must render an external link only when a valid URL exists');
+assert.match(html, /function normalizeWishUrl\(value\)/, 'Wish URLs must be normalized before persistence and rendering');
+assert.match(html, /if \(parsed\.username \|\| parsed\.password\) return null/, 'Wish URLs must reject embedded credentials');
+assert.match(html, /if \(isEditing\) row\.classList\.add\("is-editing"\)/, 'Wish editing must expose a dedicated layout state');
+assert.match(html, /\.app-view \.wish-link\s*\{[^}]*min-height:\s*44px/s, 'The external link must have a comfortable mobile tap target');
+assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.wish\.is-editing\s*\{[^}]*display:\s*grid[\s\S]*?grid-template-columns:\s*44px minmax\(0, 1fr\)/s, 'The mobile edit form must give both input fields enough width');
+
+assert.match(html, /telegram\.openLink|telegram\.openTelegramLink/, 'Telegram Mini Apps must open supported external and Telegram links through their native methods');
+assert.match(html, /const telegramHosts = \["t\.me", "telegram\.me", "telegram\.dog"\]/, 'Telegram invite links must be detected separately from ordinary external websites');
+assert.match(html, /const openMethod = isTelegramLink\s*\?\s*telegram\.openTelegramLink\s*:\s*telegram\.openLink/, 'Telegram links must open in Telegram while product and website links use the external-link method');
+
+assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
+assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
+assert.match(wishUrlMigration, /add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The production migration must constrain stored wish URLs to HTTP and HTTPS');
+const credentialMigration = readFileSync(new URL('../supabase/migrations/20261220223856_tighten_wishlist_item_url_constraint.sql', import.meta.url), 'utf8');
+assert.match(credentialMigration, /drop constraint if exists wishlist_items_url_http_check[\s\S]*?add constraint wishlist_items_url_http_check/, 'The second migration must replace the initial URL check safely');
+assert.match(credentialMigration, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'The database URL constraint must reject credentials in the authority');
+assert.match(setupSql, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'New installations must use the final credential-free HTTP(S) URL constraint');
+
+
+
+const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n      \}/);
+assert.ok(urlNormalizerMatch, 'A dedicated URL normalizer must exist for unit-level validation');
+const normalizeWishUrl = new Script(`(${urlNormalizerMatch[0]})`).runInNewContext({ URL });
+assert.equal(normalizeWishUrl(""), "", 'A blank wish URL must remain optional');
+assert.equal(normalizeWishUrl("  "), "", 'Whitespace-only wish URLs must remain optional');
+assert.equal(normalizeWishUrl("example.com/product?id=123"), "https://example.com/product?id=123", 'A host pasted without a scheme must be normalized to HTTPS');
+assert.equal(normalizeWishUrl("http://example.com/product"), "http://example.com/product", 'Valid HTTP links must remain usable');
+assert.equal(normalizeWishUrl("javascript:alert(1)"), null, 'JavaScript URLs must be rejected');
+assert.equal(normalizeWishUrl("data:text/html,test"), null, 'Data URLs must be rejected');
+assert.equal(normalizeWishUrl("ftp://example.com/file"), null, 'Unsupported URL schemes must be rejected');
+assert.equal(normalizeWishUrl("https://user:pass@example.com"), null, 'URLs with embedded credentials must be rejected');
+assert.equal(normalizeWishUrl("https://"), null, 'URLs without a hostname must be rejected');
+assert.equal(normalizeWishUrl("x".repeat(2049)), null, 'URLs longer than 2048 characters must be rejected');
+
