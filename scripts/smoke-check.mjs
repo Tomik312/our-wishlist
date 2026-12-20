@@ -48,6 +48,8 @@ const requiredFlows = [
   'addWish',
   'toggleWish',
   'deleteWish',
+  'setWishFilter',
+  'updateFilterControls',
   'startEditingWish',
   'cancelEditingWish',
   'saveWishEdit',
@@ -70,6 +72,9 @@ assert.match(html, /function applyRealtimeChange\(payload\)/, 'Realtime events m
 assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'Delete must be optimistic');
 assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
+assert.match(html, /data-filter="all"[\s\S]*?data-filter="active"[\s\S]*?data-filter="done"/, 'Wishlist must provide all, active and completed filters');
+assert.match(html, /visibleWishes = wishes\.filter/, 'Wishlist filters must only affect the displayed items');
+assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /className = "edit-button"/, 'Each wish must offer an edit action');
 assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be available');
 assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500 character limit');
