@@ -7533,6 +7533,61 @@
       .wish-edit-action { width:40px; height:40px; }
     }
 
+
+    /* Shared space and participant panel */
+    .connection-card { padding: clamp(18px,3vw,28px); border-radius: 22px; background: rgba(255,255,255,.92); }
+    .connection-card .section-heading { align-items:center; gap:14px; margin-bottom:12px; }
+    .connection-card .section-heading h2 { color:#453540; font:700 24px Georgia,"Times New Roman",serif; letter-spacing:-.4px; }
+    .connection-status { min-height:30px; display:inline-flex; align-items:center; padding:5px 11px; border-radius:99px; font-size:10px; font-weight:700; white-space:nowrap; }
+    .connection-status[data-state="connected"] { color:#397c5b; background:#e9f6ef; }
+    .connection-status[data-state="loading"] { color:#a66a2b; background:#fff3df; }
+    .connection-status[data-state="error"] { color:#a64c63; background:#fff0f2; }
+    .connection-help { max-width:560px; margin:0 0 18px; color:#8d7b84; font-size:13px; line-height:1.6; }
+    .connection-members { padding:16px; margin:0 0 18px; border:1px solid #f0e2e8; border-radius:16px; background:linear-gradient(135deg,#fffafd,#fff7f9); }
+    .connection-members-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .connection-members-heading h3 { margin:0; color:#57434e; font-size:13px; font-weight:700; }
+    .connection-members-heading span { color:#a77b8c; font-size:11px; font-variant-numeric:tabular-nums; }
+    .connection-member-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; min-width:0; }
+    .connection-member-list .home-participant { min-width:0; display:flex; align-items:center; gap:10px; padding:11px; border:1px solid #f1e4e9; border-radius:13px; background:#fff; }
+    .connection-member-list .home-participant-avatar { flex:0 0 42px; width:42px; height:42px; border-radius:14px; }
+    .connection-member-list .home-participant-info { min-width:0; }
+    .connection-member-list .home-participant-name { overflow:hidden; color:#55424d; font-size:12px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .connection-member-list .home-participant-state { margin-top:4px; color:#9d8b94; font-size:10px; }
+    .connection-member-list .home-participant-state.online { color:#4c9a70; }
+    .connection-member-list .home-presence-empty { grid-column:1/-1; padding:12px; color:#a18d97; font-size:11px; }
+    .connection-actions { display:grid; gap:12px; }
+    .connection-button { min-height:48px; border-radius:13px; font-size:12px; font-weight:700; }
+    .join-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; }
+    .join-row .wish-input { min-width:0; min-height:48px; font-size:16px; letter-spacing:.8px; }
+    .invite-code-wrap { padding:16px; border:1px solid #f0dce4; border-radius:16px; background:#fff7f9; }
+    .invite-code-row { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:8px; }
+    .invite-code-row strong { color:#a45170; font:700 28px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:3px; overflow-wrap:anywhere; }
+    .invite-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .invite-actions .connection-button { min-height:44px; padding-inline:13px; }
+    .connection-exit-actions { margin-top:18px; padding-top:16px; border-top:1px solid #f1e5e9; }
+    .connection-exit-trigger { color:#a85c78; background:#fff5f7; border:1px solid #efdce4; }
+    .connection-exit-confirm { padding:15px; border:1px solid #efd8e0; border-radius:14px; background:#fff8fa; }
+    .connection-exit-confirm strong { color:#57434e; font-size:13px; }
+    .connection-exit-copy { color:#8e7c86; font-size:11px; line-height:1.6; }
+    .connection-exit-confirm-actions { display:flex; gap:8px; }
+    @media (max-width:760px) {
+      .connection-card { padding:16px; }
+      .connection-card .section-heading { align-items:flex-start; flex-direction:column; }
+      .connection-members { padding:13px; }
+      .connection-member-list { grid-template-columns:1fr; }
+      .connection-member-list .home-participant { min-height:64px; }
+      .invite-code-row { align-items:flex-start; flex-direction:column; }
+      .invite-actions { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .invite-actions .connection-button { width:100%; }
+      .connection-exit-confirm-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width:360px) {
+      .connection-card { padding:13px; }
+      .join-row { grid-template-columns:1fr; }
+      .join-row .connection-button { width:100%; }
+      .invite-actions { grid-template-columns:1fr; }
+    }
+
 </style>
 </head>
 <body>
@@ -7669,6 +7724,15 @@
               <span class="tiny-label connection-status" id="connectionStatus" data-state="idle">Не подключено</span>
             </div>
             <p class="connection-help" id="connectionHelp">Создай общий список и отправь код приглашения второму человеку.</p>
+            <section class="connection-members" aria-labelledby="connectionMembersTitle">
+              <div class="connection-members-heading">
+                <h3 id="connectionMembersTitle">Участники списка</h3>
+                <span id="connectionParticipantsCount">0 из 2</span>
+              </div>
+              <div class="connection-member-list" id="connectionParticipantList">
+                <span class="home-presence-empty">Участники появятся после подключения общего списка</span>
+              </div>
+            </section>
             <div class="connection-actions" id="connectionActions">
               <button class="connection-button" id="createRoomButton" type="button">Создать общий список</button>
               <div class="join-row">
@@ -8541,50 +8605,53 @@
       }
 
       function renderParticipants() {
-        const node = $("homeParticipantList");
-        if (!node) return;
+        const nodes = [$("homeParticipantList"), $("connectionParticipantList")].filter(Boolean);
         const profiles = roomProfiles.slice();
         const onlineIds = presenceUsers;
         const homeCount = $("homeParticipantsCount");
+        const connectionCount = $("connectionParticipantsCount");
         if (homeCount) homeCount.textContent = profiles.length + " из 2";
+        if (connectionCount) connectionCount.textContent = profiles.length + " из 2";
 
-        node.replaceChildren();
-        if (!profiles.length) {
-          const hint = document.createElement("div");
-          hint.className = "home-presence-empty";
-          hint.textContent = "Участники появятся после входа в общий список";
-          node.appendChild(hint);
-          return;
-        }
-
-        profiles.forEach(profile => {
-          const card = document.createElement("div");
-          card.className = "home-participant";
-          const avatar = document.createElement("div");
-          avatar.className = "home-participant-avatar";
-          const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
-          if (profile.photo_url) {
-            const img = document.createElement("img");
-            img.src = profile.photo_url;
-            img.alt = "";
-            img.referrerPolicy = "no-referrer";
-            img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
-            avatar.appendChild(img);
-          } else {
-            avatar.textContent = initials || "💗";
+        nodes.forEach(node => {
+          node.replaceChildren();
+          if (!profiles.length) {
+            const hint = document.createElement("div");
+            hint.className = "home-presence-empty";
+            hint.textContent = "Участники появятся после подключения общего списка";
+            node.appendChild(hint);
+            return;
           }
-          const info = document.createElement("div");
-          info.className = "home-participant-info";
-          const name = document.createElement("div");
-          name.className = "home-participant-name";
-          name.textContent = profile.display_name || "Участник";
-          const state = document.createElement("div");
-          const isOnline = onlineIds.has(profile.user_id);
-          state.className = "home-participant-state" + (isOnline ? " online" : "");
-          state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
-          info.append(name, state);
-          card.append(avatar, info);
-          node.appendChild(card);
+
+          profiles.forEach(profile => {
+            const card = document.createElement("div");
+            card.className = "home-participant";
+            const avatar = document.createElement("div");
+            avatar.className = "home-participant-avatar";
+            const initials = String(profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+            if (profile.photo_url) {
+              const img = document.createElement("img");
+              img.src = profile.photo_url;
+              img.alt = "";
+              img.referrerPolicy = "no-referrer";
+              img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
+              avatar.appendChild(img);
+            } else {
+              avatar.textContent = initials || "💗";
+            }
+            const info = document.createElement("div");
+            info.className = "home-participant-info";
+            const name = document.createElement("div");
+            name.className = "home-participant-name";
+            name.textContent = profile.display_name || "Участник";
+            const state = document.createElement("div");
+            const isOnline = onlineIds.has(profile.user_id);
+            state.className = "home-participant-state" + (isOnline ? " online" : "");
+            state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
+            info.append(name, state);
+            card.append(avatar, info);
+            node.appendChild(card);
+          });
         });
       }
 
