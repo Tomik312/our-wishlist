@@ -6743,6 +6743,97 @@
       }
     }
 
+
+    
+    /* Ultra-compact one-row wish composer. */
+    #wishlistSection .section-heading.is-composing .add-wish-composer {
+      display: block;
+      width: min(100%, 260px);
+      max-width: 260px;
+      padding: 7px 8px;
+      justify-self: center;
+      border-radius: 12px;
+    }
+
+    #viewWishes .add-wish-composer .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 66px 30px;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+    }
+
+    #viewWishes .add-wish-composer .wish-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 36px;
+      height: 36px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+
+    #viewWishes .add-wish-composer .add-button {
+      width: 66px;
+      min-width: 66px;
+      min-height: 36px;
+      height: 36px;
+      padding: 0 6px;
+      border-radius: 9px;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    #viewWishes .add-wish-composer .add-wish-close {
+      display: grid;
+      flex: 0 0 30px;
+      place-items: center;
+      width: 30px;
+      min-width: 30px;
+      height: 30px;
+      min-height: 30px;
+      padding: 0;
+      border-radius: 9px;
+      font-size: 18px;
+    }
+
+    @media (max-width: 760px) {
+      #wishlistSection .section-heading.is-composing .add-wish-composer {
+        width: min(100%, 236px);
+        max-width: 236px;
+        padding: 7px 8px;
+      }
+
+      #viewWishes .add-wish-composer .wish-input {
+        font-size: 16px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      #wishlistSection .section-heading.is-composing .add-wish-composer {
+        width: min(100%, 236px);
+        max-width: 236px;
+      }
+
+      #viewWishes .add-wish-composer .add-form {
+        grid-template-columns: minmax(0, 1fr) 62px 28px;
+        gap: 3px;
+      }
+
+      #viewWishes .add-wish-composer .add-button {
+        width: 62px;
+        min-width: 62px;
+        font-size: 9px;
+      }
+
+      #viewWishes .add-wish-composer .add-wish-close {
+        width: 28px;
+        min-width: 28px;
+        height: 28px;
+        min-height: 28px;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -6801,16 +6892,13 @@
                   <span class="add-wish-plus" aria-hidden="true">✿</span>
                   <span>Добавить мечту</span>
                 </summary>
-                <section class="panel add-card add-wish-composer" id="addWishComposer">
-                  <div class="add-wish-composer-heading">
-                    <h2>Новая мечта</h2>
+                <section class="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
+                  <form class="add-form" id="addForm" aria-label="Добавить желание">
+                    <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Мечта..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
+                    <button class="add-button" type="submit">Добавить</button>
                     <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления">
                       <span aria-hidden="true">×</span>
                     </button>
-                  </div>
-                  <form class="add-form" id="addForm">
-                    <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Например, устроить сюрприз..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
-                    <button class="add-button" type="submit">Добавить</button>
                   </form>
                 </section>
               </details>
