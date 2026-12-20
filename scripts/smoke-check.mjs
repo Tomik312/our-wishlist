@@ -250,3 +250,18 @@ assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-search\s*\{[^}]*grid
 assert.match(dashboardPhaseFour, /#wishlistSection > \.wish-sort\s*\{[^}]*grid-column:\s*2/s, 'Desktop sorting must align beside search');
 assert.match(dashboardPhaseFour, /@media \(max-width: 760px\)[\s\S]*?#viewWishes > \.progress-card[\s\S]*?margin-bottom:\s*14px/s, 'Mobile and Telegram layout must retain vertical progress order');
 assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-toggle[\s\S]*?font-size:\s*9px/s, 'The add-wish action must compact at very narrow phone widths');
+
+
+// iOS-inspired visual system — visual hierarchy, grouped wishes, and mobile tap targets.
+const iosVisualStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
+assert.notEqual(iosVisualStart, -1, 'The iOS-inspired visual system must be present');
+const iosVisual = html.slice(iosVisualStart);
+assert.match(iosVisual, /--ios-background:\s*#f5f3f5/, 'The iOS surface palette must define a calm system background');
+assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
+assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
+assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
+assert.match(iosVisual, /\.app-view \.done \.check-button\s*\{[^}]*background:\s*var\(--ios-accent-strong\)/s, 'Completed wishes must use the restrained iOS pink accent');
+assert.match(iosVisual, /\.wish-filters\s*\{[^}]*background:\s*#f0edf0/s, 'Wish filters must use a segmented-control surface');
+assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
+assert.match(iosVisual, /@media \(prefers-reduced-motion: reduce\)/, 'The iOS refresh must respect reduced-motion preferences');
+assert.match(iosVisual, /\.app-view \.connection-button:not\(\.secondary\)\s*\{/, 'Primary connection actions must share the refreshed action styling');
