@@ -843,5 +843,5 @@ assert.match(html, /await loadRoomItems\(\)[\s\S]*?await refreshRoomProfiles\(\)
 assert.match(html, /window\.visualViewport\.addEventListener\("resize"/, "Mobile keyboard viewport changes must be observed");
 assert.match(html, /keyboard-open/, "The mobile navigation must respond to the on-screen keyboard");
 assert.match(html, /className = "wish-skeleton"/, "Wishlist loading must use animated skeleton rows");
-assert.match(html, /class="state-retry"/, "Loading errors must retain a retry action");
+assert.match(html, /retry\.className = "state-retry"/, "Loading errors must retain a retry action");
 assert.match(html, /prefers-reduced-motion: reduce/, "Motion must respect the reduced-motion preference");
