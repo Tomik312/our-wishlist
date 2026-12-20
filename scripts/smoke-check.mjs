@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+assert.ok(html.length > 10000, 'index.html should not be unexpectedly empty');
+
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(([, attributes, body]) => !/\bsrc\s*=/.test(attributes) && body.trim());
+
+assert.equal(inlineScripts.length, 1, 'Expected exactly one non-empty inline application script');
+new Script(inlineScripts[0][2], { filename: 'index.html:inline-script' });
+
+const openingScripts = (html.match(/<script\b/gi) || []).length;
+const closingScripts = (html.match(/<\/script>/gi) || []).length;
+assert.equal(openingScripts, closingScripts, 'Script tags must be balanced');
+
+const openingStyles = (html.match(/<style\b/gi) || []).length;
+const closingStyles = (html.match(/<\/style>/gi) || []).length;
+assert.equal(openingStyles, closingStyles, 'Style tags must be balanced');
+
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+assert.equal(ids.length, new Set(ids).size, 'HTML IDs must be unique');
+
+const requiredIds = [
+  'wishList',
+  'progressTrack',
+  'createRoomButton',
+  'joinRoomButton',
+  'inviteInput',
+  'addForm',
+  'wishInput',
+  'connectionStatus',
+  'participantList',
+];
+
+for (const id of requiredIds) {
+  assert.ok(ids.includes(id), 'Missing required element ID: ' + id);
+}
+
+const requiredFlows = [
+  'ensureSignedIn',
+  'createRoom',
+  'joinRoom',
+  'registerTelegramProfile',
+  'subscribeToRoom',
+  'addWish',
+  'toggleWish',
+  'deleteWish',
+];
+
+for (const flow of requiredFlows) {
+  assert.ok(
+    html.includes('function ' + flow + '(') || html.includes('function ' + flow + ' ('),
+    'Missing required application flow: ' + flow,
+  );
+}
+
+assert.match(html, /our-wishlist-room-v2/, 'Existing room storage key must be preserved');
+assert.match(html, /wishlist_items/, 'Supabase wishlist table integration must remain');
+assert.match(html, /postgres_changes/, 'Realtime subscription must remain');
+assert.match(html, /telegram-web-app\.js/, 'Telegram Mini App SDK must remain');
+assert.match(html, /@media\s*\(max-width:\s*430px\)/, 'Narrow-phone layout must remain');
+assert.match(html, /env\(safe-area-inset-top/, 'Top safe-area padding must remain');
+assert.match(html, /prefers-reduced-motion/, 'Reduced-motion support must remain');
+assert.match(html, /Повторить загрузку/, 'Startup retry state must remain');
+assert.match(html, /setHeaderColor/, 'Telegram header color integration must remain');
+assert.match(html, /setBackgroundColor/, 'Telegram background color integration must remain');
+
+assert.ok(
+  !/sb_secret_|service_role|SUPABASE_SECRET_KEYS/i.test(html),
+  'Server-only Supabase credentials must never appear in the public HTML',
+);
+
+console.log('OurWishlist smoke checks passed.');
+console.log('Inline JavaScript syntax: OK');
+console.log('HTML structure and unique IDs: OK');
+console.log('Core wishlist, Supabase, Realtime and Telegram flows: OK');
+console.log('Responsive, accessibility and startup recovery markers: OK');
+console.log('No server-only Supabase credentials in frontend: OK');
