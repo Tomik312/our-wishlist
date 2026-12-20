@@ -2513,10 +2513,10 @@
     @media (min-width: 1180px) {
       #viewWishes {
         display: grid;
-        grid-template-columns: minmax(245px,.76fr) minmax(0,1.74fr);
+        grid-template-columns: minmax(0,1fr);
         grid-template-areas:
-          "heading heading"
-          "progress wishlist";
+          "heading"
+          "wishlist";
         align-items: start;
         column-gap: 18px;
         row-gap: 18px;
@@ -2524,14 +2524,6 @@
 
       #viewWishes > .page-heading {
         grid-area: heading;
-        margin: 0;
-      }
-
-      #viewWishes > .progress-card {
-        grid-area: progress;
-        align-self: start;
-        position: sticky;
-        top: 82px;
         margin: 0;
       }
 
@@ -2546,6 +2538,7 @@
       }
 
       #wishlistSection > .section-heading,
+      #wishlistSection > .wish-progress,
       #wishlistSection > .wish-filters,
       #wishlistSection > .wish-list {
         grid-column: 1 / -1;
@@ -2580,29 +2573,10 @@
       #wishlistSection > .wish-filters { margin: 0; }
       #wishlistSection > .wish-list { min-width: 0; }
 
-      #viewWishes > .progress-card .progress-top {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 11px;
-        margin-bottom: 16px;
-      }
-
-      #viewWishes > .progress-card .progress-count {
-        padding: 7px 10px;
-        border: 1px solid rgba(222,166,188,.28);
-        border-radius: 999px;
-        background: rgba(255,255,255,.82);
-      }
-
-      #viewWishes > .progress-card .progress-note {
-        font-size: 12px;
-        line-height: 1.55;
-      }
     }
 
     /* Keep the same clear vertical rhythm in Telegram and narrow browser windows. */
     @media (max-width: 760px) {
-      #viewWishes > .progress-card { margin-bottom: 14px; }
       #viewWishes > #wishlistSection { margin-bottom: 0; }
       #wishlistSection > .wish-search,
       #wishlistSection > .wish-sort { min-width: 0; }
@@ -6350,6 +6324,182 @@
       .app-view .participant { -webkit-tap-highlight-color: transparent; }
     }
 
+
+    
+    /* Inline shared-progress summary and compact heart completion controls. */
+    #viewWishes .wish-progress {
+      display: grid;
+      grid-column: 1 / -1;
+      gap: 7px;
+      min-width: 0;
+      margin: 1px 2px 7px;
+      padding: 1px 1px 12px;
+      border-bottom: 1px solid var(--ios-separator);
+    }
+
+    #viewWishes .wish-progress .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+      margin: 0;
+    }
+
+    #viewWishes .wish-progress .progress-title {
+      min-width: 0;
+      color: var(--ios-label);
+      font-size: 13px;
+      font-weight: 720;
+      letter-spacing: -.18px;
+    }
+
+    #viewWishes .wish-progress .progress-count {
+      flex: 0 0 auto;
+      padding: 0;
+      border: 0;
+      color: var(--ios-accent-strong);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #viewWishes .wish-progress .progress-track {
+      width: 100%;
+      height: 6px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 999px;
+      background: #403443;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,.2);
+    }
+
+    #viewWishes .wish-progress .progress-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #d8789b, #eda5bd 68%, #f0c0b3);
+      box-shadow: 0 0 8px rgba(223,130,164,.22);
+      transition: width .34s cubic-bezier(.2,.8,.2,1);
+    }
+
+    #viewWishes .wish-progress .progress-note {
+      margin: 0;
+      color: var(--ios-secondary-label);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-progress {
+      border-bottom-color: rgba(61,43,54,.12);
+    }
+
+    html[data-theme="light"] #viewWishes .wish-progress .progress-title {
+      color: #302830;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-progress .progress-count {
+      color: #c96586;
+    }
+
+    html[data-theme="light"] #viewWishes .wish-progress .progress-track {
+      background: #eee8ef;
+      box-shadow: inset 0 1px 2px rgba(70,48,62,.06);
+    }
+
+    html[data-theme="light"] #viewWishes .wish-progress .progress-note {
+      color: #887b87;
+    }
+
+    /* The button keeps a 44px hit area; only the heart glyph is visually small. */
+    #viewWishes .wish .check-button {
+      display: grid;
+      flex: 0 0 44px;
+      place-items: center;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      border: 0 !important;
+      border-radius: 12px;
+      color: #b8aab9 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 26px;
+      font-weight: 450;
+      line-height: 1;
+      text-shadow: none;
+      transition: color .18s ease, transform .18s ease, filter .18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #viewWishes .wish.done .check-button {
+      color: #df82a4 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      filter: drop-shadow(0 1px 5px rgba(223,130,164,.28));
+      font-size: 23px;
+      font-weight: 700;
+    }
+
+    #viewWishes .wish .check-button:active {
+      transform: scale(.9);
+      background: transparent !important;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      #viewWishes .wish .check-button:hover {
+        color: #df82a4 !important;
+        background: transparent !important;
+      }
+    }
+
+    html[data-theme="light"] #viewWishes .wish .check-button {
+      color: #ae909d !important;
+    }
+
+    html[data-theme="light"] #viewWishes .wish.done .check-button {
+      color: #c96586 !important;
+      filter: drop-shadow(0 1px 5px rgba(201,101,134,.22));
+    }
+
+    #viewWishes .wish.just-completed .check-button {
+      animation: wish-heart-complete .36s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes wish-heart-complete {
+      0% { transform: scale(.82); filter: drop-shadow(0 0 0 rgba(223,130,164,0)); }
+      58% { transform: scale(1.13); filter: drop-shadow(0 0 8px rgba(223,130,164,.42)); }
+      100% { transform: scale(1); filter: drop-shadow(0 1px 5px rgba(223,130,164,.28)); }
+    }
+
+    @media (max-width: 760px) {
+      #wishlistSection > .wish-progress { margin-bottom: 8px; }
+      #viewWishes .wish-progress .progress-note { font-size: 10.5px; }
+    }
+
+    @media (max-width: 380px) {
+      #viewWishes .wish-progress {
+        gap: 6px;
+        margin-inline: 1px;
+        padding-bottom: 10px;
+      }
+      #viewWishes .wish-progress .progress-title { font-size: 12px; }
+      #viewWishes .wish-progress .progress-note { font-size: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #viewWishes .wish-progress .progress-fill,
+      #viewWishes .wish .check-button {
+        transition: none !important;
+      }
+      #viewWishes .wish.just-completed .check-button {
+        animation: none !important;
+      }
+    }
+
 </style>
 </head>
 <body>
@@ -6400,17 +6550,6 @@
             <h1>Главная</h1>
           </header>
 
-          <section class="panel progress-card" aria-label="Прогресс желаний">
-            <div class="progress-top">
-              <span class="progress-title">Наш общий прогресс</span>
-              <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
-            </div>
-            <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Выполненные желания" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div class="progress-fill" id="progressFill"></div>
-            </div>
-            <p class="progress-note" id="progressNote">Каждое желание — ещё один повод быть счастливыми 💕</p>
-          </section>
-
           <section class="panel list-card" id="wishlistSection">
             <div class="section-heading">
               <h2>Список желаний</h2>
@@ -6432,6 +6571,16 @@
                   </form>
                 </section>
               </details>
+            </div>
+            <div class="wish-progress" id="wishProgress" aria-label="Сбывается вместе">
+              <div class="progress-top">
+                <span class="progress-title">Сбывается вместе</span>
+                <span class="progress-count" id="progressCount">0/0</span>
+              </div>
+              <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Доля исполненных желаний" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 из 0 желаний выполнено">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <p class="progress-note" id="progressNote" aria-live="polite">Добавьте первую общую мечту</p>
             </div>
             <div class="wish-search">
               <label for="wishSearch">Найти желание</label>
@@ -6722,6 +6871,7 @@
       let copyBusy = false;
       let shareBusy = false;
       const pendingWishActions = new Set();
+      const recentlyCompletedWishIds = new Set();
       let editingWishId = null;
       let currentUserId = null;
       let presenceUserId = null;
@@ -6844,14 +6994,15 @@
         const total = wishes.length;
         const completed = wishes.filter(w => w.done).length;
         const percent = total ? Math.round(completed / total * 100) : 0;
-        elements.count.textContent = `${completed} из ${total} выполнено`;
+        elements.count.textContent = `${completed}/${total}`;
         elements.fill.style.width = percent + "%";
         elements.track.setAttribute("aria-valuenow", String(percent));
+        elements.track.setAttribute("aria-valuetext", `${completed} из ${total} желаний выполнено (${percent}%)`);
         elements.note.textContent = total === 0
-          ? "Самое время загадать первую общую мечту 💕"
+          ? "Добавьте первую общую мечту"
           : completed === total
-            ? "Ура! Все наши желания исполнены! 🎉"
-            : `Уже ${percent}% наших маленьких мечт стали реальностью 💗`;
+            ? "Все желания исполнились — время создавать новые воспоминания"
+            : `Уже ${percent}% желаний стали реальностью`;
       }
 
       function sparkleAt(target) {
@@ -6994,18 +7145,20 @@
 
         visibleWishes.forEach(wish => {
           const row = document.createElement("article");
-          row.className = "wish" + (wish.done ? " done" : "");
+          row.className = "wish" + (wish.done ? " done" : "") + (recentlyCompletedWishIds.has(wish.id) ? " just-completed" : "");
+          row.dataset.wishId = String(wish.id);
           const check = document.createElement("button");
           check.className = "check-button";
           check.type = "button";
           check.setAttribute("aria-label", wish.done ? "Снять отметку выполнения" : "Отметить выполненным");
           check.setAttribute("aria-pressed", String(wish.done));
-          check.textContent = wish.done ? "✓" : "";
+          check.textContent = wish.done ? "♥" : "♡";
+          check.title = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
           const pending = pendingWishActions.has(wish.id);
           const isEditing = editingWishId === wish.id;
           check.disabled = pending || isEditing;
           check.setAttribute("aria-busy", String(pending));
-          check.addEventListener("click", () => toggleWish(wish.id, check));
+          check.addEventListener("click", () => toggleWish(wish.id));
 
           if (isEditing) {
             const editor = document.createElement("input");
@@ -7498,7 +7651,7 @@
         }
       }
 
-      async function toggleWish(id, button) {
+      async function toggleWish(id) {
         if (!roomId) {
           showToast("Сначала подключи общий список");
           return;
@@ -7506,13 +7659,14 @@
         const wish = wishes.find(item => item.id === id);
         if (!wish || pendingWishActions.has(id)) return;
         const nextDone = !wish.done;
-        if (nextDone && button && button.isConnected) sparkleAt(button);
+        let changeSaved = false;
         pendingWishActions.add(id);
         render();
         try {
           const { error } = await supabaseClient
             .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
           if (error) throw error;
+          changeSaved = true;
 
           let refreshFailed = false;
           try {
@@ -7530,7 +7684,20 @@
           showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
         } finally {
           pendingWishActions.delete(id);
+          if (changeSaved && nextDone) {
+            const updatedWish = wishes.find(item => item.id === id);
+            if (updatedWish) updatedWish.done = true;
+            recentlyCompletedWishIds.add(id);
+          }
           render();
+          if (changeSaved && nextDone) {
+            window.setTimeout(() => {
+              recentlyCompletedWishIds.delete(id);
+              const animatedRow = Array.from(elements.list.querySelectorAll(".wish.just-completed"))
+                .find(row => row.dataset.wishId === String(id));
+              if (animatedRow) animatedRow.classList.remove("just-completed");
+            }, 440);
+          }
         }
       }
 
