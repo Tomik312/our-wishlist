@@ -13,6 +13,7 @@ assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence 
 
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
+const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
 const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
 const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
 const joinRoomSql = setupSql.slice(joinRoomSqlStart, joinRoomSqlEnd);
@@ -129,8 +130,16 @@ assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.app-view \.empty-wishli
 
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
-assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
-assert.match(html, /\.select\("id, text, done, url, description, created_at"\)/, 'Wish URL and creation timestamps must be loaded for list rendering and sorting');
+assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"[\s\S]*?value="priority-first"/, 'Wishlist must provide all five sorting modes, including priority');
+assert.match(html, /id="wishPriorityInput"/, 'New wishes must allow a priority to be selected');
+assert.match(html, /priority: cleanPriority/, 'The selected priority must be persisted when adding a wish');
+assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(item\.priority\)\) \? Number\(item\.priority\) : 2/, 'Older wishes without a priority must default to normal');
+assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(row\.priority\)\) \? Number\(row\.priority\) : 2/, 'Realtime changes must carry normalized priority to both participants');
+assert.match(html, /function updateWishPriority\(id, priorityValue\)/, 'Priority must be editable directly from a wish card');
+assert.match(html, /\.update\(\{ priority: nextPriority \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Priority updates must target the selected wish inside the active room');
+assert.match(html, /prioritySelect\.addEventListener\("change", \(\) => updateWishPriority\(wish\.id, prioritySelect\.value\)\)/, 'Each card must expose a working priority selector');
+assert.match(html, /async function addWish\(textValue, urlValue = "", descriptionValue = "", priorityValue = 2\)/, 'New wishes must default to normal priority');
+assert.match(html, /\.select\("id, text, done, url, description, priority, created_at"\)/, 'Wish URL, priority and creation timestamps must be loaded for list rendering and sorting');
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
 assert.match(html, /visibleWishes = getSortedWishes\(wishes\.filter/, 'Sorting must be applied after the current wish filter');
 assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => setWishSort\(elements\.sortSelect\.value\)\)/, 'Sorting control must update the visible list');
@@ -642,6 +651,8 @@ assert.match(html, /const telegramHosts = \["t\.me", "telegram\.me", "telegram\.
 assert.match(html, /const openMethod = isTelegramLink\s*\?\s*telegram\.openTelegramLink\s*:\s*telegram\.openLink/, 'Telegram links must open in Telegram while product and website links use the external-link method');
 
 assert.match(setupSql, /alter table public\.wishlist_items add column if not exists url text;[\s\S]*?add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The bootstrap schema must add an optional URL column and an HTTP(S)-only constraint idempotently');
+assert.match(setupSql, /add column if not exists priority smallint not null default 2[\s\S]*?check \(priority between 1 and 3\)/, 'Fresh installations must include safe wish priority values');
+assert.match(wishPriorityMigration, /add column if not exists priority smallint not null default 2[\s\S]*?check \(priority between 1 and 3\)/, 'The production migration must safely add constrained wish priorities');
 assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
 assert.match(wishUrlMigration, /add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The production migration must constrain stored wish URLs to HTTP and HTTPS');
 const credentialMigration = readFileSync(new URL('../supabase/migrations/20261220223856_tighten_wishlist_item_url_constraint.sql', import.meta.url), 'utf8');
@@ -849,3 +860,14 @@ assert.match(html, /id="sidebarToggle"/, "The original mobile hamburger navigati
 assert.match(html, /class="sidebar-nav"/, "The mobile app must continue to use the original slide-out sidebar navigation");
 assert.doesNotMatch(html, /keyboard-open/, "No keyboard visibility hooks should remain solely for the removed bottom navigation");
 assert.doesNotMatch(html, /mobile-bottom-nav/, "No bottom navigation markup or styling should remain in the app");
+
+
+// Priority ordering unit checks.
+
+const priorityComparatorMatch = html.match(/function compareWishPriority\(a, b\) \{[\s\S]*?\n      \}/);
+assert.ok(priorityComparatorMatch, 'A deterministic wish-priority comparator must exist');
+const compareWishPriority = new Script(`(${priorityComparatorMatch[0]})`).runInNewContext();
+assert.equal(compareWishPriority({ priority: 3 }, { priority: 2 }), -1, 'High priority must sort before normal');
+assert.equal(compareWishPriority({ priority: 2 }, { priority: 1 }), -1, 'Normal priority must sort before low');
+assert.equal(compareWishPriority({ priority: 3 }, { priority: 3 }), 0, 'Equal priorities must preserve their secondary sort');
+assert.equal(compareWishPriority({ priority: undefined }, { priority: 2 }), 0, 'Legacy wishes without a stored priority must be treated as normal');

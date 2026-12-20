@@ -49,6 +49,33 @@ begin
 end
 $$;
 
+-- Keep this bootstrap schema aligned with the live app's optional wish details and priority.
+alter table public.wishlist_items add column if not exists description text;
+alter table public.wishlist_items add column if not exists priority smallint not null default 2;
+
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'wishlist_items_description_length_check'
+      and conrelid = 'public.wishlist_items'::regclass
+  ) then
+    alter table public.wishlist_items
+      add constraint wishlist_items_description_length_check
+      check (description is null or char_length(description) <= 1200);
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'wishlist_items_priority_check'
+      and conrelid = 'public.wishlist_items'::regclass
+  ) then
+    alter table public.wishlist_items
+      add constraint wishlist_items_priority_check
+      check (priority between 1 and 3);
+  end if;
+end
+$;
+
 alter table public.wishlist_rooms enable row level security;
 alter table public.wishlist_members enable row level security;
 alter table public.wishlist_items enable row level security;

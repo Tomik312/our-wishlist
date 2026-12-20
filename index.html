@@ -7790,6 +7790,86 @@
       background: rgba(31, 26, 36, .90) !important;
     }
 
+
+    /* Wish priority controls — compact labels with comfortable touch targets. */
+    .wish-priority-field {
+      display: grid;
+      gap: 7px;
+      color: var(--ios-secondary-label);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .wish-priority-field select {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 0 13px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 12px;
+      color: var(--ios-label);
+      background: var(--ios-secondary-surface);
+      font: inherit;
+      font-size: 16px;
+      color-scheme: inherit;
+    }
+    .wish-priority-field select:focus-visible,
+    .wish-priority-select:focus-visible {
+      outline: 3px solid rgba(201, 101, 134, .28);
+      outline-offset: 2px;
+    }
+    .wish-priority-select {
+      width: fit-content;
+      max-width: 100%;
+      min-width: 118px;
+      min-height: 44px;
+      padding: 0 26px 0 11px;
+      border: 1px solid rgba(185, 91, 125, .19);
+      border-radius: 999px;
+      color: #98506b;
+      background: #fff0f5;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .wish-priority-select[data-priority="2"] {
+      border-color: rgba(130, 111, 123, .16);
+      color: #806f7b;
+      background: #f5f1f4;
+    }
+    .wish-priority-select[data-priority="1"] {
+      border-color: rgba(130, 111, 123, .12);
+      color: #978c94;
+      background: #f1eef1;
+    }
+    .wish-priority-select:disabled { opacity: .7; cursor: wait; }
+    html[data-theme="dark"] .wish-priority-field { color: #b8aab9; }
+    html[data-theme="dark"] .wish-priority-field select {
+      border-color: #493d4d;
+      color: #f5edf5;
+      background: #302834;
+    }
+    html[data-theme="dark"] .wish-priority-select {
+      border-color: rgba(224, 139, 170, .26);
+      color: #ffdce9;
+      background: #492f40;
+    }
+    html[data-theme="dark"] .wish-priority-select[data-priority="2"] {
+      border-color: rgba(244, 224, 240, .13);
+      color: #d3c4d1;
+      background: #342b38;
+    }
+    html[data-theme="dark"] .wish-priority-select[data-priority="1"] {
+      border-color: rgba(244, 224, 240, .10);
+      color: #b8aab9;
+      background: #2b2530;
+    }
+    @media (max-width: 430px) {
+      .wish-priority-select { min-width: 112px; max-width: 100%; min-height: 44px; font-size: 10px; }
+      .wish-priority-field select { min-height: 48px; }
+    }
+
 </style>
 </head>
 <body>
@@ -7881,6 +7961,7 @@
                     <option value="oldest">Сначала старые</option>
                     <option value="active-first">Сначала активные</option>
                     <option value="done-first">Сначала выполненные</option>
+                    <option value="priority-first">Сначала важные</option>
                   </select>
                 </div>
               </div>
@@ -7904,6 +7985,14 @@
                     <button class="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"><span aria-hidden="true">×</span></button>
                   </div>
                   <textarea class="wish-description-input" id="wishDescriptionInput" maxlength="1200" rows="3" placeholder="Описание (необязательно)" aria-label="Описание желания"></textarea>
+                  <label class="wish-priority-field" for="wishPriorityInput">
+                    <span>Приоритет желания</span>
+                    <select id="wishPriorityInput" aria-label="Приоритет нового желания">
+                      <option value="2" selected>Обычный — в планах</option>
+                      <option value="3">Высокий — очень хочется</option>
+                      <option value="1">Низкий — когда-нибудь</option>
+                    </select>
+                  </label>
                 </form>
                 <details class="wish-url-disclosure" id="wishUrlDisclosure">
                   <summary id="wishUrlToggle" aria-controls="wishUrlInput">Добавить ссылку (необязательно)</summary>
@@ -7996,7 +8085,7 @@
       const elements = {
         list: $("wishList"), count: $("progressCount"), fill: $("progressFill"),
         track: $("progressTrack"), note: $("progressNote"), form: $("addForm"),
-        input: $("wishInput"), descriptionInput: $("wishDescriptionInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
+        input: $("wishInput"), descriptionInput: $("wishDescriptionInput"), priorityInput: $("wishPriorityInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
         sparkles: $("sparkleLayer"), toast: $("toast"), networkStatus: $("networkStatus"),
         status: $("connectionStatus"), help: $("connectionHelp"),
         actions: $("connectionActions"), create: $("createRoomButton"),
@@ -8278,7 +8367,7 @@
       }
 
       function makeStarterWishes() {
-        return STARTER_WISHES.map(text => ({ id: createId(), text, done: false }));
+        return STARTER_WISHES.map(text => ({ id: createId(), text, done: false, priority: 2 }));
       }
 
       function showToast(message) {
@@ -8306,6 +8395,7 @@
         elements.input.disabled = addBusy || !roomId;
         elements.wishUrlInput.disabled = addBusy || !roomId;
         elements.descriptionInput.disabled = addBusy || !roomId;
+        elements.priorityInput.disabled = addBusy || !roomId;
         const submitGlyph = elements.submit.querySelector("span");
         if (submitGlyph) {
           submitGlyph.textContent = addBusy ? "…" : "✓";
@@ -8470,9 +8560,15 @@
       }
 
       function setWishSort(sort) {
-        if (!["newest", "oldest", "active-first", "done-first"].includes(sort)) return;
+        if (!["newest", "oldest", "active-first", "done-first", "priority-first"].includes(sort)) return;
         activeWishSort = sort;
         render();
+      }
+
+      function compareWishPriority(a, b) {
+        const priorityA = [1, 2, 3].includes(Number(a.priority)) ? Number(a.priority) : 2;
+        const priorityB = [1, 2, 3].includes(Number(b.priority)) ? Number(b.priority) : 2;
+        return priorityB - priorityA;
       }
 
       function getSortedWishes(items) {
@@ -8490,6 +8586,12 @@
           }
           if (activeWishSort === "done-first" && a.done !== b.done) {
             return Number(b.done) - Number(a.done);
+          }
+          if (activeWishSort === "priority-first") {
+            if (a.done !== b.done) return Number(a.done) - Number(b.done);
+            const priorityDifference = compareWishPriority(a, b);
+            if (priorityDifference) return priorityDifference;
+            return getTime(b) - getTime(a);
           }
           return getTime(a) - getTime(b);
         });
@@ -8664,6 +8766,28 @@
             text.className = "wish-text";
             text.textContent = wish.text;
             content.appendChild(text);
+
+            const normalizedPriority = [1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2;
+            const prioritySelect = document.createElement("select");
+            prioritySelect.className = "wish-priority-select";
+            prioritySelect.dataset.priority = String(normalizedPriority);
+            prioritySelect.setAttribute("aria-label", "Приоритет желания: " + ({ 3: "Высокий", 2: "Обычный", 1: "Низкий" })[normalizedPriority]);
+            prioritySelect.title = "Изменить приоритет желания";
+            [
+              { value: 3, label: "Высокий приоритет" },
+              { value: 2, label: "Обычный приоритет" },
+              { value: 1, label: "Низкий приоритет" }
+            ].forEach(optionData => {
+              const option = document.createElement("option");
+              option.value = String(optionData.value);
+              option.textContent = optionData.label;
+              prioritySelect.appendChild(option);
+            });
+            prioritySelect.value = String(normalizedPriority);
+            prioritySelect.disabled = pending;
+            prioritySelect.addEventListener("change", () => updateWishPriority(wish.id, prioritySelect.value));
+            content.appendChild(prioritySelect);
+
             if (wish.description) {
               const description = document.createElement("p");
               description.className = "wish-description";
@@ -8887,14 +9011,16 @@
         try {
           const { data, error } = await supabaseClient
             .from("wishlist_items")
-            .select("id, text, done, url, description, created_at")
+            .select("id, text, done, url, description, priority, created_at")
             .eq("room_id", requestedRoomId)
             .order("created_at", { ascending: true });
           if (error) throw error;
           if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
           wishes = (data || []).map(item => ({
             id: item.id, text: item.text, done: item.done,
-            url: item.url || null, description: item.description || "", created_at: item.created_at || null
+            url: item.url || null, description: item.description || "",
+            priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
+            created_at: item.created_at || null
           }));
           render();
         } finally {
@@ -8938,6 +9064,7 @@
             done: Boolean(row.done),
             url: row.url || null,
             description: row.description || "",
+            priority: [1, 2, 3].includes(Number(row.priority)) ? Number(row.priority) : 2,
             created_at: row.created_at || (index !== -1 ? wishes[index].created_at : null)
           };
           if (index === -1) wishes.push(updatedWish);
@@ -9147,7 +9274,7 @@
           roomId = result.room_id;
           inviteCode = result.invite_code;
           const starterRows = makeStarterWishes().map(w => ({
-            room_id: roomId, text: w.text, done: false
+            room_id: roomId, text: w.text, done: false, priority: w.priority || 2
           }));
           const { error: insertError } = await supabaseClient.from("wishlist_items").insert(starterRows);
           if (insertError) throw insertError;
@@ -9188,9 +9315,10 @@
         }
       }
 
-      async function addWish(textValue, urlValue = "", descriptionValue = "") {
+      async function addWish(textValue, urlValue = "", descriptionValue = "", priorityValue = 2) {
         const cleanText = String(textValue || "").trim().slice(0, 500);
         const cleanDescription = String(descriptionValue || "").trim().slice(0, 1200);
+        const cleanPriority = [1, 2, 3].includes(Number(priorityValue)) ? Number(priorityValue) : 2;
         if (!cleanText) {
           showToast("Напишите желание 💗");
           return false;
@@ -9209,7 +9337,8 @@
         setAddBusy(true);
         try {
           const { error } = await supabaseClient.from("wishlist_items").insert({
-            room_id: roomId, text: cleanText, done: false, url: cleanUrl || null, description: cleanDescription || null
+            room_id: roomId, text: cleanText, done: false, url: cleanUrl || null,
+            description: cleanDescription || null, priority: cleanPriority
           });
           if (error) throw error;
 
@@ -9231,6 +9360,46 @@
           return false;
         } finally {
           setAddBusy(false);
+        }
+      }
+
+      async function updateWishPriority(id, priorityValue) {
+        if (!roomId) return;
+        const nextPriority = Number(priorityValue);
+        if (![1, 2, 3].includes(nextPriority)) return;
+        const wish = wishes.find(item => item.id === id);
+        if (!wish || pendingWishActions.has(id)) return;
+        const previousPriority = [1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2;
+        if (previousPriority === nextPriority) return;
+
+        const targetRoomId = roomId;
+        pendingWishActions.add(id);
+        wish.priority = nextPriority;
+        render();
+
+        try {
+          const { error } = await supabaseClient
+            .from("wishlist_items").update({ priority: nextPriority }).eq("id", id).eq("room_id", targetRoomId);
+          if (error) throw error;
+          showToast("Приоритет изменён");
+        } catch (error) {
+          console.error(error);
+          if (roomId === targetRoomId) {
+            const currentWish = wishes.find(item => item.id === id);
+            if (currentWish && Number(currentWish.priority) === nextPriority) {
+              currentWish.priority = previousPriority;
+              render();
+            }
+            showToast("Не удалось изменить приоритет: " + getFriendlyError(error, "Попробуй ещё раз."));
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось обновить приоритет после ошибки:", refreshError);
+            }
+          }
+        } finally {
+          pendingWishActions.delete(id);
+          if (roomId === targetRoomId) render();
         }
       }
 
@@ -9482,10 +9651,11 @@
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
         if (addBusy) return;
-        const added = await addWish(elements.input.value, elements.wishUrlInput.value, elements.descriptionInput.value);
+        const added = await addWish(elements.input.value, elements.wishUrlInput.value, elements.descriptionInput.value, elements.priorityInput.value);
         if (added) {
           elements.input.value = "";
           elements.descriptionInput.value = "";
+          elements.priorityInput.value = "2";
           elements.wishUrlInput.value = "";
           elements.wishUrlDisclosure.open = false;
           elements.addWishDisclosure.open = false;
