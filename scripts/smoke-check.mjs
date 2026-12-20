@@ -60,6 +60,10 @@ for (const flow of requiredFlows) {
 assert.match(html, /our-wishlist-room-v2/, 'Existing room storage key must be preserved');
 assert.match(html, /wishlist_items/, 'Supabase wishlist table integration must remain');
 assert.match(html, /postgres_changes/, 'Realtime subscription must remain');
+assert.match(html, /function applyRealtimeChange\(payload\)/, 'Realtime events must update the local list directly');
+assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'Delete must be optimistic');
+assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
+assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
 assert.match(html, /telegram-web-app\.js/, 'Telegram Mini App SDK must remain');
 assert.match(html, /@media\s*\(max-width:\s*430px\)/, 'Narrow-phone layout must remain');
 assert.match(html, /env\(safe-area-inset-top/, 'Top safe-area padding must remain');
