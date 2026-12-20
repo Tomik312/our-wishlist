@@ -85,6 +85,7 @@ assert.match(html, /id="wishSearch"[\s\S]*?type="search"[\s\S]*?aria-label="По
 assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
 assert.match(html, /elements\.searchInput\.addEventListener\("input"/, 'Search must update immediately while typing');
 assert.match(html, /Ничего не найдено/, 'Search must show a useful empty state when no wishes match');
+assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
 assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
 assert.match(html, /\.select\("id, text, done, created_at"\)/, 'Wish creation timestamps must be loaded for accurate date sorting');
