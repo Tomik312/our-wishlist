@@ -2444,8 +2444,26 @@
 
     .add-wish-toggle:active { transform: scale(.98); }
 
-    .add-wish-composer { margin-bottom: 16px; }
-    .add-wish-composer[hidden] { display: none !important; }
+    .add-wish-disclosure {
+      display: grid;
+      justify-items: center;
+      width: 100%;
+    }
+
+    .add-wish-toggle {
+      list-style: none;
+    }
+
+    .add-wish-toggle::-webkit-details-marker { display: none; }
+    .add-wish-toggle::marker { content: ""; }
+
+    .add-wish-disclosure[open] .add-wish-plus { transform: rotate(45deg); }
+    .add-wish-plus { transition: transform .18s ease; }
+
+    .add-wish-composer {
+      width: 100%;
+      margin: 16px 0;
+    }
 
     @media (hover: hover) and (pointer: fine) {
       .add-wish-toggle:hover {
@@ -2560,18 +2578,20 @@
           </section>
 
           <div class="add-wish-entry">
-            <button class="add-wish-toggle" id="addWishToggle" type="button" aria-expanded="false" aria-controls="addWishComposer">
-              <span class="add-wish-plus" aria-hidden="true">+</span>
-              <span>Добавить мечту</span>
-            </button>
+            <details class="add-wish-disclosure" id="addWishDisclosure">
+              <summary class="add-wish-toggle" id="addWishToggle" aria-expanded="false" aria-controls="addWishComposer">
+                <span class="add-wish-plus" aria-hidden="true">+</span>
+                <span>Добавить мечту</span>
+              </summary>
+              <section class="panel add-card add-wish-composer" id="addWishComposer">
+                <h2>Новая мечта</h2>
+                <form class="add-form" id="addForm">
+                  <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Например, устроить сюрприз..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
+                  <button class="add-button" type="submit">Добавить</button>
+                </form>
+              </section>
+            </details>
           </div>
-          <section class="panel add-card add-wish-composer" id="addWishComposer" hidden>
-            <h2>Новая мечта</h2>
-            <form class="add-form" id="addForm">
-              <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Например, устроить сюрприз..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
-              <button class="add-button" type="submit">Добавить</button>
-            </form>
-          </section>
           <p class="footer-note">Создано с любовью для вас двоих 🤍</p>
         </section>
 
@@ -2664,6 +2684,7 @@
         participantsCount: $("participantsCount"),
         addWishToggle: $("addWishToggle"),
         addWishComposer: $("addWishComposer"),
+        addWishDisclosure: $("addWishDisclosure"),
         sidebarWishCount: $("sidebarWishCount"),
         filterBar: document.querySelector(".wish-filters"),
         filterButtons: [...document.querySelectorAll(".wish-filter")],
@@ -3707,14 +3728,11 @@
         render();
         elements.searchInput.focus();
       });
-      function setAddWishComposerOpen(isOpen) {
-        if (!elements.addWishToggle || !elements.addWishComposer) return;
-        elements.addWishComposer.hidden = !isOpen;
+      elements.addWishDisclosure.addEventListener("toggle", () => {
+        const isOpen = elements.addWishDisclosure.open;
         elements.addWishToggle.setAttribute("aria-expanded", String(isOpen));
-        if (isOpen) elements.input.focus();
-      }
-
-      elements.addWishToggle.addEventListener("click", () => setAddWishComposerOpen(!elements.addWishComposer.hidden));
+        if (isOpen && !elements.input.disabled) elements.input.focus();
+      });
 
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -3722,7 +3740,7 @@
         const added = await addWish(elements.input.value);
         if (added) {
           elements.input.value = "";
-          setAddWishComposerOpen(false);
+          elements.addWishDisclosure.open = false;
           elements.addWishToggle.focus();
         }
       });
