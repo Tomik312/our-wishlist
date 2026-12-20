@@ -163,6 +163,36 @@
       font-size: 11px;
     }
 
+    .wish-sort {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+    }
+    .wish-sort label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .wish-sort select {
+      width: min(230px, 62%);
+      min-height: 44px;
+      padding: 9px 36px 9px 12px;
+      border: 1px solid rgba(196, 95, 130, .2);
+      border-radius: 12px;
+      color: #8f536b;
+      background: #fffafb;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      outline: none;
+    }
+    .wish-sort select:focus-visible {
+      outline: 3px solid rgba(194, 103, 137, .35);
+      outline-offset: 2px;
+    }
     .wish-filters {
       display: flex;
       gap: 7px;
@@ -199,6 +229,16 @@
       box-shadow: 0 2px 8px rgba(151, 105, 127, .10);
     }
     @media (max-width: 430px) {
+      .wish-sort {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .wish-sort select {
+        width: 100%;
+        min-height: 48px;
+        font-size: 14px;
+      }
       .wish-filters {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1111,6 +1151,15 @@
         <h2>Наши желания</h2>
         <span class="tiny-label">одно за другим 🌷</span>
       </div>
+      <div class="wish-sort">
+        <label for="wishSort">Сортировать желания</label>
+        <select id="wishSort" aria-label="Сортировка желаний">
+          <option value="newest">Сначала новые</option>
+          <option value="oldest">Сначала старые</option>
+          <option value="active-first">Сначала активные</option>
+          <option value="done-first">Сначала выполненные</option>
+        </select>
+      </div>
       <div class="wish-filters" role="group" aria-label="Фильтр желаний">
         <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
         <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
@@ -1173,7 +1222,8 @@
         participantList: $("participantList"),
         participantsCount: $("participantsCount"),
         filterBar: document.querySelector(".wish-filters"),
-        filterButtons: [...document.querySelectorAll(".wish-filter")]
+        filterButtons: [...document.querySelectorAll(".wish-filter")],
+        sortSelect: $("wishSort")
       };
       elements.submit = elements.form.querySelector('button[type="submit"]');
 
@@ -1181,6 +1231,7 @@
       let supabaseClient = null;
       let wishes = [];
       let activeWishFilter = "all";
+      let activeWishSort = "newest";
       let roomId = null;
       let inviteCode = null;
       let channel = null;
@@ -1360,6 +1411,33 @@
         render();
       }
 
+      function setWishSort(sort) {
+        if (!["newest", "oldest", "active-first", "done-first"].includes(sort)) return;
+        activeWishSort = sort;
+        render();
+      }
+
+      function getSortedWishes(items) {
+        const sorted = items.slice();
+        const getTime = wish => {
+          const value = Date.parse(wish.created_at || "");
+          return Number.isFinite(value) ? value : 0;
+        };
+
+        sorted.sort((a, b) => {
+          if (activeWishSort === "newest") return getTime(b) - getTime(a);
+          if (activeWishSort === "oldest") return getTime(a) - getTime(b);
+          if (activeWishSort === "active-first" && a.done !== b.done) {
+            return Number(a.done) - Number(b.done);
+          }
+          if (activeWishSort === "done-first" && a.done !== b.done) {
+            return Number(b.done) - Number(a.done);
+          }
+          return getTime(a) - getTime(b);
+        });
+        return sorted;
+      }
+
       function render() {
         elements.list.replaceChildren();
         updateFilterControls();
@@ -1379,11 +1457,12 @@
           return;
         }
 
-        const visibleWishes = wishes.filter(wish =>
+        const visibleWishes = getSortedWishes(wishes.filter(wish =>
           activeWishFilter === "all" ||
           (activeWishFilter === "active" && !wish.done) ||
           (activeWishFilter === "done" && wish.done)
-        );
+        ));
+        if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
         if (!visibleWishes.length) {
           const empty = document.createElement("div");
           empty.className = "empty";
@@ -1608,13 +1687,14 @@
         try {
           const { data, error } = await supabaseClient
             .from("wishlist_items")
-            .select("id, text, done")
+            .select("id, text, done, created_at")
             .eq("room_id", requestedRoomId)
             .order("created_at", { ascending: true });
           if (error) throw error;
           if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
           wishes = (data || []).map(item => ({
-            id: item.id, text: item.text, done: item.done
+            id: item.id, text: item.text, done: item.done,
+            created_at: item.created_at || null
           }));
           render();
         } finally {
@@ -1652,7 +1732,12 @@
             loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
             return;
           }
-          const updatedWish = { id: row.id, text: row.text, done: Boolean(row.done) };
+          const updatedWish = {
+            id: row.id,
+            text: row.text,
+            done: Boolean(row.done),
+            created_at: row.created_at || (index !== -1 ? wishes[index].created_at : null)
+          };
           if (index === -1) wishes.push(updatedWish);
           else wishes[index] = updatedWish;
           render();
@@ -2045,6 +2130,7 @@
       });
       elements.filterBar.addEventListener("click", handleWishFilterActivation);
       elements.filterBar.addEventListener("touchend", handleWishFilterActivation, { passive: false });
+      elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.form.addEventListener("submit", async event => {
         event.preventDefault();
         if (addBusy) return;
