@@ -160,7 +160,7 @@ assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be 
 assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500 character limit');
 assert.match(html, /event\.key === "Enter"/, 'Enter must save an edited wish');
 assert.match(html, /event\.key === "Escape"/, 'Escape must cancel wish editing');
-assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Wish edits must update text and optional URL only for the selected item in the active room');
+assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Wish edits must persist text, description and optional URL only for the selected item in the active room');
 assert.match(html, /\.wish-more-button \{[\s\S]*?width: 42px[\s\S]*?height: 42px/, 'Ellipsis action trigger must have a comfortable touch target');
 assert.match(html, /\.wish-menu-item \{[\s\S]*?min-height: 42px/, 'Contextual menu actions must be comfortable to tap');
 assert.match(html, /@media \(max-width: 760px\)[\s\S]*?\.wish-menu-item \{ min-height: 44px; \}/, 'Contextual menu actions must be at least 44px tall on mobile');
