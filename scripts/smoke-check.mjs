@@ -49,6 +49,8 @@ const requiredFlows = [
   'toggleWish',
   'deleteWish',
   'setWishFilter',
+  'setWishSort',
+  'getSortedWishes',
   'updateFilterControls',
   'handleWishFilterActivation',
   'startEditingWish',
@@ -79,7 +81,11 @@ assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActiva
 assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
 assert.match(html, /button\.style\.backgroundColor = selected \? "#fff" : "transparent"/, 'Selected filter state must be visibly applied inline for WebView compatibility');
 assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
-assert.match(html, /visibleWishes = wishes\.filter/, 'Wishlist filters must only affect the displayed items');
+assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
+assert.match(html, /\.select\("id, text, done, created_at"\)/, 'Wish creation timestamps must be loaded for accurate date sorting');
+assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
+assert.match(html, /visibleWishes = getSortedWishes\(wishes\.filter/, 'Sorting must be applied after the current wish filter');
+assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => setWishSort\(elements\.sortSelect\.value\)\)/, 'Sorting control must update the visible list');
 assert.match(html, /aria-pressed/, 'Wishlist filter selection must be accessible');
 assert.match(html, /className = "edit-button"/, 'Each wish must offer an edit action');
 assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be available');
