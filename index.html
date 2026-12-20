@@ -7360,6 +7360,66 @@
     @media (prefers-reduced-motion: reduce) {
       .app-view .wish-link { transition: none; }
     }
+
+    /* Safe, device-local exit from a shared wishlist. */
+    .connection-exit-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid var(--ios-separator);
+    }
+
+    .connection-exit-trigger,
+    .connection-exit-confirm-actions .connection-button {
+      width: 100%;
+      min-height: 46px;
+    }
+
+    .connection-exit-confirm {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 16px;
+      color: var(--ios-label);
+      background: var(--ios-surface);
+    }
+
+    .connection-exit-confirm > strong {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .connection-exit-copy {
+      margin: 0;
+      color: var(--ios-secondary-label);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .connection-exit-confirm-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    html[data-theme="light"] .connection-exit-confirm {
+      border-color: rgba(84,63,76,.14);
+      color: #372b34;
+      background: #fffafb;
+    }
+
+    html[data-theme="light"] .connection-exit-copy {
+      color: #806f7b;
+    }
+
+    @media (max-width: 430px) {
+      .connection-exit-actions { margin-top: 13px; padding-top: 13px; }
+      .connection-exit-confirm { padding: 12px; }
+      .connection-exit-confirm-actions { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -7490,16 +7550,7 @@
                 <button class="connection-button secondary" id="joinRoomButton" type="button">Войти</button>
               </div>
             </div>
-            <div class="invite-code-wrap" id="inviteCodeWrap" hidden>
-              <span class="tiny-label">Код для второго участника</span>
-              <div class="invite-code-row">
-                <strong id="inviteCodeText"></strong>
-                <div class="invite-actions">
-                  <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
-                  <button class="connection-button secondary" id="shareInviteButton" type="button">Поделиться</button>
-                </div>
-              </div>
-            </div>
+undefined
           </section>
         </section>
       </div>
@@ -7517,7 +7568,7 @@
       // Настройки проекта Supabase. Publishable key предназначен для клиентского приложения.
       const SUPABASE_URL = "https://ehfwenpvztiqcvojkzun.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zlLdPsKQbJONYgvPWFK1hg_1q6IUP3v";
-      const ROOM_STORAGE_KEY = "our-wishlist-room-v2";
+undefined
       const STARTER_WISHES = [
         "Устроить пикник вдвоём 🧺",
         "Сходить на романтический ужин 🍝",
@@ -7537,9 +7588,7 @@
         actions: $("connectionActions"), create: $("createRoomButton"),
         join: $("joinRoomButton"), inviteInput: $("inviteInput"),
         inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
-        copyInvite: $("copyInviteButton"),
-        shareInvite: $("shareInviteButton"),
-        addWishToggle: $("addWishToggle"),
+undefined
         addWishComposer: $("addWishComposer"),
         addWishDisclosure: $("addWishDisclosure"),
         closeAddWish: $("closeAddWishComposer"),
@@ -7786,9 +7835,7 @@
       let busyAction = null;
       let appReady = false;
       let addBusy = false;
-      let copyBusy = false;
-      let shareBusy = false;
-      const pendingWishActions = new Set();
+undefined
       const recentlyCompletedWishIds = new Set();
       let editingWishId = null;
       let currentUserId = null;
@@ -7818,11 +7865,7 @@
       }
 
       function updateActionButtons() {
-        const disabled = !appReady || busy;
-        elements.create.disabled = disabled;
-        elements.join.disabled = disabled;
-        elements.copyInvite.disabled = disabled || copyBusy || shareBusy;
-        elements.shareInvite.disabled = disabled || copyBusy || shareBusy;
+undefined
         elements.create.textContent = busy && busyAction === "create" ? "Создаём список…" : "Создать общий список";
         elements.join.textContent = busy && busyAction === "join" ? "Подключаемся…" : "Войти";
         elements.copyInvite.textContent = copyBusy ? "Копируем…" : "Копировать";
@@ -7910,9 +7953,7 @@
           ? "Это общий список. Изменения будут видны обоим участникам."
           : "Создай общий список и отправь код приглашения второму человеку.";
         elements.actions.hidden = connected;
-        elements.inviteWrap.hidden = !connected || !inviteCode;
-        if (inviteCode) elements.inviteText.textContent = inviteCode;
-        updateActionButtons();
+undefined
       }
 
       function updateProgress() {
@@ -8522,10 +8563,7 @@
           });
       }
 
-      async function connectToRoom(id, code) {
-        roomId = id;
-        inviteCode = code || null;
-        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
+undefined
         renderListLoading();
         try {
           await loadRoomItems();
@@ -8542,8 +8580,7 @@
         }
       }
 
-      async function createRoom() {
-        if (!appReady || busy) return;
+undefined
         setBusy(true, "create");
         try {
           await ensureSignedIn();
