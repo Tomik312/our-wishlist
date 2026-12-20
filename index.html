@@ -7981,7 +7981,7 @@
         if (!raw) return "";
         if (raw.length > 2048) return null;
 
-        const candidate = /^[a-z][a-z\\d+.-]*:/i.test(raw) ? raw : "https://" + raw;
+        const candidate = /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : "https://" + raw;
         try {
           const parsed = new URL(candidate);
           if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) return null;
