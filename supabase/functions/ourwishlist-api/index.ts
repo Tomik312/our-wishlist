@@ -1,0 +1,309 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function hex(bytes: Uint8Array) {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmac(key: Uint8Array, value: string) {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(value)));
+}
+
+async function validateTelegramInitData(raw: string, botToken: string) {
+  const params = new URLSearchParams(raw);
+  const receivedHash = params.get("hash");
+  const authDate = Number(params.get("auth_date"));
+  const userRaw = params.get("user");
+  if (!receivedHash || !Number.isFinite(authDate) || !userRaw) {
+    throw new Error("Telegram init data is incomplete");
+  }
+  if (Math.abs(Date.now() / 1000 - authDate) > 86400) {
+    throw new Error("Telegram init data expired; reopen the Mini App");
+  }
+
+  const checkString = Array.from(params.entries())
+    .filter(([key]) => key !== "hash")
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+
+  const secretKey = await hmac(new TextEncoder().encode("WebAppData"), botToken);
+  const calculatedHash = hex(await hmac(secretKey, checkString));
+  if (calculatedHash.length !== receivedHash.length) {
+    throw new Error("Telegram signature is invalid");
+  }
+  let mismatch = 0;
+  for (let i = 0; i < calculatedHash.length; i++) {
+    mismatch |= calculatedHash.charCodeAt(i) ^ receivedHash.charCodeAt(i);
+  }
+  if (mismatch !== 0) throw new Error("Telegram signature is invalid");
+  return JSON.parse(userRaw);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+    const legacyServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const secretKeys = secretKeysRaw ? JSON.parse(secretKeysRaw) : {};
+    const serviceKey = secretKeys.default || legacyServiceKey;
+    const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+    if (!supabaseUrl || !serviceKey || !botToken) {
+      console.error("API configuration missing", {
+        url: Boolean(supabaseUrl), serviceKey: Boolean(serviceKey), botToken: Boolean(botToken)
+      });
+      return json({ error: "Server configuration is incomplete" }, 503);
+    }
+
+    const authHeader = req.headers.get("Authorization") || "";
+    const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!accessToken) return json({ error: "Authentication required" }, 401);
+
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    });
+    const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+    if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
+    const userId = authData.user.id;
+
+    const body = await req.json();
+    const initData = typeof body.initData === "string" ? body.initData : "";
+    const telegramUser = await validateTelegramInitData(initData, botToken);
+    if (!telegramUser?.id) return json({ error: "Telegram user missing" }, 401);
+
+    const action = body.action;
+    if (action === "register") {
+      const firstName = String(telegramUser.first_name || "").trim();
+      const lastName = String(telegramUser.last_name || "").trim();
+      const displayName = (firstName + " " + lastName).trim().slice(0, 80) || "Участник";
+
+      // One Supabase anonymous identity must not silently switch Telegram accounts.
+      const { data: existingIdentity, error: identityReadError } = await admin
+        .from("wishlist_device_identities")
+        .select("telegram_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (identityReadError) throw identityReadError;
+      if (existingIdentity && String(existingIdentity.telegram_id) !== String(telegramUser.id)) {
+        return json({ error: "Эта сессия уже привязана к другому Telegram-аккаунту. Открой приложение в отдельном профиле браузера." }, 409);
+      }
+      if (!existingIdentity) {
+        const { error: identityInsertError } = await admin
+          .from("wishlist_device_identities")
+          .insert({ user_id: userId, telegram_id: telegramUser.id });
+        if (identityInsertError) {
+          // A simultaneous registration may have created the same mapping.
+          const { data: racedIdentity, error: racedReadError } = await admin
+            .from("wishlist_device_identities")
+            .select("telegram_id")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (racedReadError) throw racedReadError;
+          if (!racedIdentity || String(racedIdentity.telegram_id) !== String(telegramUser.id)) {
+            throw identityInsertError;
+          }
+        }
+      }
+
+      const { data: canonicalProfile, error: profileReadError } = await admin
+        .from("wishlist_profiles")
+        .select("user_id")
+        .eq("telegram_id", telegramUser.id)
+        .maybeSingle();
+      if (profileReadError) throw profileReadError;
+
+      let canonicalUserId = userId;
+      if (canonicalProfile) {
+        canonicalUserId = canonicalProfile.user_id;
+        const { error: profileUpdateError } = await admin
+          .from("wishlist_profiles")
+          .update({
+            chat_id: telegramUser.id,
+            display_name: displayName,
+            username: telegramUser.username || null,
+            photo_url: telegramUser.photo_url || null,
+            updated_at: new Date().toISOString()
+          })
+          .eq("telegram_id", telegramUser.id);
+        if (profileUpdateError) throw profileUpdateError;
+      } else {
+        const profilePayload = {
+          user_id: userId,
+          telegram_id: telegramUser.id,
+          chat_id: telegramUser.id,
+          display_name: displayName,
+          username: telegramUser.username || null,
+          photo_url: telegramUser.photo_url || null,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error: profileInsertError } = await admin
+          .from("wishlist_profiles")
+          .insert(profilePayload);
+
+        if (profileInsertError) {
+          // Two devices can register the same Telegram account at almost the same
+          // time. The unique Telegram ID constraint chooses one canonical profile.
+          if (profileInsertError.code !== "23505") throw profileInsertError;
+
+          const { data: racedProfile, error: racedProfileReadError } = await admin
+            .from("wishlist_profiles")
+            .select("user_id")
+            .eq("telegram_id", telegramUser.id)
+            .maybeSingle();
+
+          if (racedProfileReadError) throw racedProfileReadError;
+          if (!racedProfile) throw profileInsertError;
+
+          canonicalUserId = racedProfile.user_id;
+
+          // Keep the canonical Telegram profile current while this device uses
+          // its own Supabase identity and mirrors the canonical room memberships.
+          const { error: racedProfileUpdateError } = await admin
+            .from("wishlist_profiles")
+            .update({
+              chat_id: telegramUser.id,
+              display_name: displayName,
+              username: telegramUser.username || null,
+              photo_url: telegramUser.photo_url || null,
+              updated_at: new Date().toISOString()
+            })
+            .eq("telegram_id", telegramUser.id);
+
+          if (racedProfileUpdateError) throw racedProfileUpdateError;
+        }
+      }
+
+      // Mirror the canonical participant's room memberships onto this device's
+      // Supabase user. The room still counts distinct Telegram identities.
+      if (canonicalUserId !== userId) {
+        const { data: canonicalMemberships, error: canonicalMembershipError } = await admin
+          .from("wishlist_members")
+          .select("room_id")
+          .eq("user_id", canonicalUserId);
+        if (canonicalMembershipError) throw canonicalMembershipError;
+        const deviceMemberships = (canonicalMemberships || []).map((row: { room_id: string }) => ({
+          room_id: row.room_id,
+          user_id: userId
+        }));
+        if (deviceMemberships.length) {
+          const { error: mirrorError } = await admin
+            .from("wishlist_members")
+            .upsert(deviceMemberships, { onConflict: "room_id,user_id", ignoreDuplicates: true });
+          if (mirrorError) throw mirrorError;
+        }
+      }
+
+      const { data: ownMemberships, error: ownMembershipError } = await admin
+        .from("wishlist_members")
+        .select("room_id")
+        .eq("user_id", userId);
+      if (ownMembershipError) throw ownMembershipError;
+      return json({
+        ok: true,
+        displayName,
+        rooms: (ownMemberships || []).map((row: { room_id: string }) => ({ room_id: row.room_id }))
+      });
+    }
+
+    const roomId = typeof body.roomId === "string" ? body.roomId : "";
+    if (!roomId) return json({ error: "Room is required" }, 400);
+    const { data: ownMembership, error: membershipError } = await admin
+      .from("wishlist_members").select("room_id")
+      .eq("room_id", roomId).eq("user_id", userId).maybeSingle();
+    if (membershipError) throw membershipError;
+    if (!ownMembership) return json({ error: "You are not a member of this room" }, 403);
+
+    if (action === "profiles") {
+      const { data: members, error: membersError } = await admin
+        .from("wishlist_members").select("user_id").eq("room_id", roomId);
+      if (membersError) throw membersError;
+      const memberIds = (members || []).map((m: { user_id: string }) => m.user_id);
+      const { data: profiles, error: profilesError } = await admin
+        .from("wishlist_profiles")
+        .select("user_id, display_name, username, photo_url")
+        .in("user_id", memberIds);
+      if (profilesError) throw profilesError;
+      return json({ profiles: profiles || [] });
+    }
+
+    if (action === "notify") {
+      const event = body.event;
+      if (!["new_wish", "completed_wish", "reopened_wish"].includes(event)) {
+        return json({ error: "Unsupported event" }, 400);
+      }
+      const wishText = String(body.wishText || "").trim().slice(0, 500);
+      if (!wishText) return json({ error: "Wish text is required" }, 400);
+
+      const { data: members, error: membersError } = await admin
+        .from("wishlist_members").select("user_id").eq("room_id", roomId);
+      if (membersError) throw membersError;
+      const recipientIds = (members || [])
+        .map((m: { user_id: string }) => m.user_id)
+        .filter((id: string) => id !== userId);
+      if (!recipientIds.length) return json({ ok: true, sent: false, reason: "no_other_member" });
+
+      const { data: recipientProfiles, error: recipientsError } = await admin
+        .from("wishlist_profiles").select("telegram_id, chat_id")
+        .in("user_id", recipientIds);
+      if (recipientsError) throw recipientsError;
+      const recipients = Array.from(
+        new Map((recipientProfiles || [])
+          .filter((profile: { telegram_id: number }) => String(profile.telegram_id) !== String(telegramUser.id))
+          .map((profile: { telegram_id: number; chat_id: number }) => [String(profile.telegram_id), profile])
+        ).values()
+      );
+      if (!recipients.length) return json({ ok: true, sent: false, reason: "recipient_not_linked" });
+
+      const { data: sender } = await admin
+        .from("wishlist_profiles").select("display_name")
+        .eq("telegram_id", telegramUser.id).maybeSingle();
+      const senderName = sender?.display_name || "Участник";
+      const message = event === "new_wish"
+        ? `✨ ${senderName} добавил(а) новое желание:\n«${wishText}»`
+        : event === "completed_wish"
+          ? `💗 ${senderName} отметил(а) желание выполненным:\n«${wishText}»`
+          : `🌷 ${senderName} снова открыл(а) желание:\n«${wishText}»`;
+
+      let sent = 0;
+      for (const recipient of recipients) {
+        const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ chat_id: recipient.chat_id, text: message })
+        });
+        if (response.ok) sent++;
+        else console.error("Telegram notification failed:", response.status);
+      }
+      return json({ ok: true, sent: sent > 0, recipientCount: recipients.length, sentCount: sent });
+    }
+
+    return json({ error: "Unknown action" }, 400);
+  } catch (error) {
+    const detail = error instanceof Error
+      ? error.message
+      : (error && typeof error === "object" && "message" in error
+        ? String((error as { message: unknown }).message)
+        : JSON.stringify(error));
+    console.error("OurWishlist API error:", detail || String(error));
+    return json({ error: detail || "Internal error" }, 400);
+  }
+});
