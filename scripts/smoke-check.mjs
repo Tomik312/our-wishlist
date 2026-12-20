@@ -549,3 +549,8 @@ assert.match(fullWidthComposer, /\.add-wish-disclosure\s*\{[^}]*width:\s*100%/s,
 assert.match(fullWidthComposer, /\.add-wish-composer\s*\{[^}]*width:\s*100% !important/s, 'The open composer must span the full wishlist section');
 assert.match(fullWidthComposer, /grid-template-columns:\s*minmax\(0, 1fr\) 44px 44px/s, 'The input must take the remaining row width beside the icon controls');
 assert.match(fullWidthComposer, /\.add-wish-composer \.add-button span\s*\{[^}]*font-size:\s*22px/s, 'The checkmark must remain visibly legible');
+
+
+// The submit controller must preserve the icon-only checkmark after app initialization.
+assert.match(html, /const submitGlyph = elements\.submit\.querySelector\("span"\)[\s\S]*?submitGlyph\.textContent = addBusy \? "…" : "✓"/, 'App initialization and busy-state changes must preserve the checkmark glyph');
+assert.doesNotMatch(html, /elements\.submit\.textContent = addBusy \? "Добавляем…" : "Добавить"/, 'The submit controller must not replace the checkmark with a text label');
