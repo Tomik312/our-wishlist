@@ -297,7 +297,7 @@ assert.match(wishMenuFix, /\.app-view \.wish-list\s*\{[^}]*overflow:\s*visible/s
 assert.match(wishMenuFix, /\.wish-menu\.opens-upward \.wish-menu-popover\s*\{[^}]*bottom:\s*calc\(100% \+ 7px\)/s, 'Wish action menus must support upward placement');
 const wishMenuRenderStart = html.indexOf('const menuDetails = document.createElement("details")');
 assert.notEqual(wishMenuRenderStart, -1, 'Wish action menu rendering must remain present');
-const wishMenuRender = html.slice(wishMenuRenderStart, wishMenuRenderStart + 2600);
+const wishMenuRender = html.slice(wishMenuRenderStart, wishMenuRenderStart + 4200);
 assert.match(wishMenuRender, /menuDetails\.addEventListener\("toggle"/, 'Wish action menus must calculate placement when opened');
 assert.match(wishMenuRender, /window\.visualViewport/, 'Wish menu placement must account for the visible Telegram/mobile viewport');
 assert.match(wishMenuRender, /spaceBelow < popoverHeight && spaceAbove >= popoverHeight/, 'Wish menu must flip upward when there is insufficient room below');
