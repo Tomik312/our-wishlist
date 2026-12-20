@@ -417,6 +417,68 @@
       transform: translate(-50%, 0);
     }
 
+    .participants-card {
+      padding: 17px;
+      margin-bottom: 17px;
+      animation: rise .7s ease both;
+    }
+    .participants-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .participant {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,250,250,.8);
+    }
+    .participant-avatar {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 15px;
+      color: #a85f7a;
+      background: linear-gradient(145deg, #ffe0e9, #fff0d9);
+      font-weight: 750;
+    }
+    .participant-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .participant-info { min-width: 0; }
+    .participant-name {
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .participant-state {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .participant-state.online { color: #4b9b76; }
+    .participants-hint {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    @media (max-width: 360px) {
+      .participants-list { grid-template-columns: 1fr; }
+    }
+
     @keyframes rise {
       from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
@@ -480,6 +542,17 @@
           <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
         </div>
       </div>
+    </section>
+
+    <section class="panel participants-card" aria-label="Участники общего списка">
+      <div class="section-heading">
+        <h2>Мы вдвоём 💗</h2>
+        <span class="tiny-label" id="participantsCount">0 участников</span>
+      </div>
+      <div class="participants-list" id="participantList">
+        <div class="participants-hint">Профили появятся, когда участники откроют приложение в Telegram.</div>
+      </div>
+      <p class="participants-hint">Зелёная точка показывает, кто сейчас онлайн.</p>
     </section>
 
     <section class="panel progress-card" aria-label="Прогресс желаний">
@@ -559,7 +632,9 @@
         actions: $("connectionActions"), create: $("createRoomButton"),
         join: $("joinRoomButton"), inviteInput: $("inviteInput"),
         inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
-        copyInvite: $("copyInviteButton")
+        copyInvite: $("copyInviteButton"),
+        participantList: $("participantList"),
+        participantsCount: $("participantsCount")
       };
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -570,6 +645,9 @@
       let channel = null;
       let toastTimer = null;
       let busy = false;
+      let currentUserId = null;
+      let roomProfiles = [];
+      let presenceUsers = new Set();
 
       function createId() {
         return window.crypto && crypto.randomUUID
@@ -689,6 +767,106 @@
         return data.session;
       }
 
+      async function apiCall(action, extra = {}) {
+        const initData = telegram && telegram.initData ? telegram.initData : "";
+        if (!initData) throw new Error("Открой приложение через Telegram, чтобы включить профили и уведомления.");
+        const { data, error } = await supabaseClient.functions.invoke("ourwishlist-api", {
+          body: { action, initData, ...extra }
+        });
+        if (error) throw error;
+        if (data && data.error) throw new Error(data.error);
+        return data;
+      }
+
+      async function registerTelegramProfile() {
+        if (!telegram || !telegram.initData) return false;
+        try {
+          await apiCall("register");
+          return true;
+        } catch (error) {
+          console.warn("Не удалось зарегистрировать Telegram-профиль:", error);
+          return false;
+        }
+      }
+
+      async function refreshRoomProfiles() {
+        if (!roomId || !telegram || !telegram.initData) {
+          renderParticipants();
+          return;
+        }
+        try {
+          const result = await apiCall("profiles", { roomId });
+          roomProfiles = Array.isArray(result.profiles) ? result.profiles : [];
+          renderParticipants();
+        } catch (error) {
+          console.warn("Не удалось загрузить профили участников:", error);
+          renderParticipants();
+        }
+      }
+
+      function renderParticipants() {
+        if (!elements.participantList) return;
+        elements.participantList.replaceChildren();
+        const profiles = roomProfiles.slice();
+        const onlineIds = presenceUsers;
+        elements.participantsCount.textContent = profiles.length + " из 2 участников";
+        if (!profiles.length) {
+          const hint = document.createElement("div");
+          hint.className = "participants-hint";
+          hint.textContent = "Профили появятся, когда участники откроют приложение в Telegram.";
+          elements.participantList.appendChild(hint);
+          return;
+        }
+
+        profiles.forEach(profile => {
+          const card = document.createElement("div");
+          card.className = "participant";
+          const avatar = document.createElement("div");
+          avatar.className = "participant-avatar";
+          const initials = String(profile.display_name || "У").trim().split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+          if (profile.photo_url) {
+            const img = document.createElement("img");
+            img.src = profile.photo_url;
+            img.alt = "";
+            img.referrerPolicy = "no-referrer";
+            img.onerror = () => { img.remove(); avatar.textContent = initials || "💗"; };
+            avatar.appendChild(img);
+          } else {
+            avatar.textContent = initials || "💗";
+          }
+          const info = document.createElement("div");
+          info.className = "participant-info";
+          const name = document.createElement("div");
+          name.className = "participant-name";
+          name.textContent = profile.display_name || "Участник";
+          const state = document.createElement("div");
+          const isOnline = onlineIds.has(profile.user_id);
+          state.className = "participant-state" + (isOnline ? " online" : "");
+          state.textContent = isOnline ? "● Сейчас онлайн" : "Не в приложении";
+          info.append(name, state);
+          card.append(avatar, info);
+          elements.participantList.appendChild(card);
+        });
+        if (profiles.length < 2) {
+          const waiting = document.createElement("div");
+          waiting.className = "participants-hint";
+          waiting.textContent = "Второй участник появится здесь после первого открытия Mini App.";
+          elements.participantList.appendChild(waiting);
+        }
+      }
+
+      async function notifyRoom(event, wishText) {
+        if (!roomId || !telegram || !telegram.initData) return;
+        try {
+          const result = await apiCall("notify", { roomId, event, wishText });
+          if (result && result.reason === "recipient_not_linked") {
+            console.info("У второго участника пока не подключены уведомления.");
+          }
+        } catch (error) {
+          console.warn("Не удалось отправить уведомление:", error);
+        }
+      }
+
       async function loadRoomItems() {
         if (!roomId) return;
         const { data, error } = await supabaseClient
@@ -705,8 +883,11 @@
 
       async function subscribeToRoom() {
         if (channel) await supabaseClient.removeChannel(channel);
+        presenceUsers = new Set();
         channel = supabaseClient
-          .channel("wishlist-room-" + roomId)
+          .channel("wishlist-room-" + roomId, {
+            config: { presence: { key: currentUserId || "guest" } }
+          })
           .on("postgres_changes", {
             event: "*", schema: "public", table: "wishlist_items",
             filter: "room_id=eq." + roomId
@@ -715,7 +896,26 @@
               console.error("Не удалось обновить общий список:", error);
             });
           })
-          .subscribe();
+          .on("presence", { event: "sync" }, () => {
+            const state = channel.presenceState();
+            const ids = Object.values(state).flat().map(meta => meta.user_id).filter(Boolean);
+            presenceUsers = new Set(ids);
+            renderParticipants();
+          })
+          .subscribe(async status => {
+            if (status === "SUBSCRIBED" && currentUserId) {
+              try {
+                const profile = roomProfiles.find(item => item.user_id === currentUserId);
+                await channel.track({
+                  user_id: currentUserId,
+                  display_name: profile ? profile.display_name : "Участник",
+                  online_at: new Date().toISOString()
+                });
+              } catch (error) {
+                console.warn("Не удалось обновить онлайн-статус:", error);
+              }
+            }
+          });
       }
 
       async function connectToRoom(id, code) {
@@ -723,6 +923,7 @@
         inviteCode = code || null;
         localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
         await loadRoomItems();
+        await refreshRoomProfiles();
         await subscribeToRoom();
         updateConnectionUI(true);
       }
@@ -802,6 +1003,7 @@
         }
         await loadRoomItems();
         showToast("Желание добавлено ✨");
+        await notifyRoom("new_wish", cleanText);
         return true;
       }
 
@@ -822,6 +1024,7 @@
           return;
         }
         await loadRoomItems();
+        await notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
       }
 
       async function deleteWish(id) {
@@ -879,7 +1082,12 @@
         wishes = makeStarterWishes();
         render();
 
-        await ensureSignedIn();
+        const session = await ensureSignedIn();
+        currentUserId = session && session.user ? session.user.id : null;
+        const profileReady = await registerTelegramProfile();
+        if (!profileReady && telegram && telegram.initData) {
+          console.warn("Telegram-профиль не удалось сохранить; остальные функции продолжают работать.");
+        }
         let saved = null;
         try { saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null"); } catch (_) {}
         if (saved && saved.roomId) {
