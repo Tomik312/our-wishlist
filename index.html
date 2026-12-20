@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#cfc4d1">
+  <meta name="theme-color" content="#b5a6b8">
   <title>Список наших желаний 💗</title>
 
   <!-- Официальный SDK Telegram Mini Apps -->
@@ -2633,7 +2633,7 @@
     /* OurWishlist — iOS-inspired visual system: restrained surfaces, grouped rows, clear hierarchy. */
     :root {
       color-scheme: light;
-      --ios-background: #cfc4d1;
+      --ios-background: #b5a6b8;
       --ios-surface: #ffffff;
       --ios-secondary-surface: #eee8ef;
       --ios-label: #302830;
@@ -2657,7 +2657,7 @@
 
     .app-shell {
       color: var(--ios-label);
-      background: linear-gradient(135deg, #e9e2e9 0%, var(--ios-background) 52%, #ded5df 100%);
+      background: linear-gradient(135deg, #c6b8c9 0%, var(--ios-background) 52%, #a99aaf 100%);
     }
 
     .app-sidebar {
@@ -6054,8 +6054,8 @@
           try {
             telegram.ready();
             telegram.expand();
-            if (typeof telegram.setHeaderColor === "function") telegram.setHeaderColor("#cfc4d1");
-            if (typeof telegram.setBackgroundColor === "function") telegram.setBackgroundColor("#cfc4d1");
+            if (typeof telegram.setHeaderColor === "function") telegram.setHeaderColor("#b5a6b8");
+            if (typeof telegram.setBackgroundColor === "function") telegram.setBackgroundColor("#b5a6b8");
           } catch (error) {
             console.warn("Telegram WebApp init:", error);
           }
