@@ -130,7 +130,7 @@ assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.app-view \.empty-wishli
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
 assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
-assert.match(html, /\.select\("id, text, done, url, created_at"\)/, 'Wish URL and creation timestamps must be loaded for list rendering and sorting');
+assert.match(html, /\.select\("id, text, done, url, description, created_at"\)/, 'Wish URL and creation timestamps must be loaded for list rendering and sorting');
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
 assert.match(html, /visibleWishes = getSortedWishes\(wishes\.filter/, 'Sorting must be applied after the current wish filter');
 assert.match(html, /elements\.sortSelect\.addEventListener\("change", \(\) => setWishSort\(elements\.sortSelect\.value\)\)/, 'Sorting control must update the visible list');
