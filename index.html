@@ -1510,119 +1510,668 @@
       .participant,.wish,.wish-actions .edit-button,.wish-actions .delete-button { transition: none !important; }
     }
 
+
+    /* OurWishlist — app-like navigation and contextual wish actions. */
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 9% 0%, rgba(255,220,232,.72), transparent 35%),
+        radial-gradient(ellipse at 94% 18%, rgba(255,237,220,.62), transparent 34%),
+        linear-gradient(150deg,#fff8fa 0%,#fffdfb 54%,#fbf6fc 100%);
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 252px minmax(0,1fr);
+      width: 100%;
+      max-width: 1600px;
+      min-height: 100vh;
+      min-height: var(--tg-viewport-stable-height,100dvh);
+      margin: 0 auto;
+      color: var(--cute-ink, #493743);
+    }
+
+    .app-sidebar {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-self: start;
+      gap: 25px;
+      width: 252px;
+      height: 100vh;
+      height: var(--tg-viewport-stable-height,100dvh);
+      min-height: 560px;
+      padding: max(24px,env(safe-area-inset-top,0px)) 17px max(19px,env(safe-area-inset-bottom,0px));
+      border-right: 1px solid rgba(208,169,185,.2);
+      background: rgba(255,255,255,.82);
+      box-shadow: 8px 0 32px rgba(120,76,96,.035);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      padding: 3px 7px 20px;
+      border-bottom: 1px solid rgba(208,169,185,.18);
+    }
+
+    .sidebar-brand-mark {
+      display: grid;
+      flex: 0 0 42px;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255,255,255,.95);
+      border-radius: 15px;
+      color: #ce7897;
+      background: linear-gradient(145deg,#fff,#ffedf3);
+      box-shadow: 0 7px 18px rgba(173,104,132,.12);
+      font-size: 19px;
+    }
+
+    .sidebar-brand-copy { display: grid; min-width: 0; gap: 4px; }
+    .sidebar-brand-copy strong { color: #4c3844; font-size: 15px; letter-spacing: -.3px; }
+    .sidebar-brand-copy small { color: #b19aa5; font-size: 8px; font-weight: 750; letter-spacing: 1.2px; }
+
+    .sidebar-close {
+      display: none;
+      flex: 0 0 34px;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      margin-left: auto;
+      padding: 0;
+      border: 1px solid #f1e2e8;
+      border-radius: 11px;
+      color: #a45e79;
+      background: #fff7fa;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .sidebar-label {
+      margin: 0 9px -16px;
+      color: #b29aa6;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 1.55px;
+    }
+
+    .sidebar-nav { display: grid; gap: 6px; }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      min-width: 0;
+      min-height: 47px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      color: #907d88;
+      background: transparent;
+      text-align: left;
+      font: 650 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease;
+    }
+
+    .sidebar-icon {
+      display: grid;
+      flex: 0 0 29px;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      border-radius: 10px;
+      color: #c47d97;
+      background: #fff6f8;
+      font-size: 17px;
+    }
+
+    .sidebar-badge {
+      display: grid;
+      place-items: center;
+      min-width: 21px;
+      height: 21px;
+      margin-left: auto;
+      padding: 0 6px;
+      border-radius: 999px;
+      color: #a85c79;
+      background: #fae8ef;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sidebar-link.is-active {
+      border-color: rgba(223,154,177,.17);
+      color: #99526f;
+      background: #fff0f5;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.42);
+    }
+
+    .sidebar-link.is-active .sidebar-icon {
+      color: #b85f80;
+      background: #fff;
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      padding: 12px 10px;
+      border: 1px solid rgba(222,185,200,.25);
+      border-radius: 14px;
+      color: #947d89;
+      background: rgba(255,250,252,.9);
+    }
+
+    .sidebar-bottom-mark {
+      display: grid;
+      flex: 0 0 32px;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 11px;
+      color: #ca7895;
+      background: #fff0f5;
+      font-size: 17px;
+    }
+
+    .sidebar-bottom strong,
+    .sidebar-bottom small { display: block; }
+    .sidebar-bottom strong { color: #886b7b; font-size: 10px; }
+    .sidebar-bottom small { margin-top: 4px; color: #ad99a3; font-size: 9px; line-height: 1.35; }
+
+    .app-main { min-width: 0; }
+    .app-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 64px;
+      padding: 0 clamp(19px,3vw,42px);
+      border-bottom: 1px solid rgba(238,222,230,.78);
+      background: rgba(255,253,253,.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .app-topbar-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      color: #9a8791;
+      font-size: 11px;
+    }
+
+    .app-topbar-breadcrumb strong { color: #6d5361; font-weight: 750; }
+    .app-topbar-breadcrumb > span:nth-child(2) { color: #d3b6c2; }
+    .app-topbar-tag {
+      margin-left: auto;
+      padding: 6px 10px;
+      border: 1px solid #f2e3e9;
+      border-radius: 999px;
+      color: #b1788e;
+      background: #fff9fb;
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .sidebar-toggle {
+      display: none;
+      flex: 0 0 40px;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid #f0e1e8;
+      border-radius: 12px;
+      color: #a45d7a;
+      background: #fff7fa;
+      font-size: 17px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .app-content {
+      width: min(100%,1080px);
+      margin: 0 auto;
+      padding: 30px clamp(19px,3vw,42px) 42px;
+    }
+
+    .app-view { width: 100%; }
+    .app-view[hidden] { display: none !important; }
+
+    .page-heading { margin: 0 0 22px; }
+    .page-eyebrow {
+      margin: 0 0 7px;
+      color: #bd8a9e;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 1.6px;
+    }
+
+    .page-heading h1 {
+      margin: 0;
+      color: #493743;
+      font-family: Georgia,"Times New Roman",serif;
+      font-size: clamp(29px,3.2vw,37px);
+      line-height: 1.14;
+      letter-spacing: -.7px;
+    }
+
+    .page-heading h1 span { color: #d889a4; }
+    .page-heading > p:last-child { margin: 9px 0 0; color: #95818c; font-size: 13px; line-height: 1.5; }
+
+    .app-view .panel {
+      margin-bottom: 16px;
+      border-radius: 22px;
+    }
+
+    .app-view .list-card,
+    .app-view .add-card,
+    .app-view .participants-card,
+    .app-view .progress-card,
+    .app-view .connection-card {
+      padding: clamp(16px,2.1vw,22px);
+    }
+
+    .app-view .wish-list { gap: 10px; }
+    .app-view .wish {
+      position: relative;
+      min-height: 68px;
+      padding: 11px 12px;
+      border: 1px solid rgba(205,151,171,.2);
+      border-radius: 18px;
+      background: linear-gradient(90deg,rgba(235,174,194,.82) 0 3px,transparent 3px),
+                  linear-gradient(120deg,#fff 0%,#fffafb 100%);
+      box-shadow: 0 4px 14px rgba(145,91,115,.035);
+    }
+
+    .app-view .wish.done {
+      border-color: rgba(220,144,169,.32);
+      background: linear-gradient(90deg,rgba(219,144,169,.8) 0 3px,transparent 3px),
+                  linear-gradient(110deg,#fff3f7 0%,#fffaf8 100%);
+    }
+
+    .app-view .check-button {
+      flex-basis: 39px;
+      width: 39px;
+      height: 39px;
+      border: 1.5px solid #e8bdcb;
+      background: #fff;
+    }
+
+    .app-view .done .check-button {
+      border-color: #cf7d9a;
+      background: linear-gradient(145deg,#e5a0b6,#ca718f);
+      box-shadow: 0 4px 10px rgba(190,91,128,.16);
+    }
+
+    .app-view .wish-actions {
+      position: relative;
+      gap: 0;
+    }
+
+    .wish-menu {
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .wish-more-button {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      padding: 0 0 5px;
+      border: 1px solid rgba(204,139,162,.22);
+      border-radius: 12px;
+      color: #a35f7b;
+      background: #fff7fa;
+      box-shadow: 0 2px 6px rgba(155,91,117,.04);
+      font-size: 25px;
+      line-height: 1;
+      letter-spacing: 1px;
+      cursor: pointer;
+      list-style: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .wish-more-button::-webkit-details-marker { display: none; }
+    .wish-more-button::marker { content: ""; }
+    .wish-menu[open] .wish-more-button { border-color: #e4b7c8; background: #ffedf3; }
+    .wish-menu.is-busy .wish-more-button { pointer-events: none; opacity: .58; }
+
+    .wish-menu-popover {
+      position: absolute;
+      top: calc(100% + 7px);
+      right: 0;
+      z-index: 15;
+      display: grid;
+      min-width: 156px;
+      padding: 6px;
+      border: 1px solid rgba(232,207,218,.95);
+      border-radius: 14px;
+      background: rgba(255,255,255,.98);
+      box-shadow: 0 14px 34px rgba(103,64,82,.16);
+      transform-origin: top right;
+      animation: wish-menu-in .14s ease both;
+    }
+
+    @keyframes wish-menu-in {
+      from { opacity: 0; transform: translateY(-4px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .wish-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 9px;
+      color: #876f7c;
+      background: transparent;
+      text-align: left;
+      font: 650 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .wish-menu-item.danger { color: #b65f7d; }
+    .wish-menu-item:disabled { opacity: .55; cursor: wait; }
+
+    .sidebar-backdrop[hidden] { display: none !important; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .sidebar-link:not(.is-active):hover { color: #98516d; background: #fff6f8; }
+      .wish-more-button:hover { border-color: #e7bfd0; color: #96516e; background: #ffedf3; }
+      .wish-menu-item:hover { background: #fff2f6; }
+      .wish-menu-item.danger:hover { background: #fff0f3; }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 0;
+        min-height: 100dvh;
+        min-height: var(--tg-viewport-stable-height,100dvh);
+      }
+
+      .app-shell {
+        display: block;
+        min-height: 100dvh;
+        min-height: var(--tg-viewport-stable-height,100dvh);
+      }
+
+      .app-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 42;
+        width: min(84vw,320px);
+        height: 100dvh;
+        height: var(--tg-viewport-stable-height,100dvh);
+        min-height: 0;
+        padding:
+          max(18px,env(safe-area-inset-top,0px))
+          17px
+          max(18px,env(safe-area-inset-bottom,0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-right: 1px solid rgba(208,169,185,.28);
+        border-radius: 0 22px 22px 0;
+        background: rgba(255,255,255,.98);
+        box-shadow: 18px 0 44px rgba(91,53,71,.16);
+        transform: translateX(-105%);
+        transition: transform .24s cubic-bezier(.2,.8,.2,1);
+      }
+
+      .app-shell.sidebar-open .app-sidebar { transform: translateX(0); }
+      .sidebar-close { display: grid; }
+
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: block;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: rgba(68,45,58,.28);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+      }
+
+      .sidebar-toggle { display: grid; }
+      .app-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 8;
+        min-height: calc(58px + env(safe-area-inset-top,0px));
+        padding:
+          env(safe-area-inset-top,0px)
+          max(13px,env(safe-area-inset-right,0px))
+          0
+          max(13px,env(safe-area-inset-left,0px));
+      }
+
+      .app-topbar-breadcrumb { gap: 7px; font-size: 10px; }
+      .app-topbar-tag { padding: 5px 8px; font-size: 7px; }
+      .app-content { padding: 22px 13px max(30px,env(safe-area-inset-bottom,0px)); }
+      .page-heading { margin-bottom: 18px; }
+      .page-heading h1 { font-size: clamp(27px,7vw,32px); }
+      .page-heading > p:last-child { font-size: 12px; }
+      .app-view .panel { border-radius: 20px; }
+      .app-view .list-card,
+      .app-view .add-card,
+      .app-view .participants-card,
+      .app-view .progress-card,
+      .app-view .connection-card { padding: 15px; }
+      .app-view .wish { min-height: 64px; gap: 8px; padding: 9px; }
+      .app-view .check-button { flex-basis: 36px; width: 36px; height: 36px; }
+      .wish-more-button { width: 42px; height: 42px; }
+      .wish-menu-popover { min-width: 158px; }
+      .wish-menu-item { min-height: 44px; }
+    }
+
+    @media (max-width: 380px) {
+      .app-content { padding-right: 10px; padding-left: 10px; }
+      .app-view .section-heading { align-items: flex-start; }
+      .app-view .section-heading > .tiny-label { max-width: 46%; }
+      .app-topbar-tag { display: none; }
+      .wish-more-button { width: 40px; height: 40px; }
+      .app-view .wish { gap: 7px; padding: 8px; }
+      .app-view .wish-text { font-size: 13px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-shell *, .app-shell *::before, .app-shell *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
   </style>
 </head>
 <body>
-  <main class="app">
-    <header class="hero">
-      <div class="hero-heart" aria-hidden="true">💗</div>
-      <h1>Список наших<br>желаний</h1>
-      <p class="subtitle">Маленькие мечты, которые мы<br>обязательно исполним вместе ✨</p>
-    </header>
+    <main class="app-shell" id="appShell">
+    <aside class="app-sidebar" id="appSidebar" aria-label="Основная навигация">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand-mark" aria-hidden="true">💗</span>
+        <span class="sidebar-brand-copy"><strong>OurWishlist</strong><small>НАШЕ ПРОСТРАНСТВО</small></span>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Закрыть меню">×</button>
+      </div>
 
+      <p class="sidebar-label">РАЗДЕЛЫ</p>
+      <nav class="sidebar-nav" aria-label="Разделы приложения">
+        <button class="sidebar-link is-active" type="button" data-view="wishes" aria-current="page">
+          <span class="sidebar-icon" aria-hidden="true">♡</span><span>Желания</span>
+          <span class="sidebar-badge" id="sidebarWishCount">0</span>
+        </button>
+        <button class="sidebar-link" type="button" data-view="participants">
+          <span class="sidebar-icon" aria-hidden="true">♧</span><span>Участники</span>
+        </button>
+        <button class="sidebar-link" type="button" data-view="progress">
+          <span class="sidebar-icon" aria-hidden="true">▤</span><span>Прогресс</span>
+        </button>
+        <button class="sidebar-link" type="button" data-view="connection">
+          <span class="sidebar-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
+        </button>
+      </nav>
 
-    <section class="panel connection-card" aria-label="Подключение общего списка">
-      <div class="section-heading">
-        <h2>Общий доступ 💌</h2>
-        <span class="tiny-label connection-status" id="connectionStatus" data-state="idle">Не подключено</span>
+      <div class="sidebar-bottom">
+        <span class="sidebar-bottom-mark" aria-hidden="true">♡</span>
+        <span><strong>Маленькие мечты</strong><small>Создавайте общие воспоминания</small></span>
       </div>
-      <p class="connection-help" id="connectionHelp">Создай общий список и отправь код приглашения второму человеку.</p>
-      <div class="connection-actions" id="connectionActions">
-        <button class="connection-button" id="createRoomButton" type="button">Создать общий список</button>
-        <div class="join-row">
-          <input class="wish-input" id="inviteInput" type="text" maxlength="12" placeholder="Код приглашения" aria-label="Код приглашения">
-          <button class="connection-button secondary" id="joinRoomButton" type="button">Войти</button>
-        </div>
-      </div>
-      <div class="invite-code-wrap" id="inviteCodeWrap" hidden>
-        <span class="tiny-label">Код для второго участника</span>
-        <div class="invite-code-row">
-          <strong id="inviteCodeText"></strong>
-          <div class="invite-actions">
-            <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
-            <button class="connection-button secondary" id="shareInviteButton" type="button">Поделиться</button>
-          </div>
-        </div>
-      </div>
-    </section>
+    </aside>
 
-    <section class="panel participants-card" aria-label="Участники общего списка">
-      <div class="section-heading">
-        <h2>Мы вдвоём 💗</h2>
-        <span class="tiny-label" id="participantsCount">0 участников</span>
-      </div>
-      <div class="participants-list" id="participantList">
-        <div class="participants-hint">Профили появятся, когда участники откроют приложение в Telegram.</div>
-      </div>
-      <p class="participants-hint">Зелёная точка показывает, кто сейчас онлайн.</p>
-    </section>
+    <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Закрыть боковое меню" hidden></button>
 
-    <section class="panel progress-card" aria-label="Прогресс желаний">
-      <div class="progress-top">
-        <span class="progress-title">Наш общий прогресс</span>
-        <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
-      </div>
-      <div
-        class="progress-track"
-        id="progressTrack"
-        role="progressbar"
-        aria-label="Выполненные желания"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-      >
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-      <p class="progress-note" id="progressNote">Каждое желание — ещё один повод быть счастливыми 💕</p>
-    </section>
+    <div class="app-main">
+      <header class="app-topbar">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Открыть меню" aria-controls="appSidebar" aria-expanded="false">☰</button>
+        <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong><span aria-hidden="true">/</span><span id="appTopbarTitle">Желания</span></div>
+        <span class="app-topbar-tag">ВМЕСТЕ ♡</span>
+      </header>
 
-    <section class="panel list-card">
-      <div class="section-heading">
-        <h2>Наши желания</h2>
-        <span class="tiny-label">одно за другим 🌷</span>
-      </div>
-      <div class="wish-search">
-        <label for="wishSearch">Найти желание</label>
-        <div class="wish-search-control">
-          <input id="wishSearch" type="text" inputmode="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
-          <button id="wishSearchClear" class="wish-search-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
-        </div>
-      </div>
-      <div class="wish-sort">
-        <label for="wishSort">Сортировать желания</label>
-        <select id="wishSort" aria-label="Сортировка желаний">
-          <option value="newest">Сначала новые</option>
-          <option value="oldest">Сначала старые</option>
-          <option value="active-first">Сначала активные</option>
-          <option value="done-first">Сначала выполненные</option>
-        </select>
-      </div>
-      <div class="wish-filters" role="group" aria-label="Фильтр желаний">
-        <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
-        <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
-        <button class="wish-filter" type="button" data-filter="done" aria-pressed="false">Выполненные <span class="filter-count">0</span></button>
-      </div>
-      <div class="wish-list" id="wishList" aria-live="polite"></div>
-    </section>
+      <div class="app-content">
+        <section class="app-view" id="viewWishes" data-app-view="wishes">
+          <header class="page-heading">
+            <p class="page-eyebrow">ВАША МАЛЕНЬКАЯ КОЛЛЕКЦИЯ МЕЧТ</p>
+            <h1>Наши желания</h1>
+            <p>Собирайте моменты, которые хочется разделить вместе</p>
+          </header>
 
-    <section class="panel add-card">
-      <h2>Добавить мечту ✨</h2>
-      <form class="add-form" id="addForm">
-        <input
-          class="wish-input"
-          id="wishInput"
-          type="text"
-          maxlength="500"
-          placeholder="Например, устроить сюрприз..."
-          autocomplete="off"
-          enterkeyhint="done"
-          aria-label="Новое желание"
-        >
-        <button class="add-button" type="submit">Добавить</button>
-      </form>
-    </section>
+          <section class="panel list-card" id="wishlistSection">
+            <div class="section-heading">
+              <h2>Список желаний</h2>
+              <span class="tiny-label">одно за другим 🌷</span>
+            </div>
+            <div class="wish-search">
+              <label for="wishSearch">Найти желание</label>
+              <div class="wish-search-control">
+                <input id="wishSearch" type="text" inputmode="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
+                <button id="wishSearchClear" class="wish-search-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+              </div>
+            </div>
+            <div class="wish-sort">
+              <label for="wishSort">Сортировать желания</label>
+              <select id="wishSort" aria-label="Сортировка желаний">
+                <option value="newest">Сначала новые</option>
+                <option value="oldest">Сначала старые</option>
+                <option value="active-first">Сначала активные</option>
+                <option value="done-first">Сначала выполненные</option>
+              </select>
+            </div>
+            <div class="wish-filters" role="group" aria-label="Фильтр желаний">
+              <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
+              <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
+              <button class="wish-filter" type="button" data-filter="done" aria-pressed="false">Выполненные <span class="filter-count">0</span></button>
+            </div>
+            <div class="wish-list" id="wishList" aria-live="polite"></div>
+          </section>
 
-    <p class="footer-note">Создано с любовью для вас двоих 🤍</p>
+          <section class="panel add-card">
+            <h2>Добавить мечту ✨</h2>
+            <form class="add-form" id="addForm">
+              <input class="wish-input" id="wishInput" type="text" maxlength="500" placeholder="Например, устроить сюрприз..." autocomplete="off" enterkeyhint="done" aria-label="Новое желание">
+              <button class="add-button" type="submit">Добавить</button>
+            </form>
+          </section>
+          <p class="footer-note">Создано с любовью для вас двоих 🤍</p>
+        </section>
+
+        <section class="app-view" id="viewParticipants" data-app-view="participants" hidden>
+          <header class="page-heading">
+            <p class="page-eyebrow">ВАША КОМАНДА</p>
+            <h1>Мы вдвоём <span aria-hidden="true">♡</span></h1>
+            <p>Здесь видно, кто подключён к вашему общему списку</p>
+          </header>
+          <section class="panel participants-card" aria-label="Участники общего списка">
+            <div class="section-heading">
+              <h2>Участники общего списка</h2>
+              <span class="tiny-label" id="participantsCount">0 участников</span>
+            </div>
+            <div class="participants-list" id="participantList">
+              <div class="participants-hint">Профили появятся, когда участники откроют приложение в Telegram.</div>
+            </div>
+            <p class="participants-hint">Зелёная точка показывает, кто сейчас онлайн.</p>
+          </section>
+        </section>
+
+        <section class="app-view" id="viewProgress" data-app-view="progress" hidden>
+          <header class="page-heading">
+            <p class="page-eyebrow">ВАШИ ОБЩИЕ ДОСТИЖЕНИЯ</p>
+            <h1>Наш прогресс</h1>
+            <p>Каждая исполненная мечта — ваша общая история</p>
+          </header>
+          <section class="panel progress-card" aria-label="Прогресс желаний">
+            <div class="progress-top">
+              <span class="progress-title">Наш общий прогресс</span>
+              <span class="progress-count" id="progressCount">0 из 0 выполнено</span>
+            </div>
+            <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Выполненные желания" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="progress-note" id="progressNote">Каждое желание — ещё один повод быть счастливыми 💕</p>
+          </section>
+        </section>
+
+        <section class="app-view" id="viewConnection" data-app-view="connection" hidden>
+          <header class="page-heading">
+            <p class="page-eyebrow">СИНХРОНИЗАЦИЯ</p>
+            <h1>Общий доступ</h1>
+            <p>Подключите второго участника и делитесь желаниями</p>
+          </header>
+          <section class="panel connection-card" aria-label="Подключение общего списка">
+            <div class="section-heading">
+              <h2>Ваш общий список</h2>
+              <span class="tiny-label connection-status" id="connectionStatus" data-state="idle">Не подключено</span>
+            </div>
+            <p class="connection-help" id="connectionHelp">Создай общий список и отправь код приглашения второму человеку.</p>
+            <div class="connection-actions" id="connectionActions">
+              <button class="connection-button" id="createRoomButton" type="button">Создать общий список</button>
+              <div class="join-row">
+                <input class="wish-input" id="inviteInput" type="text" maxlength="12" placeholder="Код приглашения" aria-label="Код приглашения">
+                <button class="connection-button secondary" id="joinRoomButton" type="button">Войти</button>
+              </div>
+            </div>
+            <div class="invite-code-wrap" id="inviteCodeWrap" hidden>
+              <span class="tiny-label">Код для второго участника</span>
+              <div class="invite-code-row">
+                <strong id="inviteCodeText"></strong>
+                <div class="invite-actions">
+                  <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
+                  <button class="connection-button secondary" id="shareInviteButton" type="button">Поделиться</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </div>
   </main>
 
   <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
@@ -1659,6 +2208,7 @@
         shareInvite: $("shareInviteButton"),
         participantList: $("participantList"),
         participantsCount: $("participantsCount"),
+        sidebarWishCount: $("sidebarWishCount"),
         filterBar: document.querySelector(".wish-filters"),
         filterButtons: [...document.querySelectorAll(".wish-filter")],
         sortSelect: $("wishSort"),
@@ -1666,6 +2216,70 @@
         searchClear: $("wishSearchClear")
       };
       elements.submit = elements.form.querySelector('button[type="submit"]');
+
+      const appShell = document.querySelector(".app-shell");
+      const sidebarToggle = $("sidebarToggle");
+      const sidebarClose = $("sidebarClose");
+      const sidebarBackdrop = $("sidebarBackdrop");
+      const appTopbarTitle = $("appTopbarTitle");
+      const appViews = {
+        wishes: $("viewWishes"),
+        participants: $("viewParticipants"),
+        progress: $("viewProgress"),
+        connection: $("viewConnection")
+      };
+      const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
+      const appViewLabels = {
+        wishes: "Желания",
+        participants: "Участники",
+        progress: "Прогресс",
+        connection: "Общий доступ"
+      };
+
+      function closeAppSidebar() {
+        if (!appShell) return;
+        appShell.classList.remove("sidebar-open");
+        if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
+      }
+
+      function openAppSidebar() {
+        if (!appShell) return;
+        appShell.classList.add("sidebar-open");
+        if (sidebarBackdrop) sidebarBackdrop.hidden = false;
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "true");
+      }
+
+      function setAppView(viewName) {
+        if (!appViews[viewName]) return;
+        Object.entries(appViews).forEach(([name, node]) => {
+          node.hidden = name !== viewName;
+        });
+        appNavLinks.forEach(link => {
+          const active = link.dataset.view === viewName;
+          link.classList.toggle("is-active", active);
+          if (active) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+        if (appTopbarTitle) appTopbarTitle.textContent = appViewLabels[viewName];
+        closeAppSidebar();
+        window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+
+      appNavLinks.forEach(link => {
+        link.addEventListener("click", () => setAppView(link.dataset.view));
+      });
+      if (sidebarToggle) sidebarToggle.addEventListener("click", () => {
+        if (appShell && appShell.classList.contains("sidebar-open")) closeAppSidebar();
+        else openAppSidebar();
+      });
+      if (sidebarClose) sidebarClose.addEventListener("click", closeAppSidebar);
+      if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeAppSidebar);
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeAppSidebar();
+      });
+
+
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
       let supabaseClient = null;
@@ -1890,6 +2504,7 @@
 
       function render() {
         updateSearchClearButton();
+        if (elements.sidebarWishCount) elements.sidebarWishCount.textContent = String(wishes.length);
         elements.list.replaceChildren();
         updateFilterControls();
         if (!wishes.length) {
@@ -2001,26 +2616,42 @@
             const actions = document.createElement("div");
             actions.className = "wish-actions";
 
+            const menuDetails = document.createElement("details");
+            menuDetails.className = "wish-menu";
+            if (pending) menuDetails.classList.add("is-busy");
+
+            const menuTrigger = document.createElement("summary");
+            menuTrigger.className = "wish-more-button";
+            menuTrigger.textContent = "⋯";
+            menuTrigger.setAttribute("aria-label", "Действия с желанием: " + wish.text);
+            menuTrigger.setAttribute("title", "Действия с желанием");
+            if (pending) {
+              menuTrigger.setAttribute("aria-disabled", "true");
+              menuTrigger.tabIndex = -1;
+            }
+
+            const menuPopover = document.createElement("div");
+            menuPopover.className = "wish-menu-popover";
+            menuPopover.setAttribute("aria-label", "Действия с желанием");
+
             const edit = document.createElement("button");
-            edit.className = "edit-button";
+            edit.className = "wish-menu-item";
             edit.type = "button";
             edit.textContent = "✎ Изменить";
-            edit.setAttribute("aria-label", "Изменить желание");
-            edit.setAttribute("title", "Изменить желание");
-            edit.style.cssText = "display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:84px;min-height:44px;height:44px;padding:0 10px;border:1px solid #e8bdca;border-radius:12px;color:#9a526e;background:#fff0f4;font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap;opacity:1;position:relative;z-index:2;";
             edit.disabled = pending;
             edit.addEventListener("click", () => startEditingWish(wish.id));
 
             const remove = document.createElement("button");
-            remove.className = "delete-button";
+            remove.className = "wish-menu-item danger";
             remove.type = "button";
-            remove.setAttribute("aria-label", "Удалить желание");
-            remove.textContent = pending ? "…" : "×";
+            remove.textContent = pending ? "… Удаление" : "⌫ Удалить";
             remove.disabled = pending;
             remove.setAttribute("aria-busy", String(pending));
             remove.addEventListener("click", () => deleteWish(wish.id));
 
-            actions.append(edit, remove);
+            menuPopover.append(edit, remove);
+            menuDetails.append(menuTrigger, menuPopover);
+            actions.append(menuDetails);
             row.append(check, text, actions);
           }
           elements.list.appendChild(row);
