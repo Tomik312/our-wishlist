@@ -1215,11 +1215,11 @@
         }
         const wish = wishes.find(item => item.id === id);
         if (!wish || pendingWishActions.has(id)) return;
+        const nextDone = !wish.done;
+        if (nextDone && button && button.isConnected) sparkleAt(button);
         pendingWishActions.add(id);
         render();
-        const nextDone = !wish.done;
         try {
-          if (nextDone && button && button.isConnected) sparkleAt(button);
           const { error } = await supabaseClient
             .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
           if (error) throw error;
@@ -1326,8 +1326,8 @@
           throw new Error("Не загрузилась библиотека Supabase.");
         }
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-        wishes = makeStarterWishes();
-        render();
+        wishes = [];
+        renderListLoading("Подключаемся к общему списку…");
 
         const session = await ensureSignedIn();
         currentUserId = session && session.user ? session.user.id : null;
@@ -1343,11 +1343,11 @@
             showToast("Общий список загружен");
           } catch (error) {
             console.warn("Не удалось открыть сохранённый список:", error);
-            localStorage.removeItem(ROOM_STORAGE_KEY);
             roomId = null;
             inviteCode = null;
             updateConnectionUI(false);
-            showToast("Создай новый список или введи код приглашения");
+            elements.help.textContent = "Не удалось загрузить сохранённый список. Данные не удалены: проверь интернет и открой приложение снова.";
+            showToast("Не удалось загрузить список. Попробуй снова позже.");
           }
         } else if (registration && Array.isArray(registration.rooms) && registration.rooms.length === 1) {
           try {
@@ -1356,7 +1356,8 @@
           } catch (error) {
             console.warn("Не удалось восстановить список Telegram-аккаунта:", error);
             updateConnectionUI(false);
-            showToast("Не удалось автоматически открыть список. Введи код приглашения.");
+            elements.help.textContent = "Не получилось восстановить список автоматически. Проверь интернет или введи код приглашения.";
+            showToast("Не удалось восстановить список: " + getFriendlyError(error, "проверь подключение."));
           }
         } else {
           updateConnectionUI(false);
