@@ -731,7 +731,8 @@ const disconnectHarness = new Script(`
   const toasts = [];
   let rendered = 0;
   let connectedState = true;
-  const elements = { help: { textContent: "" } };
+  let createFocusCount = 0;
+  const elements = { help: { textContent: "" }, create: { focus() { createFocusCount += 1; } } };
   const localStorage = {
     getItem(key) { return disconnectStorage.get(key) ?? null; },
     setItem(key, value) { disconnectStorage.set(key, String(value)); },
@@ -755,6 +756,7 @@ const disconnectHarness = new Script(`
     wishes, roomProfiles, presenceUsers: [...presenceUsers], deletionSyncTimer,
     channel, timerClears, removedChannels, databaseCalls, toasts, rendered, connectedState,
     help: elements.help.textContent,
+    createFocusCount,
     storage: [...disconnectStorage.entries()]
   };
 })()
@@ -777,5 +779,6 @@ assert.ok(!disconnectResult.storage.some(([key]) => key === "our-wishlist-room-v
   'The active local room pointer must be removed');
 assert.equal(disconnectResult.connectedState, false, 'The UI must return to the disconnected state');
 assert.equal(disconnectResult.rendered, 1, 'The local view must be re-rendered after leaving');
+assert.equal(disconnectResult.createFocusCount, 1, 'Focus must return to the create-list button after leaving');
 assert.match(disconnectResult.help, /на этом устройстве[\s\S]*список и желания сохранены/, 'The disconnected view must explain that shared data remains intact');
 assert.ok(disconnectResult.toasts.some(message => /Список сохранён/.test(message)), 'The user must receive a successful exit confirmation');
