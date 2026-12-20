@@ -219,7 +219,7 @@ const participantsViewStart = html.indexOf('<section class="app-view" id="viewPa
 assert.notEqual(homeViewStart, -1, 'The home view must remain available');
 assert.notEqual(participantsViewStart, -1, 'The participants view must remain available');
 const homeMarkup = html.slice(homeViewStart, participantsViewStart);
-assert.match(html, /data-view="wishes"[\s\S]*?<span>Главная<\/span>/, 'The first sidebar destination must be labelled Главная');
+assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The first sidebar destination must be labelled Желания');
 assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
 assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
 assert.match(homeMarkup, /id="wishlistSection"[\s\S]*?class="wish-progress"[\s\S]*?id="progressTrack"/, 'Progress must be integrated inside the wishlist card, not rendered as a separate panel');
@@ -248,7 +248,7 @@ assert.match(html, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.app-v
 assert.match(html, /\.app-view \.wish:active\s*\{[^}]*transform:\s*none !important/s, 'Tapping a wish must not scale the row and expose dark slivers');
 
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"[\s\S]*?else\s*\{\s*elements\.addWishToggle\.focus\(\)/, 'Any close path must restore focus only after the add-wish trigger is visible');
-assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
+assert.doesNotMatch(html, /wishes: "Главная"|id="appTopbarTitle"/, 'The redundant home title must not be added to the top bar');
 
 
 // Add-wish action placement: keep the disclosure after the entire wish list.
@@ -579,3 +579,14 @@ assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclo
 // Closed details must keep the menu panel out of layout and hit-testing on every viewport.
 assert.match(html, /#wishlistTools:not\(\[open\]\) > \.wishlist-tools-popover\s*\{\s*display:\s*none !important/s, 'Search and sort must be hidden until the three-dot menu is opened');
 assert.match(html, /#wishlistTools\[open\] > \.wishlist-tools-popover\s*\{\s*display:\s*grid\s*;?\s*\}/s, 'Search and sort must be shown when the three-dot menu is opened');
+
+
+// Mobile-first visual and gesture refinements.
+assert.doesNotMatch(html, /id="sidebarClose"|class="sidebar-close"/, 'The sidebar brand row must not contain a close cross');
+assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The sidebar home destination must use a neutral wishes label');
+assert.doesNotMatch(html, /<h1>Главная<\/h1>|id="appTopbarTitle"|>Главная<\//, 'The redundant Главная heading must be removed from the interface');
+assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure > \.add-wish-toggle\s*\{[^}]*align-items:\s*center[^}]*justify-content:\s*center/s, 'The bottom add-wish button contents must be centered both vertically and horizontally');
+assert.match(html, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must use the restored larger size');
+assert.match(html, /document\.addEventListener\("touchstart"[\s\S]*?document\.addEventListener\("touchmove"[\s\S]*?document\.addEventListener\("touchend"/, 'Mobile sidebar must support edge-swipe opening and swipe closing');
+assert.match(html, /touch\.clientX <= Math\.min\(28, window\.innerWidth \* 0\.07\)/, 'The drawer must open only from a deliberate left-edge swipe');
+assert.match(html, /if \(start\.mode === "open"\) openAppSidebar\(\);[\s\S]*?else closeAppSidebar\(\);/, 'Swipe direction must open and close the drawer predictably');
