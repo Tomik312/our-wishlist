@@ -436,7 +436,7 @@ assert.match(html, /color-scheme:\s*dark/i, 'The app must retain a dark native-c
 
 
 // Persistent theme switch — desktop/mobile control, light/dark palettes and Telegram chrome.
-assert.match(html, /<html lang="ru" data-theme="dark">/, 'Dark mode must remain the default theme');
+assert.match(html, /<html lang="ru" data-theme="light">/, 'Light mode must be the first-run default theme');
 assert.match(html, /id="themeToggle"[\s\S]*?aria-pressed="true"/, 'A labelled theme toggle must be available in the top navigation');
 assert.match(html, /id="themeToggleIcon"/, 'The theme toggle must expose its current icon');
 assert.match(html, /our-wishlist-theme-v1/, 'Theme preference must use a dedicated local storage key');
@@ -802,3 +802,11 @@ assert.doesNotMatch(html, /touch-action:\s*none\s*;/i,
   'The app must not globally disable touch gestures and zoom');
 assert.doesNotMatch(html, /touch-action:\s*pan-y\s*;/i,
   'No mobile pan-y restriction may unintentionally block pinch zoom');
+
+
+// Premium mobile-first home shell regression coverage.
+assert.match(html, /class="premium-hero"/, "The home screen must include the premium welcome hero");
+assert.match(html, /class="mobile-bottom-nav"/, "Mobile users must have persistent bottom navigation");
+assert.match(html, /class="sidebar-link mobile-nav-link[^"]*"[^>]*data-view="wishes"/, "Mobile wishes navigation must use the existing view router");
+assert.match(html, /class="sidebar-link mobile-nav-link[^"]*"[^>]*data-view="connection"/, "Mobile sharing navigation must use the existing view router");
+assert.match(html, /data-theme="light"/, "The first-run visual default must be the light theme");
