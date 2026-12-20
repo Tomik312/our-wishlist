@@ -199,7 +199,7 @@ assert.match(inviteBuilder, /Введи его в приложении, чтоб
 assert.match(inviteBuilder, /отмечать исполненные/, 'Invite copy must explain the shared-list benefit');
 const inviteMessageForTest = new Script(`(${inviteBuilderMatch[0]})("TEST-CODE")`).runInNewContext();
 assert.ok(inviteMessageForTest.includes("TEST-CODE"), 'Generated invitation must contain the actual invite code');
-assert.ok(inviteMessageForTest.includes("\\nhttps://t.me/OurWishlist812Bot"), 'Generated invitation must keep the bot link on a separate line');
+assert.ok(inviteMessageForTest.includes("\nhttps://t.me/OurWishlist812Bot"), 'Generated invitation must keep the bot link on a separate line');
 assert.match(html, /navigator\.clipboard\.writeText\(inviteMessage\)/, 'Share action must fall back to copying the full invitation');
 assert.match(html, /\.invite-actions[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/, 'Invitation actions must fit side by side on narrow phone screens');
 assert.match(html, /\.invite-actions \.connection-button[\s\S]*?min-height: 48px/, 'Mobile invitation actions must have comfortable touch targets');
