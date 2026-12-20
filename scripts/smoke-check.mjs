@@ -82,7 +82,7 @@ assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActiva
 assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
 assert.match(html, /button\.style\.backgroundColor = selected \? "#fff" : "transparent"/, 'Selected filter state must be visibly applied inline for WebView compatibility');
 assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
-assert.match(html, /id="wishSearch"[\s\S]*?type="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
+assert.match(html, /id="wishSearch"[\s\S]*?type="text"[\s\S]*?inputmode="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
 assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
 assert.match(html, /elements\.searchInput\.addEventListener\("input"/, 'Search must update immediately while typing');
 assert.match(html, /id="wishSearchClear"[\s\S]*?aria-label="Очистить поиск"[\s\S]*?hidden/, 'Search must provide an accessible clear button hidden until needed');
@@ -133,3 +133,7 @@ console.log('HTML structure and unique IDs: OK');
 console.log('Core wishlist, Supabase, Realtime and Telegram flows: OK');
 console.log('Responsive, accessibility and startup recovery markers: OK');
 console.log('No server-only Supabase credentials in frontend: OK');
+
+assert.match(html, /\.wish-search-clear\[hidden\] \{ display: none !important; \}/, "Clear button must stay hidden when the search is empty");
+assert.match(html, /\.wish-search-clear:not\(\[hidden\]\) \{ display: grid; \}/, "Clear button must appear when the search has text");
+assert.doesNotMatch(html, /id="wishSearch"[^>]*type="search"/, "Search must not show the browser-native duplicate clear icon");
