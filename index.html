@@ -609,6 +609,8 @@
     .join-row .wish-input { flex: 1; }
     .invite-code-wrap { margin-top: 10px; }
     .invite-code-row { margin-top: 6px; justify-content: space-between; }
+    .invite-actions { display: flex; flex: 0 0 auto; gap: 7px; }
+    .invite-actions .connection-button { min-height: 43px; }
     .invite-code-row strong {
       color: #b65f7d;
       font-size: 20px;
@@ -1111,6 +1113,19 @@
         border-radius: 23px;
         margin-bottom: 14px;
       }
+      .invite-code-row {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .invite-code-row strong { text-align: center; }
+      .invite-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .invite-actions .connection-button {
+        min-width: 0;
+        min-height: 48px;
+        padding: 8px 6px;
+        font-size: 12px;
+      }
       .join-row {
         flex-direction: column;
         align-items: stretch;
@@ -1191,7 +1206,10 @@
         <span class="tiny-label">Код для второго участника</span>
         <div class="invite-code-row">
           <strong id="inviteCodeText"></strong>
-          <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
+          <div class="invite-actions">
+            <button class="connection-button secondary" id="copyInviteButton" type="button">Копировать</button>
+            <button class="connection-button secondary" id="shareInviteButton" type="button">Поделиться</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1306,6 +1324,7 @@
         join: $("joinRoomButton"), inviteInput: $("inviteInput"),
         inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
         copyInvite: $("copyInviteButton"),
+        shareInvite: $("shareInviteButton"),
         participantList: $("participantList"),
         participantsCount: $("participantsCount"),
         filterBar: document.querySelector(".wish-filters"),
@@ -1331,6 +1350,7 @@
       let appReady = false;
       let addBusy = false;
       let copyBusy = false;
+      let shareBusy = false;
       const pendingWishActions = new Set();
       let editingWishId = null;
       let currentUserId = null;
@@ -1362,10 +1382,12 @@
         const disabled = !appReady || busy;
         elements.create.disabled = disabled;
         elements.join.disabled = disabled;
-        elements.copyInvite.disabled = disabled || copyBusy;
+        elements.copyInvite.disabled = disabled || copyBusy || shareBusy;
+        elements.shareInvite.disabled = disabled || copyBusy || shareBusy;
         elements.create.textContent = busy && busyAction === "create" ? "Создаём список…" : "Создать общий список";
         elements.join.textContent = busy && busyAction === "join" ? "Подключаемся…" : "Войти";
         elements.copyInvite.textContent = copyBusy ? "Копируем…" : "Копировать";
+        elements.shareInvite.textContent = shareBusy ? "Открываем…" : "Поделиться";
         elements.submit.disabled = addBusy || !roomId;
         elements.input.disabled = addBusy || !roomId;
         elements.submit.textContent = addBusy ? "Добавляем…" : "Добавить";
@@ -2257,6 +2279,41 @@
       });
       elements.create.addEventListener("click", createRoom);
       elements.join.addEventListener("click", joinRoom);
+      async function shareInvite() {
+        if (!appReady || busy || copyBusy || shareBusy || !inviteCode) return;
+        shareBusy = true;
+        updateActionButtons();
+        const inviteMessage =
+          "Присоединяйся к нашему общему списку желаний OurWishlist 💗\n\n" +
+          "1. Открой Telegram-бота: https://t.me/OurWishlist812Bot\n" +
+          "2. Нажми «Открыть наш вишлист».\n" +
+          "3. Введи код приглашения: " + inviteCode;
+        try {
+          if (typeof navigator.share === "function") {
+            await navigator.share({ title: "Приглашение в OurWishlist 💗", text: inviteMessage });
+            showToast("Приглашение готово к отправке 💌");
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(inviteMessage);
+            showToast("Текст приглашения скопирован");
+          } else {
+            showToast("Код приглашения: " + inviteCode);
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          try {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) throw error;
+            await navigator.clipboard.writeText(inviteMessage);
+            showToast("Приглашение скопировано");
+          } catch (_) {
+            showToast("Не удалось поделиться. Код: " + inviteCode);
+          }
+        } finally {
+          shareBusy = false;
+          updateActionButtons();
+        }
+      }
+
+      elements.shareInvite.addEventListener("click", shareInvite);
       elements.copyInvite.addEventListener("click", async () => {
         if (!appReady || busy || copyBusy || !inviteCode) return;
         copyBusy = true;

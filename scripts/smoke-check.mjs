@@ -34,6 +34,7 @@ const requiredIds = [
   'connectionStatus',
   'participantList',
   'wishSearchClear',
+  'shareInviteButton',
 ];
 
 for (const id of requiredIds) {
@@ -57,6 +58,7 @@ const requiredFlows = [
   'startEditingWish',
   'cancelEditingWish',
   'saveWishEdit',
+  'shareInvite',
 ];
 
 for (const flow of requiredFlows) {
@@ -137,3 +139,12 @@ console.log('No server-only Supabase credentials in frontend: OK');
 assert.match(html, /\.wish-search-clear\[hidden\] \{ display: none !important; \}/, "Clear button must stay hidden when the search is empty");
 assert.match(html, /\.wish-search-clear:not\(\[hidden\]\) \{ display: grid; \}/, "Clear button must appear when the search has text");
 assert.doesNotMatch(html, /id="wishSearch"[^>]*type="search"/, "Search must not show the browser-native duplicate clear icon");
+
+assert.match(html, /id="shareInviteButton"[\s\S]*?Поделиться/, 'Room invitation must provide a share action');
+assert.match(html, /typeof navigator\.share === "function"[\s\S]*?navigator\.share\(\{ title: "Приглашение в OurWishlist 💗", text: inviteMessage \}\)/, 'Share action must use the native share sheet when available');
+assert.match(html, /https:\/\/t\.me\/OurWishlist812Bot[\s\S]*?Код приглашения/, 'Shared invite text must explain how to open the bot and use the invite code');
+assert.match(html, /navigator\.clipboard\.writeText\(inviteMessage\)/, 'Share action must fall back to copying the full invitation');
+assert.match(html, /\.invite-actions[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/, 'Invitation actions must fit side by side on narrow phone screens');
+assert.match(html, /\.invite-actions \.connection-button[\s\S]*?min-height: 48px/, 'Mobile invitation actions must have comfortable touch targets');
+
+assert.doesNotMatch(html.slice(html.indexOf('async function shareInvite'), html.indexOf('elements.shareInvite.addEventListener')), /\\\\n/, 'Shared invitation must contain real newline escapes, not literal backslash-n text');
