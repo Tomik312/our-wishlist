@@ -97,7 +97,7 @@ assert.match(html, /data-filter="all"[\s\S]*?data-filter="active"[\s\S]*?data-fi
 assert.match(html, /filterBar\.addEventListener\("touchend", handleWishFilterActivation, \{ passive: false \}\)/, 'Filter buttons must support direct touch events in Telegram WebViews');
 assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActivation\)/, 'Filter buttons must retain mouse and keyboard click activation');
 assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
-assert.match(html, /button\.style\.backgroundColor = selected \? "#fff" : "transparent"/, 'Selected filter state must be visibly applied inline for WebView compatibility');
+assert.match(html, /button\.style\.backgroundColor = selected \? "rgba\(224, 139, 170, \.18\)" : "transparent"/, 'Selected filter state must use a dark-compatible pink tint inline for WebView compatibility');
 assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
 assert.match(html, /id="wishSearch"[\s\S]*?type="text"[\s\S]*?inputmode="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
 assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
@@ -256,12 +256,12 @@ assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-
 const iosVisualStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosVisualStart, -1, 'The iOS-inspired visual system must be present');
 const iosVisual = html.slice(iosVisualStart);
-assert.match(iosVisual, /--ios-background:\s*#b5a6b8/, 'The iOS surface palette must define the darker muted rose-grey background');
+assert.match(iosVisual, /--ios-background:\s*#17131b/, 'The iOS surface palette must define the deep-plum dark background');
 assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
 assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
 assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
 assert.match(iosVisual, /\.app-view \.done \.check-button\s*\{[^}]*background:\s*var\(--ios-accent-strong\)/s, 'Completed wishes must use the restrained iOS pink accent');
-assert.match(iosVisual, /\.wish-filters\s*\{[^}]*background:\s*#f0edf0/s, 'Wish filters must use a segmented-control surface');
+assert.match(iosVisual, /\.wish-filters\s*\{[^}]*background:\s*#302633/s, 'Wish filters must use a dark segmented-control surface');
 assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
 assert.match(iosVisual, /@media \(prefers-reduced-motion: reduce\)/, 'The iOS refresh must respect reduced-motion preferences');
 assert.match(iosVisual, /\.app-view \.connection-button:not\(\.secondary\)\s*\{/, 'Primary connection actions must share the refreshed action styling');
@@ -359,8 +359,24 @@ assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?\.sidebar-back
 const iosThemeStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosThemeStart, -1, 'iOS visual token block must remain present');
 const iosTheme = html.slice(iosThemeStart);
-assert.match(iosTheme, /--ios-background:\s*#b5a6b8/i, 'App background must use the visibly darker muted mauve-grey');
-assert.match(iosTheme, /--ios-surface:\s*#ffffff/i, 'Primary cards must remain white');
-assert.match(iosTheme, /--ios-secondary-surface:\s*#eee8ef/i, 'Secondary controls must remain distinct from the main canvas');
-assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\(135deg,\s*#c6b8c9 0%,\s*var\(--ios-background\) 52%,\s*#a99aaf 100%\)/s, 'Desktop and mobile app canvas must have a consistent darker gradient');
+assert.match(iosTheme, /--ios-background:\s*#17131b/i, 'App background must use the deep-plum dark canvas');
+assert.match(iosTheme, /--ios-surface:\s*#241e29/i, 'Primary cards must use a dark plum surface');
+assert.match(iosTheme, /--ios-secondary-surface:\s*#302834/i, 'Secondary controls must use a raised dark surface');
+assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\(135deg,\s*#211b25 0%,\s*var\(--ios-background\) 54%,\s*#120f16 100%\)/s, 'Desktop and mobile app canvas must use the deep dark gradient');
 assert.match(iosTheme, /body\s*\{[^}]*background:\s*var\(--ios-background\)/s, 'Outer page background must use the darker app token');
+
+
+// Full dark theme regression: major app surfaces, native controls and Telegram chrome.
+const darkThemeStart = html.lastIndexOf('/* OurWishlist — Dark theme:');
+assert.notEqual(darkThemeStart, -1, 'Full dark theme overrides must be present');
+const darkTheme = html.slice(darkThemeStart);
+assert.match(darkTheme, /color-scheme:\s*dark/i, 'Native controls must follow the dark color scheme');
+assert.match(darkTheme, /\.app-view \.panel\s*\{[^}]*background:\s*#241e29\s*!important/s, 'Main content cards must use dark surfaces');
+assert.match(darkTheme, /\.app-sidebar\s*\{[^}]*background:\s*rgba\(32, 26, 37, \.97\)\s*!important/s, 'Sidebar must use the dark navigation surface');
+assert.match(darkTheme, /\.app-topbar\s*\{[^}]*background:\s*rgba\(31, 26, 36, \.9\)\s*!important/s, 'Topbar must use the dark navigation surface');
+assert.match(darkTheme, /\.wish-search input,[\s\S]*?background:\s*#302834\s*!important/s, 'Search, sort and edit fields must use dark input surfaces');
+assert.match(darkTheme, /\.wish-menu-popover\s*\{[^}]*background:\s*rgba\(43, 35, 48, \.98\)\s*!important/s, 'Context menus must use dark surfaces');
+assert.match(darkTheme, /data-state="connected"\s*\{[^}]*background:\s*#20392e\s*!important/s, 'Connected status must retain a readable dark-green state');
+assert.match(html, /telegram\.setHeaderColor\("#211b25"\)/, 'Telegram header color must match the dark topbar');
+assert.match(html, /telegram\.setBackgroundColor\("#17131b"\)/, 'Telegram background color must match the dark canvas');
+assert.match(html, /button\.style\.backgroundColor = selected \? "rgba\(224, 139, 170, \.18\)" : "transparent"/, 'Selected filters must use a dark-compatible pink tint');
