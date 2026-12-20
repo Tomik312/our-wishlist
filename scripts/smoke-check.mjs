@@ -323,3 +323,5 @@ assert.match(secondaryDesign, /#viewConnection \.invite-actions\s*\{[^}]*display
 assert.match(secondaryDesign, /min-height:\s*48px/, 'Connection actions must retain comfortable tap targets');
 assert.match(secondaryDesign, /\.app-view \.empty\s*\{/, 'Empty states must match the shared application surfaces');
 assert.match(secondaryDesign, /\.app-view \.loading-state\s*\{/, 'Loading states must match the shared application surfaces');
+
+assert.match(secondaryDesign, /@supports selector\(\.connection-card:has\(#connectionActions\[hidden\]\)\)[\s\S]*?grid-column:\s*1 \/ -1/s, 'Connected shared access must use the full content width when room actions are hidden');
