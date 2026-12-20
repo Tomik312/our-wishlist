@@ -144,6 +144,62 @@ test("mobile sidebar changes sections and closes after navigation", async ({ bro
   } finally { await context.close(); }
 });
 
+
+test("shared-list participants adapt to dark and light themes", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await page.evaluate(() => {
+    document.querySelector("#connectionParticipantList").innerHTML = `
+      <article class="home-participant">
+        <span class="home-participant-avatar">A</span>
+        <div class="home-participant-info">
+          <div class="home-participant-name">Тестовый участник</div>
+          <div class="home-participant-state online">В сети</div>
+        </div>
+      </article>`;
+  });
+  const card = page.locator("#connectionParticipantList .home-participant");
+  const name = card.locator(".home-participant-name");
+  const light = await card.evaluate(el => ({
+    background: getComputedStyle(el).backgroundColor,
+    name: getComputedStyle(el.querySelector(".home-participant-name")).color
+  }));
+  await page.locator("#themeToggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const dark = await card.evaluate(el => ({
+    background: getComputedStyle(el).backgroundColor,
+    name: getComputedStyle(el.querySelector(".home-participant-name")).color,
+    state: getComputedStyle(el.querySelector(".home-participant-state")).color
+  }));
+  expect(dark.background).not.toBe(light.background);
+  expect(dark.name).not.toBe(light.name);
+  expect(dark.background).toBe("rgb(58, 48, 59)");
+  expect(dark.name).toBe("rgb(243, 234, 240)");
+  expect(dark.state).toBe("rgb(139, 209, 170)");
+  await screenshot(page, testInfo, "shared-participants-dark-theme.png");
+  await page.locator("#themeToggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(name).toHaveCSS("color", light.name);
+  await screenshot(page, testInfo, "shared-participants-light-theme.png");
+});
+
+
+test("shared visual shell uses our wording and soft block boundaries", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await expect(page.locator(".premium-hero-eyebrow")).toHaveText("НАШЕ ПРОСТРАНСТВО ДЛЯ МЕЧТ");
+  const heroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
+  expect(heroBorder).not.toBe("rgb(255, 255, 255)");
+  const shellBorder = await page.locator(".app-shell").evaluate(el => getComputedStyle(el).borderTopColor);
+  expect(shellBorder).not.toBe("rgb(255, 255, 255)");
+  await screenshot(page, testInfo, "our-space-organic-light.png");
+  await page.locator("#themeToggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const darkHeroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
+  expect(darkHeroBorder).not.toBe("rgb(255, 255, 255)");
+  await screenshot(page, testInfo, "our-space-organic-dark.png");
+});
+
 test("theme toggle changes the welcome hero for both themes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
