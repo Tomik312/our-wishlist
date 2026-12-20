@@ -199,9 +199,9 @@ assert.ok(
   homeMarkup.indexOf('id="progressTrack"') < homeMarkup.indexOf('id="wishlistSection"'),
   'Progress must appear above the wishlist on the home view',
 );
-assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure">\s*<summary class="add-wish-toggle" id="addWishToggle"[^>]*aria-controls="addWishComposer"/, 'The compact plus action must use a native collapsed disclosure');
+assert.match(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure">\s*<summary class="add-wish-toggle" id="addWishToggle"[^>]*aria-expanded="false"[^>]*aria-controls="addWishComposer"/, 'The compact plus action must use a native collapsed disclosure');
 assert.doesNotMatch(homeMarkup, /<details class="add-wish-disclosure" id="addWishDisclosure"[^>]*\sopen(?:[=>\s])/, 'The add-wish composer must start collapsed');
-assert.match(homeMarkup, /id="addWishComposer"[^>]*>[\s\S]*?id="addForm"/, 'The existing add form must remain inside the native disclosure');
+assert.match(homeMarkup, /<section class="panel add-card add-wish-composer" id="addWishComposer">[\s\S]*?id="addForm"/, 'The existing add form must remain inside the native disclosure');
 assert.match(html, /elements\.addWishDisclosure\.addEventListener\("toggle"/, 'The native disclosure must keep its accessible expanded state in sync');
 assert.match(html, /elements\.addWishDisclosure\.open = false;[\s\S]*?elements\.addWishToggle\.focus\(\)/, 'A successful add must close the composer and return focus to the plus control');
 assert.match(html, /wishes: "Главная"/, 'The top-bar title must use the home label');
