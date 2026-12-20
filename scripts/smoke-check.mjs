@@ -81,6 +81,11 @@ assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActiva
 assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
 assert.match(html, /button\.style\.backgroundColor = selected \? "#fff" : "transparent"/, 'Selected filter state must be visibly applied inline for WebView compatibility');
 assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
+assert.match(html, /id="wishSearch"[\s\S]*?type="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
+assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
+assert.match(html, /elements\.searchInput\.addEventListener\("input"/, 'Search must update immediately while typing');
+assert.match(html, /Ничего не найдено/, 'Search must show a useful empty state when no wishes match');
+assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
 assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"/, 'Wishlist must provide all four sorting modes');
 assert.match(html, /\.select\("id, text, done, created_at"\)/, 'Wish creation timestamps must be loaded for accurate date sorting');
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
