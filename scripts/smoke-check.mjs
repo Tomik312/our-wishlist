@@ -256,7 +256,7 @@ assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-
 const iosVisualStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosVisualStart, -1, 'The iOS-inspired visual system must be present');
 const iosVisual = html.slice(iosVisualStart);
-assert.match(iosVisual, /--ios-background:\s*#e3dbe4/, 'The iOS surface palette must define the darker muted rose-grey background');
+assert.match(iosVisual, /--ios-background:\s*#cfc4d1/, 'The iOS surface palette must define the darker muted rose-grey background');
 assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
 assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
 assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
