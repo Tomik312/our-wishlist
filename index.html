@@ -7588,6 +7588,40 @@
       .invite-actions { grid-template-columns:1fr; }
     }
 
+
+    /* Recovery, loading and mobile keyboard behavior */
+    .network-status { position:sticky; top:0; z-index:12; padding:10px 18px; border-bottom:1px solid #f0d8c9; color:#885b34; background:#fff3e5; font-size:11px; font-weight:650; line-height:1.45; text-align:center; }
+    .network-status[hidden] { display:none !important; }
+    .loading-state { display:grid; gap:13px; padding:18px 0 6px; color:#a28e98; font-size:12px; }
+    .loading-label { display:block; padding:0 2px; }
+    .wish-loading-skeletons { display:grid; gap:10px; }
+    .wish-skeleton { display:grid; gap:9px; min-height:76px; padding:15px 16px; border:1px solid #f1e5e9; border-radius:17px; background:rgba(255,255,255,.82); }
+    .wish-skeleton-line,.wish-skeleton-detail { display:block; height:12px; border-radius:8px; background:linear-gradient(90deg,#f4e9ed 20%,#fff5f7 45%,#f4e9ed 70%); background-size:220% 100%; animation:wish-shimmer 1.35s ease-in-out infinite; }
+    .wish-skeleton-line { width:58%; }
+    .wish-skeleton-detail { width:82%; height:9px; opacity:.75; }
+    .wish-skeleton:nth-child(2) .wish-skeleton-line { width:72%; }
+    .wish-skeleton:nth-child(3) .wish-skeleton-line { width:46%; }
+    @keyframes wish-shimmer { from { background-position:100% 0; } to { background-position:-100% 0; } }
+    .empty { display:grid; justify-items:center; gap:9px; min-width:0; padding:34px 18px; border:1px dashed #e9d4dc; border-radius:18px; color:#93808a; background:rgba(255,255,255,.68); text-align:center; }
+    .empty-emoji { font-size:32px; line-height:1.2; }
+    .empty strong { color:#55414c; font:600 19px Georgia,"Times New Roman",serif; }
+    .empty-description { max-width:440px; color:#9a8791; font-size:12px; line-height:1.55; }
+    .state-retry { min-height:48px; padding:0 17px; margin-top:5px; border:0; border-radius:12px; color:#fff; background:#bf6483; font-size:12px; font-weight:700; cursor:pointer; }
+    .toast { max-width:min(92vw,460px); padding:12px 17px; border:1px solid rgba(255,255,255,.12); border-radius:14px; box-shadow:0 10px 32px rgba(48,33,42,.22); }
+    .mobile-bottom-nav { transition:transform .18s ease,opacity .18s ease; }
+    @media (max-width:760px) {
+      .network-status { top:calc(58px + env(safe-area-inset-top,0px)); padding:10px 14px; }
+      html.keyboard-open .mobile-bottom-nav { transform:translateY(110%); opacity:0; pointer-events:none; }
+      html.keyboard-open .app-content { padding-bottom:18px; }
+      .loading-state { padding-top:12px; }
+      .wish-skeleton { min-height:70px; padding:13px; }
+      .empty { padding:30px 15px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .wish-skeleton-line,.wish-skeleton-detail { animation:none; }
+      .mobile-bottom-nav { transition:none; }
+    }
+
 </style>
 </head>
 <body>
@@ -7626,6 +7660,7 @@
         </button>
         <span class="app-topbar-tag">ВМЕСТЕ ♡</span>
       </header>
+      <div class="network-status" id="networkStatus" role="status" aria-live="polite" hidden></div>
 
       <div class="app-content">
         <section class="app-view" id="viewWishes" data-app-view="wishes">
@@ -7802,7 +7837,7 @@
         list: $("wishList"), count: $("progressCount"), fill: $("progressFill"),
         track: $("progressTrack"), note: $("progressNote"), form: $("addForm"),
         input: $("wishInput"), descriptionInput: $("wishDescriptionInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
-        sparkles: $("sparkleLayer"), toast: $("toast"),
+        sparkles: $("sparkleLayer"), toast: $("toast"), networkStatus: $("networkStatus"),
         status: $("connectionStatus"), help: $("connectionHelp"),
         actions: $("connectionActions"), create: $("createRoomButton"),
         join: $("joinRoomButton"), inviteInput: $("inviteInput"),
@@ -8157,7 +8192,24 @@
         elements.list.replaceChildren();
         const state = document.createElement("div");
         state.className = "loading-state";
-        state.textContent = message;
+        state.setAttribute("role", "status");
+        const label = document.createElement("span");
+        label.className = "loading-label";
+        label.textContent = message;
+        const skeletons = document.createElement("div");
+        skeletons.className = "wish-loading-skeletons";
+        skeletons.setAttribute("aria-hidden", "true");
+        for (let index = 0; index < 3; index += 1) {
+          const skeleton = document.createElement("div");
+          skeleton.className = "wish-skeleton";
+          const line = document.createElement("span");
+          line.className = "wish-skeleton-line";
+          const detail = document.createElement("span");
+          detail.className = "wish-skeleton-detail";
+          skeleton.append(line, detail);
+          skeletons.appendChild(skeleton);
+        }
+        state.append(label, skeletons);
         elements.list.appendChild(state);
         elements.list.setAttribute("aria-busy", "true");
       }
@@ -9362,7 +9414,51 @@
         elements.inviteInput.value = elements.inviteInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
       });
 
+      function updateNetworkStatus() {
+        if (!elements.networkStatus) return;
+        const offline = navigator.onLine === false;
+        elements.networkStatus.hidden = !offline;
+        elements.networkStatus.textContent = offline
+          ? "Нет подключения к интернету. Изменения пока не синхронизируются."
+          : "";
+      }
+
+      window.addEventListener("offline", () => {
+        updateNetworkStatus();
+        showToast("Нет подключения. Проверь интернет.");
+      });
+
+      window.addEventListener("online", async () => {
+        updateNetworkStatus();
+        if (!roomId) return;
+        showToast("Соединение восстановлено. Обновляем список…");
+        try {
+          await loadRoomItems();
+          await refreshRoomProfiles();
+          showToast("Список синхронизирован");
+        } catch (error) {
+          console.warn("Не удалось обновить список после восстановления соединения:", error);
+          showToast("Не удалось обновить список. Попробуй ещё раз.");
+        }
+      });
+
+      function syncKeyboardVisibility() {
+        const viewport = window.visualViewport;
+        if (!viewport) return;
+        const keyboardOpen = window.matchMedia("(max-width: 760px)").matches &&
+          document.documentElement.clientHeight - viewport.height > 130;
+        document.documentElement.classList.toggle("keyboard-open", keyboardOpen);
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncKeyboardVisibility);
+        window.visualViewport.addEventListener("scroll", syncKeyboardVisibility);
+        syncKeyboardVisibility();
+      }
+
       async function init() {
+        updateNetworkStatus();
+        syncKeyboardVisibility();
         elements.status.textContent = "Подключаемся…";
         elements.status.dataset.state = "loading";
         elements.help.textContent = "Проверяем подключение и загружаем общий список.";
