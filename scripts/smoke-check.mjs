@@ -508,3 +508,15 @@ assert.match(compactComposer, /padding:\s*8px 9px/s, 'Expanded composer padding 
 assert.match(compactComposer, /\.add-wish-composer \.wish-input,[\s\S]*?\.add-wish-composer \.add-button\s*\{[^}]*min-height:\s*42px/s, 'Composer fields and action must retain a comfortable compact height');
 assert.match(compactComposer, /\.add-wish-composer-heading\s*\{[^}]*margin-bottom:\s*6px/s, 'Composer heading spacing must be reduced');
 assert.match(compactComposer, /@media \(max-width: 350px\)[\s\S]*?max-width:\s*100%/s, 'Composer must still fit the narrowest supported phone widths');
+
+
+// Strong compact wish composer dimensions — keep the expanded card visibly smaller.
+const tighterComposerStart = html.lastIndexOf('/* Strongly compact wish composer: visibly smaller card and controls. */');
+assert.notEqual(tighterComposerStart, -1, 'The stronger compact composer overrides must be present');
+const tighterComposer = html.slice(tighterComposerStart, html.lastIndexOf('</style>'));
+assert.match(tighterComposer, /max-width:\s*300px/s, 'Desktop expanded composer must stay within 300px');
+assert.match(tighterComposer, /@media \(max-width: 760px\)[\s\S]*?max-width:\s*250px/s, 'Mobile expanded composer must stay within 250px');
+assert.match(tighterComposer, /\.add-wish-close\s*\{[^}]*flex:\s*0 0 32px[^}]*width:\s*32px[^}]*height:\s*32px/s, 'Composer close button must be reduced to 32px');
+assert.match(tighterComposer, /\.add-wish-composer \.wish-input,[\s\S]*?\.add-wish-composer \.add-button\s*\{[^}]*min-height:\s*36px[^}]*height:\s*36px/s, 'Composer fields and action must be reduced to 36px');
+assert.match(tighterComposer, /padding:\s*7px 8px/s, 'Composer padding must be tightened');
+assert.match(tighterComposer, /\.add-wish-composer-heading\s*\{[^}]*margin-bottom:\s*4px/s, 'Composer header spacing must be compact');
