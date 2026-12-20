@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fff4f5">
+  <meta name="theme-color" content="#fff8f7">
   <title>Список наших желаний 💗</title>
 
   <!-- Официальный SDK Telegram Mini Apps -->
@@ -630,6 +630,266 @@
         transition-duration: .01ms !important;
       }
     }
+
+    /* Premium finish and responsive polish */
+    :root {
+      --ink: #3e3039;
+      --muted: #84737d;
+      --pink: #e39ab1;
+      --pink-dark: #c45f82;
+      --cream: #fff8f7;
+      --line: rgba(151, 101, 122, .14);
+      --shadow: 0 18px 48px rgba(98, 59, 78, .095);
+      --surface: rgba(255, 255, 255, .88);
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      min-height: var(--tg-viewport-stable-height, 100dvh);
+      padding:
+        max(20px, env(safe-area-inset-top, 0px))
+        max(16px, env(safe-area-inset-right, 0px))
+        max(28px, env(safe-area-inset-bottom, 0px))
+        max(16px, env(safe-area-inset-left, 0px));
+      background:
+        radial-gradient(ellipse at 12% 2%, rgba(255, 218, 229, .82), transparent 38%),
+        radial-gradient(ellipse at 92% 22%, rgba(255, 232, 214, .72), transparent 36%),
+        radial-gradient(ellipse at 50% 100%, rgba(235, 224, 250, .48), transparent 42%),
+        linear-gradient(145deg, #fff7f8 0%, #fffaf5 54%, #f8f4fc 100%);
+    }
+
+    .app { max-width: 600px; }
+    .hero { padding: 20px 8px 27px; }
+    .hero-heart {
+      border: 1px solid rgba(255, 255, 255, .92);
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(255,239,245,.78));
+      box-shadow: 0 14px 34px rgba(164, 99, 127, .14), inset 0 1px 0 rgba(255,255,255,.9);
+      animation: heart-float 7s ease-in-out infinite;
+    }
+    @keyframes heart-float {
+      0%, 100% { transform: rotate(-5deg) translateY(0); }
+      50% { transform: rotate(-2deg) translateY(-4px); }
+    }
+    h1 { color: #3c2d36; letter-spacing: -1.15px; }
+    .subtitle { color: #8b7882; font-size: 14px; }
+
+    .panel {
+      border: 1px solid rgba(255, 255, 255, .94);
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(255,250,251,.82));
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.9);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+    }
+    .connection-card,
+    .participants-card,
+    .progress-card,
+    .list-card,
+    .add-card { margin-bottom: 18px; }
+    .section-heading { margin-bottom: 15px; }
+    h2 { color: #453540; }
+    .connection-help { font-size: 13px; line-height: 1.6; }
+    .connection-actions { gap: 12px; }
+
+    .connection-button {
+      min-height: 47px;
+      padding: 11px 17px;
+      border: 1px solid rgba(255,255,255,.48);
+      border-radius: 15px;
+      background: linear-gradient(135deg, #e99db5, #d9789a);
+      box-shadow: 0 8px 20px rgba(199, 96, 132, .16);
+    }
+    .connection-button.secondary {
+      border-color: rgba(196, 95, 130, .14);
+      color: #a45170;
+      background: linear-gradient(145deg, #fff3f6, #ffedf2);
+      box-shadow: none;
+    }
+    .join-row { gap: 9px; }
+    .join-row .wish-input { min-height: 48px; }
+    .invite-code-row strong {
+      color: #ad5878;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 2.5px;
+    }
+
+    .participants-list { gap: 11px; }
+    .participant {
+      min-height: 64px;
+      border-color: rgba(151, 101, 122, .13);
+      background: rgba(255, 252, 252, .92);
+    }
+    .participant-avatar {
+      border-radius: 15px;
+      background: linear-gradient(145deg, #ffe4ec, #fff1df);
+    }
+    .participant-state.online { color: #3b9875; animation: none; }
+
+    .progress-card,
+    .list-card,
+    .add-card,
+    .participants-card,
+    .connection-card { padding: 19px; }
+    .progress-track {
+      height: 12px;
+      background: #f6e8ed;
+      box-shadow: inset 0 1px 2px rgba(105, 65, 83, .06);
+    }
+    .progress-fill {
+      background: linear-gradient(90deg, #dc82a0, #efb9c9 58%, #f2c4a2);
+      box-shadow: 0 2px 8px rgba(211, 113, 151, .2);
+    }
+
+    .wish-list { gap: 11px; }
+    .wish {
+      min-height: 64px;
+      padding: 11px 13px;
+      border-color: rgba(151, 101, 122, .13);
+      border-radius: 19px;
+      background: rgba(255, 253, 253, .92);
+    }
+    .wish.done {
+      background: linear-gradient(100deg, rgba(255,245,248,.98), rgba(255,252,250,.96));
+      border-color: rgba(220, 144, 169, .3);
+    }
+    .check-button {
+      flex-basis: 40px;
+      width: 40px;
+      height: 40px;
+      border-width: 1.6px;
+      border-color: #e6b9c8;
+      background: #fffdfd;
+      font-size: 16px;
+    }
+    .done .check-button {
+      color: #fff;
+      background: linear-gradient(145deg, #df8ba6, #c96789);
+      box-shadow: 0 5px 12px rgba(190, 91, 128, .18);
+    }
+    .wish-text { font-size: 14.5px; }
+    .delete-button {
+      flex-basis: 40px;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      color: #aa8e9b;
+      font-size: 21px;
+    }
+    .empty { padding: 32px 14px 30px; line-height: 1.55; }
+    .empty-emoji { margin-bottom: 11px; font-size: 34px; }
+    .empty strong { font-size: 15px; }
+
+    .wish-input {
+      min-height: 49px;
+      padding: 13px 15px;
+      border-color: rgba(181, 126, 148, .22);
+      border-radius: 16px;
+      background: rgba(255, 253, 253, .96);
+    }
+    .wish-input:focus {
+      border-color: #d783a0;
+      box-shadow: 0 0 0 4px rgba(215, 131, 160, .13);
+    }
+    .add-form { gap: 9px; }
+    .add-button {
+      min-height: 49px;
+      padding: 0 19px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #df8da8, #c9698b);
+      box-shadow: 0 8px 18px rgba(190, 91, 128, .2);
+    }
+    .footer-note {
+      padding: 2px 8px 0;
+      color: #988590;
+      font-size: 12px;
+    }
+    .toast {
+      bottom: max(22px, env(safe-area-inset-bottom, 0px));
+      border-color: rgba(255,255,255,.95);
+      background: rgba(255, 255, 255, .96);
+      box-shadow: 0 14px 38px rgba(78, 47, 63, .14);
+    }
+    .loading-state {
+      min-height: 112px;
+      align-content: center;
+      gap: 11px;
+    }
+    .state-retry {
+      min-height: 44px;
+      margin-top: 15px;
+      padding: 10px 17px;
+      border: 1px solid rgba(196, 95, 130, .16);
+      border-radius: 14px;
+      color: #9e4c6b;
+      background: linear-gradient(145deg, #fff2f6, #ffedf2);
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .state-retry:active { transform: scale(.97); }
+    button { touch-action: manipulation; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .panel:hover {
+        border-color: rgba(232, 183, 200, .78);
+        box-shadow: 0 21px 54px rgba(98, 59, 78, .11), inset 0 1px 0 rgba(255,255,255,.95);
+      }
+      .state-retry:hover { box-shadow: 0 7px 18px rgba(190, 91, 128, .13); }
+    }
+
+    @media (max-width: 430px) {
+      body {
+        padding:
+          max(16px, env(safe-area-inset-top, 0px))
+          max(12px, env(safe-area-inset-right, 0px))
+          max(26px, env(safe-area-inset-bottom, 0px))
+          max(12px, env(safe-area-inset-left, 0px));
+      }
+      .hero { padding: 14px 4px 22px; }
+      .hero-heart {
+        width: 56px;
+        height: 56px;
+        border-radius: 20px;
+        font-size: 27px;
+      }
+      .connection-card,
+      .participants-card,
+      .progress-card,
+      .list-card,
+      .add-card {
+        padding: 15px;
+        border-radius: 23px;
+        margin-bottom: 14px;
+      }
+      .join-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .join-row .connection-button {
+        width: 100%;
+        min-height: 47px;
+      }
+      .wish { gap: 9px; padding: 10px 11px; }
+      .check-button, .delete-button {
+        flex-basis: 40px;
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .add-form { flex-direction: column; }
+      .add-button { width: 100%; }
+      .participants-list { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-heart { animation: none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -852,9 +1112,18 @@
         state.className = "empty";
         const title = document.createElement("strong");
         title.textContent = "Не удалось загрузить желания";
+        const emoji = document.createElement("span");
+        emoji.className = "empty-emoji";
+        emoji.setAttribute("aria-hidden", "true");
+        emoji.textContent = "☁️";
         const description = document.createElement("span");
         description.textContent = message;
-        state.append(title, description);
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "state-retry";
+        retry.textContent = "Повторить загрузку";
+        retry.addEventListener("click", () => window.location.reload());
+        state.append(emoji, title, description, retry);
         elements.list.appendChild(state);
         elements.list.setAttribute("aria-busy", "false");
       }
@@ -1339,6 +1608,8 @@
           try {
             telegram.ready();
             telegram.expand();
+            if (typeof telegram.setHeaderColor === "function") telegram.setHeaderColor("#fff8f7");
+            if (typeof telegram.setBackgroundColor === "function") telegram.setBackgroundColor("#fff8f7");
           } catch (error) {
             console.warn("Telegram WebApp init:", error);
           }
@@ -1392,13 +1663,14 @@
       init().catch(error => {
         console.error("Ошибка запуска:", error);
         appReady = false;
+        const friendlyMessage = getFriendlyError(error, "Проверь подключение и открой приложение снова.");
         elements.status.textContent = "Ошибка подключения";
         elements.status.dataset.state = "error";
-        elements.help.textContent = getFriendlyError(error, "Проверь подключение и открой приложение снова.");
+        elements.help.textContent = friendlyMessage;
         elements.actions.hidden = false;
         updateActionButtons();
-        renderListLoading("Не удалось загрузить список. Проверь подключение и перезапусти приложение.");
-        showToast("Ошибка запуска: " + getFriendlyError(error, "Проверь подключение."));
+        renderListError(friendlyMessage + " Данные не удалены. Можно попробовать ещё раз.");
+        showToast("Ошибка запуска: " + friendlyMessage);
       });
     })();
   </script>
