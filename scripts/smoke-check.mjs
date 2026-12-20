@@ -455,3 +455,10 @@ assert.match(mobileFirstStyles, /\.app-view \.wish:active\s*\{\s*transform:\s*no
 assert.match(mobileFirstStyles, /\.app-view \.wish-filters\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s, 'Wish filters must remain evenly sized on phones');
 assert.match(mobileFirstStyles, /\.app-view \.participants-list\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Participant cards must stack on phones');
 assert.match(mobileFirstStyles, /env\(safe-area-inset-bottom, 0px\)/, 'Mobile content must respect the device bottom safe area');
+
+
+// Edge API error responses must not disclose raw provider/database exception details.
+const edgeErrorHandler = edgeApi.slice(edgeApi.lastIndexOf('} catch (error)'));
+assert.match(edgeErrorHandler, /console\.error\("OurWishlist API error:", detail \|\| String\(error\)\)/, 'Edge API must retain server-side diagnostics');
+assert.match(edgeErrorHandler, /return json\(\{ error: "Не удалось выполнить запрос\. Попробуйте позже\." \}, 500\)/, 'Edge API must return a generic server error instead of leaking internal details');
+assert.doesNotMatch(edgeErrorHandler, /return json\(\{ error: detail/, 'Raw internal error details must never be returned to the client');

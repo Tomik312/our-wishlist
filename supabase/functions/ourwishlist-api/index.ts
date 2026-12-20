@@ -305,6 +305,7 @@ Deno.serve(async (req: Request) => {
         ? String((error as { message: unknown }).message)
         : JSON.stringify(error));
     console.error("OurWishlist API error:", detail || String(error));
-    return json({ error: detail || "Internal error" }, 400);
+    // Keep diagnostic details in server logs; never expose database/provider internals to clients.
+    return json({ error: "Не удалось выполнить запрос. Попробуйте позже." }, 500);
   }
 });
