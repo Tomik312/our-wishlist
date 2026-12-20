@@ -566,3 +566,8 @@ assert.match(homeMarkup, /id="homeParticipantList"/, 'Participant avatars and on
 assert.match(html, /const targets = \[[\s\S]*?elements\.participantList[\s\S]*?\$\("homeParticipantList"\)/, 'Participant updates must render to both home and participants views');
 assert.match(html, /node\.hidden = !isActive;[\s\S]*?node\.setAttribute\("aria-hidden", String\(!isActive\)\);[\s\S]*?node\.inert = !isActive;/, 'View switching must hide and deactivate every inactive view');
 assert.match(html, /#viewWishes\[hidden\],[\s\S]*?#viewConnection\[hidden\]\s*\{\s*display:\s*none !important/s, 'Hidden navigation views must remain hidden despite later layout styles');
+
+
+// Keep the overflow menu clear of the progress counter in the wishlist header.
+assert.match(html, /#wishProgress \.progress-count\s*\{[^}]*margin-right:\s*44px/s, 'The progress counter must reserve space for the top-right tools menu');
+assert.match(html, /@media \(max-width: 760px\)[\s\S]*?#wishProgress \.progress-count\s*\{[^}]*margin-right:\s*46px/s, 'Mobile progress counter must reserve space for the top-right tools menu');
