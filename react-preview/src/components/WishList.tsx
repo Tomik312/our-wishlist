@@ -1,0 +1,173 @@
+import { useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { renderInRegion } from "./renderInRegion";
+
+type Id = string | number;
+
+type Wish = {
+  id: Id;
+  text: string;
+  description?: string;
+  done: boolean;
+  priority?: number;
+};
+
+type RowState = {
+  wish: Wish;
+  editing: boolean;
+  pending: boolean;
+  completed: boolean;
+  url: string;
+};
+
+type Actions = {
+  toggle: (id: Id) => void;
+  edit: (id: Id) => void;
+  save: (id: Id, title: string, url: string, description: string) => void;
+  cancel: (id: Id) => void;
+  remove: (id: Id) => void;
+  prioritize: (id: Id, priority: number) => void;
+  openLink: (event: MouseEvent<HTMLAnchorElement>, url: string) => void;
+};
+
+type ListState =
+  | { kind: "loading" | "error"; message: string }
+  | { kind: "empty"; initial: boolean; icon: string; title: string; message: string }
+  | { kind: "rows"; rows: RowState[]; actions: Actions };
+
+const priorityOptions = [
+  { value: 3, label: "Очень хочется", icon: "✿", className: "high" },
+  { value: 2, label: "В планах", icon: "♡", className: "normal" },
+  { value: 1, label: "Когда-нибудь", icon: "🌱", className: "low" }
+];
+
+function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; pending: boolean; actions: Actions }) {
+  const title = useRef<HTMLInputElement>(null);
+  const description = useRef<HTMLTextAreaElement>(null);
+  const link = useRef<HTMLInputElement>(null);
+  const save = () => actions.save(wish.id, title.current!.value, link.current!.value, description.current!.value);
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      save();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      actions.cancel(wish.id);
+    }
+  };
+
+  return <>
+    <div className="wish-edit-fields" onKeyDown={onKeyDown}>
+      <input ref={title} className="wish-edit-input" type="text" maxLength={500}
+        defaultValue={wish.text} aria-label="Изменить текст желания" />
+      <textarea ref={description} className="wish-edit-description-input" rows={2} maxLength={1200}
+        defaultValue={wish.description} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
+      <input ref={link} className="wish-edit-url-input" type="text" inputMode="url" maxLength={2048}
+        defaultValue={url} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
+    </div>
+    <div className="wish-edit-actions">
+      <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" disabled={pending} onClick={save}>✓</button>
+      <button className="wish-edit-action cancel" type="button" aria-label="Отменить редактирование" disabled={pending} onClick={() => actions.cancel(wish.id)}>×</button>
+    </div>
+  </>;
+}
+
+function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: number; pending: boolean; actions: Actions }) {
+  const popover = useRef<HTMLDivElement>(null);
+  const summary = useRef<HTMLElement>(null);
+  const details = useRef<HTMLDetailsElement>(null);
+  function handleToggle(event: SyntheticEvent<HTMLDetailsElement>) {
+    const menu = event.currentTarget;
+    const row = menu.closest(".wish");
+    row?.classList.toggle("menu-open", menu.open);
+    menu.classList.remove("opens-upward");
+    if (!menu.open) {
+      if (document.activeElement === summary.current) summary.current?.blur();
+      return;
+    }
+    menu.closest("#wishList")?.querySelectorAll<HTMLDetailsElement>(".wish-menu[open]").forEach(other => {
+      if (other !== menu) other.open = false;
+    });
+    const bounds = menu.getBoundingClientRect();
+    const height = popover.current?.getBoundingClientRect().height ?? 0;
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    menu.classList.toggle("opens-upward", bottom - bounds.bottom - 8 < height && bounds.top - top - 8 >= height);
+  }
+  return <div className="wish-actions">
+    <details ref={details} className={"wish-menu" + (pending ? " is-busy" : "")} onToggle={handleToggle}>
+      <summary ref={summary} className="wish-more-button" title="Действия с желанием"
+        aria-label={"Действия с желанием: " + wish.text} aria-disabled={pending || undefined}
+        tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}>⋯</summary>
+      <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
+        <div className="wish-menu-priority">
+          <span className="wish-menu-caption">Приоритет</span>
+          {priorityOptions.map(option =>
+            <button key={option.value} type="button"
+              className={"wish-menu-item wish-menu-priority-option" + (priority === option.value ? " is-selected" : "")}
+              disabled={pending} aria-pressed={priority === option.value}
+              onClick={() => {
+                if (details.current) details.current.open = false;
+                actions.prioritize(wish.id, option.value);
+              }}>{option.icon + " " + option.label}</button>
+          )}
+        </div>
+        <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}>✎ Изменить</button>
+        <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
+          onClick={() => actions.remove(wish.id)}>{pending ? "… Удаление" : "⌫ Удалить"}</button>
+      </div>
+    </details>
+  </div>;
+}
+
+function WishRow({ row, actions }: { row: RowState; actions: Actions }) {
+  const { wish, editing, pending, completed, url } = row;
+  const priority = priorityOptions.find(option => option.value === Number(wish.priority)) ?? priorityOptions[1];
+  const label = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
+  return <article className={["wish", wish.done && "done", completed && "just-completed", editing && "is-editing"].filter(Boolean).join(" ")}
+    data-wish-id={String(wish.id)} data-priority={priority.value} tabIndex={-1}>
+    <button className="check-button" type="button" title={label} aria-label={label} aria-pressed={wish.done}
+      aria-busy={pending} disabled={pending || editing} onClick={() => actions.toggle(wish.id)}>
+      <span className="wish-check-mark" aria-hidden="true">✓</span>
+    </button>
+    {editing
+      ? <EditFields wish={wish} url={url} pending={pending} actions={actions} />
+      : <>
+        <div className="wish-content">
+          <span className="wish-text">{wish.text}</span>
+          {wish.description && <p className="wish-description">{wish.description}</p>}
+          <span className={"wish-priority-badge " + priority.className} data-priority={priority.value}
+            aria-label={"Приоритет: " + priority.label}>{priority.icon + " " + priority.label}</span>
+          {url && <a className="wish-link" href={url} target="_blank" rel="noopener noreferrer"
+            aria-label={"Открыть ссылку для желания: " + wish.text}
+            onClick={event => actions.openLink(event, url)}>Открыть ссылку ↗</a>}
+        </div>
+        <WishMenu wish={wish} priority={priority.value} pending={pending} actions={actions} />
+      </>}
+  </article>;
+}
+
+function WishList({ model }: { model: ListState }) {
+  if (model.kind === "loading") return <div className="loading-state" role="status">
+    <span className="loading-label">{model.message}</span>
+    <div className="wish-loading-skeletons" aria-hidden="true">
+      {[0, 1, 2].map(key => <div className="wish-skeleton" key={key}>
+        <span className="wish-skeleton-line" /><span className="wish-skeleton-detail" />
+      </div>)}
+    </div>
+  </div>;
+  if (model.kind === "error") return <div className="empty">
+    <span className="empty-emoji" aria-hidden="true">☁️</span><strong>Не удалось загрузить желания</strong>
+    <span>{model.message}</span><button className="state-retry" type="button" onClick={() => location.reload()}>Повторить загрузку</button>
+  </div>;
+  if (model.kind === "empty") return <div className={model.initial ? "empty empty-wishlist" : "empty"}>
+    <span className="empty-emoji" aria-hidden="true">{model.icon}</span><strong>{model.title}</strong>
+    <span className={model.initial ? "empty-description" : undefined}>{model.message}</span>
+  </div>;
+  if (model.kind === "rows") return <>{model.rows.map(row => <WishRow key={row.wish.id} row={row} actions={model.actions} />)}</>;
+  return null;
+}
+
+export function paintWishList(host: HTMLElement, state: ListState) {
+  renderInRegion(host, <WishList model={state} />);
+}

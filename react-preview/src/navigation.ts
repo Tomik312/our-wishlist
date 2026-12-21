@@ -1,0 +1,32 @@
+import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+
+export type Screen = "wishes" | "connection" | "support";
+let screen: Screen = "wishes";
+let onIntent: (next: Screen) => void = () => {};
+const subscribers = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  subscribers.add(listener);
+  return () => { subscribers.delete(listener); };
+}
+export function useScreen() {
+  return useSyncExternalStore(subscribe, () => screen);
+}
+export function selectScreen(next: Screen) {
+  if (screen === next) return;
+  screen = next;
+  flushSync(() => subscribers.forEach(notify => notify()));
+}
+export function bindScreenNavigation(navigate: (next: Screen) => void) {
+  onIntent = navigate;
+}
+export function navigationProps(target: Screen, active: Screen) {
+  const selected = target === active;
+  return { className: selected ? "sidebar-link is-active" : "sidebar-link",
+    "aria-current": selected ? "page" as const : undefined, onClick: () => onIntent(target) };
+}
+export function screenProps(target: Screen, active: Screen) {
+  const hidden = target !== active;
+  return { hidden, inert: hidden, "aria-hidden": hidden };
+}

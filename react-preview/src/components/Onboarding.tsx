@@ -1,0 +1,35 @@
+import { experienceAction, useExperience } from "../experience";
+
+export function Onboarding() {
+  const { coach } = useExperience();
+  const last = coach.index === coach.total - 1;
+  return <div className="onboarding-overlay is-intro" id="onboardingOverlay" hidden={!coach.open} aria-hidden={!coach.open}>
+    <div className="onboarding-dim" aria-hidden="true" />
+    <div className="onboarding-spotlight" id="onboardingSpotlight" aria-hidden="true" />
+    <section className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
+      <div className="onboarding-card-top">
+        <span className="onboarding-illustration" id="onboardingIcon" aria-hidden="true">{coach.icon}</span>
+        <button className="onboarding-close" id="onboardingClose" type="button" aria-label="Закрыть обучение" onClick={() => experienceAction("finish")}>×</button>
+      </div>
+      <p className="onboarding-kicker" id="onboardingKicker">{coach.kicker}</p>
+      <div className="onboarding-progress-row">
+        <span className="onboarding-counter" id="onboardingCounter">
+          {coach.index === 0 ? "Добро пожаловать" : "Знакомство · " + coach.index + " из " + (coach.total - 1)}
+        </span>
+        <div className="onboarding-progress" id="onboardingProgress" aria-hidden="true">
+          {Array.from({ length: coach.total }, (_, i) => <span className={i <= coach.index ? "is-complete" : undefined} key={i} />)}
+        </div>
+      </div>
+      <h2 id="onboardingTitle">{coach.title}</h2><p className="onboarding-description" id="onboardingDescription">{coach.description}</p>
+      <div className="onboarding-footer">
+        <button className="onboarding-skip" id="onboardingSkip" type="button" hidden={last} onClick={() => experienceAction("finish")}>Пропустить</button>
+        <div className="onboarding-footer-actions">
+          <button className="onboarding-back" id="onboardingBack" type="button" hidden={!coach.index} onClick={() => experienceAction("back")}>Назад</button>
+          <button className="onboarding-next" id="onboardingNext" type="button" onClick={() => experienceAction("next")}>
+            {(last ? "Начать пользоваться" : "Далее") + " "}<span aria-hidden="true">{last ? "♡" : "↗"}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>;
+}
