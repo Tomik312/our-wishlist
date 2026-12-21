@@ -60,6 +60,13 @@ const requiredIds = [
   'connectionStatus',
   'wishSearchClear',
   'shareInviteButton',
+  'onboardingOverlay',
+  'onboardingReplay',
+  'onboardingNext',
+  'onboardingBack',
+  'onboardingSkip',
+  'onboardingClose',
+  'onboardingSpotlight',
   'connectionExitActions',
   'exitRoomButton',
   'connectionExitConfirm',
@@ -91,6 +98,10 @@ const requiredFlows = [
   'shareInvite',
   'disconnectFromRoom',
   'getRestorableRoom',
+  'openOnboarding',
+  'renderOnboardingStep',
+  'finishOnboarding',
+  'maybeStartOnboarding',
 ];
 
 for (const flow of requiredFlows) {
@@ -186,6 +197,14 @@ assert.match(html, /telegram-web-app\.js/, 'Telegram Mini App SDK must remain');
 assert.match(html, /@media\s*\(max-width:\s*430px\)/, 'Narrow-phone layout must remain');
 assert.match(html, /env\(safe-area-inset-top/, 'Top safe-area padding must remain');
 assert.match(html, /prefers-reduced-motion/, 'Reduced-motion support must remain');
+assert.match(html, /our-wishlist-onboarding-v1/, 'First-run coaching completion must persist on the device');
+assert.match(html, /onboarding\.replay\.addEventListener\("click", openOnboarding\)/, 'The onboarding must be manually replayable from the app top bar');
+assert.match(html, /maybeStartOnboarding\(\)/, 'First-run coaching must start automatically after app initialization');
+assert.match(html, /role="dialog" aria-modal="true"/, 'Onboarding must be exposed as an accessible modal dialog');
+assert.match(html, /body\.onboarding-active \.app-shell \{ pointer-events:none/, 'Underlying app controls must be inert while the coach is open');
+assert.match(html, /onboarding\.root\.addEventListener\("keydown"[\s\S]*?event\.key === "Tab"/, 'Onboarding must keep keyboard focus inside the dialog');
+assert.match(html, /onboarding\.spotlight\.style\.top/, 'Guided steps must position a spotlight over the relevant interface control');
+assert.match(html, /html\[data-theme="dark"\] \.onboarding-card/, 'The guided tour must support dark theme styling');
 assert.match(html, /Повторить загрузку/, 'Startup retry state must remain');
 assert.match(html, /setHeaderColor/, 'Telegram header color integration must remain');
 assert.match(html, /setBackgroundColor/, 'Telegram background color integration must remain');
