@@ -9,7 +9,8 @@ async function toggleThemeFromSidebar(page) {
   if (openedHere) await page.locator("#sidebarToggle").click();
   await page.locator("#themeToggle").click();
   if (openedHere) {
-    await page.locator("#sidebarBackdrop").click({ position: { x: 310, y: 420 } });
+    const viewportWidth = page.viewportSize()?.width ?? 390;
+    await page.locator("#sidebarBackdrop").click({ position: { x: viewportWidth - 2, y: 420 } });
     await expect(shell).not.toHaveClass(/sidebar-open/);
   }
 }
@@ -969,10 +970,8 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
     const wish = page.locator("#wishList .wish").filter({ hasText: "Тёмное меню приоритета" });
     await expect(wish).toBeVisible();
 
-    await page.locator("#sidebarToggle").click();
-    await page.locator("#themeToggle").click();
+    await toggleThemeFromSidebar(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.locator("#sidebarToggle").click();
 
     await wish.locator(".wish-more-button").click();
     const priorityOption = wish.locator(".wish-menu-priority-option").first();
