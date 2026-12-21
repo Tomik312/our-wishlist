@@ -807,7 +807,7 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
         return element ? getComputedStyle(element, pseudo).color : null;
       };
       return {
-        mutedLabel: color("#viewWishes .tiny-label"),
+        mutedLabel: color("#progressNote"),
         sidebarLabel: color(".sidebar-label"),
         description: color("#wishList .wish-description"),
         normalPriority: color("#wishList .wish-priority-badge.normal"),
