@@ -29,7 +29,7 @@ jobs:
       - name: Validate frontend
         run: node scripts/smoke-check.mjs
       - name: Install browser test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Run browser tests

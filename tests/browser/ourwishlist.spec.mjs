@@ -850,11 +850,18 @@ test("wish composer stays editable before a shared room is connected", async ({ 
     await expect(description).toBeEnabled();
     await expect(priority).toBeEnabled();
 
+    await title.tap();
+    await expect(title).toBeFocused();
     await title.fill("Мечта до подключения");
+    await description.tap();
+    await expect(description).toBeFocused();
     await description.fill("Черновик можно подготовить заранее");
+    await priority.tap();
     await priority.selectOption("3");
     await page.locator("#wishUrlToggle").tap();
     await expect(url).toBeEnabled();
+    await url.tap();
+    await expect(url).toBeFocused();
     await url.fill("https://example.com/dream");
 
     await page.locator('#addForm button[type="submit"]').click();
@@ -1239,15 +1246,9 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
 
     await wish.locator(".wish-more-button").click();
     const priorityOption = wish.locator(".wish-menu-priority-option").first();
-    const optionBounds = await priorityOption.boundingBox();
-    await page.mouse.move(optionBounds.x + optionBounds.width / 2, optionBounds.y + optionBounds.height / 2);
-    const hoverColors = await priorityOption.evaluate(el => ({
-      foreground: getComputedStyle(el).color,
-      background: getComputedStyle(el).backgroundColor
-    }));
-    expect(hoverColors.foreground).not.toBe(hoverColors.background);
-    expect(hoverColors.background).not.toBe("rgb(255, 255, 255)");
-    expect(hoverColors.foreground).toBe("rgb(255, 244, 248)");
+    await priorityOption.hover();
+    await expect(priorityOption).toHaveCSS("color", "rgb(255, 244, 248)");
+    await expect(priorityOption).toHaveCSS("background-color", "rgb(61, 48, 64)");
 
     await page.locator("#sidebarToggle").click();
     await page.locator('.sidebar-link[data-view="connection"]').click();

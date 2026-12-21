@@ -2,6 +2,10 @@
   "name":"ourwishlist-browser-tests",
   "private":true,
   "type":"module",
-  "scripts":{"test:browser":"playwright test"},
+  "scripts":{
+    "test":"node scripts/smoke-check.mjs && playwright test",
+    "test:smoke":"node scripts/smoke-check.mjs",
+    "test:browser":"playwright test"
+  },
   "devDependencies":{"@playwright/test":"1.66.1"}
 }
