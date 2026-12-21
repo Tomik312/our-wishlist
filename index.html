@@ -7116,6 +7116,13 @@
       background: transparent; box-shadow: none; font-size: 25px; font-weight: 700;
       line-height: 1; letter-spacing: 1px; cursor: pointer; list-style: none; touch-action: manipulation;
     }
+    /* Mobile taps may leave the summary focused after its popover closes.
+       Keep the keyboard focus indicator, but suppress the stale pointer ring. */
+    .wishlist-tools-toggle:focus:not(:focus-visible) {
+      outline: none;
+      box-shadow: none;
+    }
+    .wishlist-tools-toggle { -webkit-tap-highlight-color: transparent; }
     .wishlist-tools-toggle::-webkit-details-marker { display: none; }
     .wishlist-tools-toggle::marker { content: ""; }
     .wishlist-tools[open] > .wishlist-tools-toggle { color: var(--ios-label, #f5edf5); background: transparent; }
@@ -9235,7 +9242,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         if (!target) return;
         const interactedDetails = target.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure");
         document.querySelectorAll("#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]").forEach(details => {
-          if (details !== interactedDetails) details.open = false;
+          if (details === interactedDetails) return;
+
+          // A select or search field inside the closing popover can otherwise
+          // retain focus after the whole details panel becomes display:none.
+          const activeElement = document.activeElement;
+          if (activeElement && details.contains(activeElement) && typeof activeElement.blur === "function") {
+            activeElement.blur();
+          }
+          details.open = false;
         });
       }, true);
 
