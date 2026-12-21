@@ -10833,11 +10833,13 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             : []
         );
         const preferredRoomId = activeRoomId ? String(activeRoomId) : null;
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
         if (preferredRoomId && preferredRoomId !== dismissedRoomId && registeredRoomIds.has(preferredRoomId)) {
-          return { roomId: preferredRoomId, inviteCode: null, source: "account" };
+          // The caller has already checked that the saved room belongs to this Telegram account.
+          const savedCode = savedRoomId === preferredRoomId ? saved.inviteCode || null : null;
+          return { roomId: preferredRoomId, inviteCode: savedCode, source: "account" };
         }
 
-        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
         if (savedRoomId && savedRoomId !== dismissedRoomId) {
           return {
             roomId: savedRoomId,

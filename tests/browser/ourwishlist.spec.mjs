@@ -252,7 +252,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
                     }
                   };
                 }
-                if (simulateCrossDeviceRoomRestore) {
+                if (simulateCrossDeviceRoomRestore || simulateSavedCurrentRoom) {
                   testState.roomId = "phone-selected-room";
                   return {
                     data: {
@@ -711,6 +711,7 @@ test("desktop restores the active shared room selected on a phone when the Teleg
   expect(state.activeRoomId).toBe("phone-selected-room");
   expect(state.savedRoom.roomId).toBe("phone-selected-room");
   expect(state.savedRoom.telegramId).toBe("123456");
+  expect(state.savedRoom.inviteCode).toBeNull();
   expect(state.activeRoomCalls).toEqual(["phone-selected-room"]);
 });
 
@@ -725,6 +726,13 @@ test("phone shares its locally saved room with the account registration", async 
     .find(call => call.type === "invoke" && call.options?.body?.action === "register"));
   expect(registration.options.body.activeRoomId).toBe("phone-selected-room");
   await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("our-wishlist-room-v2")).inviteCode))
+    .toBe("PHONE12345");
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+  await expect(page.locator("#inviteCodeText")).toHaveText("PHONE12345");
+  await expect(page.locator("#copyInviteButton")).toBeVisible();
+  await expect(page.locator("#shareInviteButton")).toBeVisible();
 });
 
 test("floral background motion stays subtle and respects reduced-motion settings", async ({ browser, browserName }, testInfo) => {
