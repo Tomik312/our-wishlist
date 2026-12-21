@@ -165,7 +165,7 @@ PR #92 вносит изменения в следующие компонент�
 - **Smoke checks:** статические проверки структуры кода, SQL-миграции и ключевых безопасных условий.
 - **Playwright:** Chromium, Firefox и WebKit.
 - **In-memory Supabase:** CRUD, RPC, Realtime, нулевые ответы UPDATE/DELETE, частичное создание комнаты и задержанные уведомления. Эти тесты не обращаются к production базе.
-- **Production Supabase:** read-only проверка RLS, политик, прав, функций, индексов и миграционной истории; безопасная миграция после слияния.
+- **Production Supabase:** read-only проверка RLS, политик, прав, функций, индексов и миграционной истории; отдельная миграция минимальных прав применена и повторно проверена.
 - **Telegram:** проверка кода и эмулируемого SDK; реальный физический клиент не эмулируется.
 
 ### Результаты CI
@@ -176,7 +176,7 @@ PR #92 вносит изменения в следующие компонент�
 - GitHub Pages после PR #92: run [50707527701](https://github.com/Tomik312/our-wishlist/actions/runs/50707527701) — build и Deploy to GitHub Pages успешны.
 - GitHub Pages после PR #93: run [50708256947](https://github.com/Tomik312/our-wishlist/actions/runs/50708256947) — build и Deploy to GitHub Pages успешны.
 - Post-merge CI после PR #92: run [50707529940](https://github.com/Tomik312/our-wishlist/actions/runs/50707529940) завершился успешно.
-- Post-merge CI после PR #93: run [50708258063](https://github.com/Tomik312/our-wishlist/actions/runs/50708258063) ещё выполнялся на момент подготовки отчёта.
+- Post-merge CI после PR #93: run [50708258063](https://github.com/Tomik312/our-wishlist/actions/runs/50708258063) завершился успешно.
 
 ## 8. Производительность
 
@@ -194,7 +194,7 @@ PR #92 вносит изменения в следующие компонент�
 
 1. **SQL migration:** applied as `20261221012703_harden_wishlist_table_grants`; the migration history contains eight versions. Privileges, RLS status, policies and Telegram profile indexes were verified after application.
 2. **API Edge Function:** deployed as active version 7 with `verify_jwt = false`. Retrieved live source matched the GitHub `main` source byte-for-byte.
-3. **GitHub Pages:** run 50707527701 built and deployed the main commit `d5718e9` successfully.
+3. **GitHub Pages:** run 50708256947 built and deployed the main commit `dd0d889` successfully.
 4. **Telegram webhook:** deployed as active version 24 with `verify_jwt = false`. Retrieved live source matches `main` byte-for-byte; the Mini App URL is `?v=d5718e9d65e5f040d74a628dbb271485a9324b29`. GET health-check of the public function endpoint returned `OurWishlist Telegram webhook is running`.
 
 ## 10. Известные ограничения и непроверенные области
@@ -226,4 +226,4 @@ PR #92 вносит изменения в следующие компонент�
 | Физическая проверка Telegram | Не выполнена |
 | Lighthouse/Core Web Vitals | Не измерялись |
 
-**Подтверждённое состояние:** код PR #92 и #93 слит в `main`; миграция применена; обе Edge Functions обновлены и сверены с `main`; GitHub Pages после PR #93 развернут. Не выполнены только физическая проверка Telegram WebView, реальная отправка `/start` в контролируемый чат и измерение Core Web Vitals.
+**Подтверждённое состояние:** код PR #92 и #93 слит в `main`; миграция применена; обе Edge Functions обновлены и сверены с `main`; GitHub Pages после PR #93 развернут; post-merge CI run 50708258063 завершился успешно. Не выполнены только физическая проверка Telegram WebView, реальная отправка `/start` в контролируемый чат и измерение Core Web Vitals.
