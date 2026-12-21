@@ -71,16 +71,16 @@ Post-migration read-only verification confirmed:
 
 ## Migrations and reproducibility
 
-The current Supabase migration history contains eight applied versions. Five SQL files are present in `supabase/migrations/`; three earlier versions are still recorded in the live history but their SQL files are not present in the GitHub tree. The latest applied version is `20261221012703_harden_wishlist_table_grants`, and its repository filename now matches that exact version. The root `supabase_setup.sql` remains the bootstrap schema. Until the three historical scripts are recovered or a clean baseline procedure is documented, a brand-new Supabase project cannot be reproduced from the migration directory alone.
+The current Supabase migration history contains nine applied versions. Six SQL files are present in `supabase/migrations/`; three earlier versions are still recorded in the live history but their SQL files are not present in the GitHub tree. The latest applied version is `20261221093437_add_account_active_room`, and its repository filename matches that exact version. This migration adds the server-only `wishlist_profiles.active_room_id` preference used to restore the same explicitly selected room across verified sessions of one Telegram account. The root `supabase_setup.sql` remains the bootstrap schema. Until the three historical scripts are recovered or a clean baseline procedure is documented, a brand-new Supabase project cannot be reproduced from the migration directory alone.
 
 Do not edit applied migrations in place. Add new timestamped migration files and verify their effects with read-only SQL queries and Supabase advisors.
 
 ## Production deployment status
 
-1. `ourwishlist-api` is deployed as active version 7 with `verify_jwt = false`; the retrieved live source matches GitHub `main` byte-for-byte.
+1. `ourwishlist-api` is deployed as active version 9 with `verify_jwt = false`; it validates Telegram-bound sessions, reconciles room memberships across all devices for one Telegram account, and restores the account-level active room.
 2. `ourwishlist-telegram` is deployed as active version 24 with `verify_jwt = false`; the retrieved live source matches GitHub `main` byte-for-byte.
 3. The Telegram Mini App launch URL uses cache-buster `?v=d5718e9d65e5f040d74a628dbb271485a9324b29`, corresponding to the audited static app release.
 4. A public GET health-check of `/functions/v1/ourwishlist-telegram` returned `OurWishlist Telegram webhook is running`.
-5. Migration `20261221012703_harden_wishlist_table_grants` is applied. RLS, policies, current grants, default privileges and profile indexes were verified with read-only SQL queries.
+5. Migrations `20261221012703_harden_wishlist_table_grants` and `20261221093437_add_account_active_room` are applied. The production `active_room_id` column exists; RLS, policies, current grants, default privileges, profile indexes and the nine-version migration history were verified with read-only SQL queries.
 6. Required secrets are expected to remain in Supabase's function secret store: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`. Secret values were not retrieved or exposed.
 7. A real Telegram `/start` message and delivery of its greeting/launch button have not been tested; complete that check from a controlled test chat. Do not send test messages to unrelated users.
