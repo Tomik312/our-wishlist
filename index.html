@@ -10337,7 +10337,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         render();
 
         try {
-          const { error } = await supabaseClient
+          const { data: updatedRow, error } = await supabaseClient
             .from("wishlist_items")
             .update({ text: cleanText, url: nextUrl, description: nextDescription || null })
             .eq("id", id)
