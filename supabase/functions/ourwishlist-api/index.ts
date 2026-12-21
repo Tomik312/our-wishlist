@@ -99,13 +99,29 @@ Deno.serve(async (req: Request) => {
     if (Number.isFinite(declaredLength) && declaredLength > 16 * 1024) {
       return json({ error: "Request body is too large" }, 413);
     }
-    const rawBody = await req.text();
-    if (new TextEncoder().encode(rawBody).length > 16 * 1024) {
-      return json({ error: "Request body is too large" }, 413);
+    const reader = req.body?.getReader();
+    if (!reader) return json({ error: "Request body is required" }, 400);
+    const bodyChunks: Uint8Array[] = [];
+    let bodyBytesLength = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bodyBytesLength += value.byteLength;
+      if (bodyBytesLength > 16 * 1024) {
+        await reader.cancel();
+        return json({ error: "Request body is too large" }, 413);
+      }
+      bodyChunks.push(value);
+    }
+    const bodyBytes = new Uint8Array(bodyBytesLength);
+    let bodyOffset = 0;
+    for (const chunk of bodyChunks) {
+      bodyBytes.set(chunk, bodyOffset);
+      bodyOffset += chunk.byteLength;
     }
     let body: Record<string, unknown>;
     try {
-      const parsedBody = JSON.parse(rawBody);
+      const parsedBody = JSON.parse(new TextDecoder().decode(bodyBytes));
       if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
         return json({ error: "Invalid request body" }, 400);
       }
@@ -290,7 +306,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "notify") {
-      const event = body.event;
+      const event = typeof body.event === "string" ? body.event : "";
       if (!["new_wish", "completed_wish", "reopened_wish"].includes(event)) {
         return json({ error: "Unsupported event" }, 400);
       }
