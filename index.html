@@ -10152,8 +10152,22 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       async function registerTelegramProfile() {
         if (!telegram || !telegram.initData) return null;
 
+        // A phone may already have the selected room locally. Share that
+        // preference with the server only when the saved room is tagged to
+        // the currently verified Telegram account.
+        let savedActiveRoomId = null;
         try {
-          return await apiCall("register");
+          const savedRoom = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null");
+          const telegramId = getCurrentTelegramId();
+          if (savedRoom && savedRoom.roomId && telegramId &&
+              String(savedRoom.telegramId || "") === telegramId) {
+            savedActiveRoomId = String(savedRoom.roomId);
+          }
+        } catch (_) {}
+        const registrationExtra = savedActiveRoomId ? { activeRoomId: savedActiveRoomId } : {};
+
+        try {
+          return await apiCall("register", registrationExtra);
         } catch (error) {
           // A WebView can be reused after the user switches Telegram accounts.
           // Retry only the exact, server-verified identity conflict.
@@ -10525,6 +10539,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         try {
           await loadRoomItems();
           await refreshRoomProfiles();
+          if (telegram && telegram.initData) {
+            try {
+              await apiCall("set_active_room", { roomId: id });
+            } catch (preferenceError) {
+              // Keep the current device usable if account-level preference
+              // syncing is temporarily unavailable.
+              console.warn("Не удалось синхронизировать выбранный общий список между устройствами:", preferenceError);
+            }
+          }
           await subscribeToRoom();
           startDeletionSync();
           updateConnectionUI(true);
@@ -10537,7 +10560,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
       }
 
-      function getRestorableRoom(saved, registeredRooms, dismissedRoomId) {
+      function getRestorableRoom(saved, registeredRooms, dismissedRoomId, activeRoomId) {
         const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
         if (savedRoomId && savedRoomId !== dismissedRoomId) {
           return {
@@ -10545,6 +10568,16 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             inviteCode: saved.inviteCode || null,
             source: "saved"
           };
+        }
+
+        const registeredRoomIds = new Set(
+          Array.isArray(registeredRooms)
+            ? registeredRooms.map(room => room && room.room_id ? String(room.room_id) : null).filter(Boolean)
+            : []
+        );
+        const preferredRoomId = activeRoomId ? String(activeRoomId) : null;
+        if (preferredRoomId && preferredRoomId !== dismissedRoomId && registeredRoomIds.has(preferredRoomId)) {
+          return { roomId: preferredRoomId, inviteCode: null, source: "account" };
         }
 
         if (Array.isArray(registeredRooms) && registeredRooms.length === 1 && registeredRooms[0].room_id) {
@@ -11199,13 +11232,20 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
 
         const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
-        const restorableRoom = getRestorableRoom(saved, registration && registration.rooms, dismissedRoomId);
+        const restorableRoom = getRestorableRoom(
+          saved,
+          registration && registration.rooms,
+          dismissedRoomId,
+          registration && registration.activeRoomId
+        );
         if (restorableRoom) {
           try {
             await connectToRoom(restorableRoom.roomId, restorableRoom.inviteCode);
             showToast(restorableRoom.source === "saved"
               ? "Общий список загружен"
-              : "Общий список восстановлен 💗");
+              : restorableRoom.source === "account"
+                ? "Общий список восстановлен с другого устройства 💗"
+                : "Общий список восстановлен 💗");
           } catch (error) {
             console.warn("Не удалось восстановить общий список:", error);
             roomId = null;
