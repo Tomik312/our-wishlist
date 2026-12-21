@@ -57,11 +57,19 @@ All five application tables have RLS enabled:
 
 Room creation and joining use `create_wishlist_room()` and `join_wishlist_room(text)`. Both are SECURITY DEFINER functions with an empty search path, require `auth.uid()`, and are executable only by `authenticated`. They are needed because the browser must not receive direct INSERT privileges on room or membership tables.
 
-The least-privilege migration `20261221000000_harden_wishlist_table_grants.sql` removes unnecessary table privileges (including TRUNCATE, TRIGGER and REFERENCES) from `anon` and `authenticated`, then restores only required operations. It also removes a duplicate non-unique profile index while preserving the unique Telegram ID constraint.
+The least-privilege migration `20261221012703_harden_wishlist_table_grants.sql` is applied in production. It removes unnecessary table privileges (including TRUNCATE, REFERENCES, TRIGGER and MAINTAIN) from `anon` and `authenticated`, then restores only required operations. It also removes a duplicate non-unique profile index while preserving the unique Telegram ID constraint.
+
+Post-migration read-only verification confirmed:
+- `anon` has no direct table privileges for the five application tables.
+- `authenticated` has SELECT on rooms and own memberships, plus SELECT/INSERT/UPDATE/DELETE on wishlist items.
+- `authenticated` has no TRUNCATE, REFERENCES, TRIGGER or MAINTAIN on the application tables.
+- `wishlist_profiles` and `wishlist_device_identities` remain inaccessible to browser roles.
+- RLS is still enabled on all five tables, and the six existing user-facing policies are unchanged.
+- The duplicate non-unique `wishlist_profiles_telegram_id_idx` is gone; the unique `wishlist_profiles_telegram_id_key` index remains.
 
 ## Migrations and reproducibility
 
-The current Supabase migration history contains seven applied versions. Four corresponding SQL files are present in `supabase/migrations/`; three earlier versions are still recorded in the live history but are not present in the current GitHub tree. The root `supabase_setup.sql` remains the bootstrap schema. Until those historical scripts are recovered or a clean baseline procedure is documented, a brand-new Supabase project cannot be reproduced from the migration directory alone.
+The current Supabase migration history contains eight applied versions. Five SQL files are present in `supabase/migrations/`; three earlier versions are still recorded in the live history but their SQL files are not present in the GitHub tree. The latest applied version is `20261221012703_harden_wishlist_table_grants`, and its repository filename now matches that exact version. The root `supabase_setup.sql` remains the bootstrap schema. Until the three historical scripts are recovered or a clean baseline procedure is documented, a brand-new Supabase project cannot be reproduced from the migration directory alone.
 
 Do not edit applied migrations in place. Add new timestamped migration files and verify their effects with read-only SQL queries and Supabase advisors.
 
@@ -69,8 +77,9 @@ Do not edit applied migrations in place. Add new timestamped migration files and
 
 1. Confirm the GitHub branch contains both Edge Function sources and `supabase/config.toml`.
 2. Set required secrets in Supabase's function secrets store; never commit them.
-3. Deploy `ourwishlist-api` and `ourwishlist-telegram` with `verify_jwt = false` as recorded in config.
-4. Verify each deployed function's version and source.
-5. Apply pending SQL migrations.
-6. Verify RLS is still enabled and policies/grants match the documented model.
-7. Test a new room, a join by invite code, a wish mutation and a Telegram `/start` from a controlled test account.
+3. `ourwishlist-api` has been deployed as version 7 with `verify_jwt = false`; its live source was verified byte-for-byte against `main`.
+4. Deploy the hardened `ourwishlist-telegram` source with `verify_jwt = false` (the production version 23 still uses the older webhook implementation at the time of this document).
+5. Verify each deployed function's version and source.
+6. Apply pending SQL migrations.
+7. Verify RLS is still enabled and policies/grants match the documented model.
+8. Test a new room, a join by invite code, a wish mutation and a Telegram `/start` from a controlled test account.
