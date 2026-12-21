@@ -9088,9 +9088,9 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
               <label class="support-field" for="supportMessage">Сообщение
                 <textarea class="support-control" id="supportMessage" name="message" required maxlength="1500" placeholder="Что произошло или что хочется добавить?" aria-describedby="supportHelp"></textarea>
               </label>
-              <p class="support-help" id="supportHelp">Откроется чат с <a href="https://t.me/meowwow812" target="_blank" rel="noopener noreferrer">@meowwow812</a> с подготовленным текстом. Нажмите «Отправить» в Telegram. До 1500 символов.</p>
+              <p class="support-help" id="supportHelp">Бот передаст сообщение и ваш Telegram-профиль в поддержку. До 1500 символов. Отправка доступна при открытии приложения через Telegram.</p>
               <div class="support-actions">
-                <button class="connection-button" type="submit">Открыть чат в Telegram</button>
+                <button class="connection-button" type="submit">Отправить обращение</button>
                 <button class="connection-button secondary" id="supportCopy" type="button">Копировать обращение</button>
               </div>
               <p class="support-status" id="supportStatus" role="status" aria-live="polite"></p>
@@ -9254,21 +9254,40 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         supportMessage.setCustomValidity("");
         supportStatus.textContent = "";
       });
-      supportForm.addEventListener("submit", event => {
+      let supportSending = false;
+      supportForm.addEventListener("submit", async event => {
         event.preventDefault();
+        if (supportSending) return;
         const message = prepareSupportMessage();
         if (!message) return;
-        const url = "https://t.me/meowwow812?text=" + encodeURIComponent(message);
+        if (!window.Telegram?.WebApp?.initData) {
+          supportStatus.textContent = "Откройте OurWishlist через Telegram, чтобы отправить обращение.";
+          return;
+        }
+        const submit = supportForm.querySelector('button[type="submit"]');
+        const submittedMessage = supportMessage.value;
+        const submittedTopic = supportTopic.value;
+        supportSending = true;
+        submit.disabled = true;
+        supportMessage.readOnly = true;
+        supportTopic.disabled = true;
+        submit.textContent = "Отправляем…";
+        supportStatus.textContent = "";
         try {
-          const webApp = window.Telegram?.WebApp;
-          if (typeof webApp?.openTelegramLink === "function" && webApp.initData) {
-            webApp.openTelegramLink(url);
-          } else {
-            window.location.assign(url);
-          }
-          supportStatus.textContent = "Обращение подготовлено. Отправьте его в чате Telegram.";
+          await ensureSignedIn();
+          await registerTelegramProfile();
+          const result = await apiCall("support", { topic: submittedTopic, message: submittedMessage.trim() });
+          if (!result?.sent) throw new Error("Delivery not confirmed");
+          supportMessage.value = "";
+          supportStatus.textContent = "Обращение отправлено в поддержку. Спасибо!";
         } catch (_) {
-          supportStatus.textContent = "Не удалось открыть Telegram. Скопируйте обращение и напишите @meowwow812.";
+          supportStatus.textContent = "Не удалось подтвердить доставку. Текст сохранён. Проверьте соединение и попробуйте позже.";
+        } finally {
+          supportSending = false;
+          submit.disabled = false;
+          supportMessage.readOnly = false;
+          supportTopic.disabled = false;
+          submit.textContent = "Отправить обращение";
         }
       });
       $("supportCopy").addEventListener("click", async () => {

@@ -322,6 +322,40 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Telegram identity does not match this session" }, 403);
     }
 
+    if (action === "support") {
+      const topics: Record<string, string> = {
+        bug: "Сообщить об ошибке", idea: "Предложить улучшение", usability: "Рассказать о неудобстве"
+      };
+      const topic = typeof body.topic === "string" ? topics[body.topic] : null;
+      const message = typeof body.message === "string" ? body.message.trim() : "";
+      if (!topic || !message || message.length > 1500) {
+        return json({ error: "Выберите тему и напишите сообщение до 1500 символов." }, 400);
+      }
+      // The recipient is fixed server-side to the verified support owner's Telegram ID.
+      const { data: recipient, error: recipientError } = await admin.from("wishlist_profiles")
+        .select("chat_id").eq("telegram_id", 7498076977).maybeSingle();
+      if (recipientError) throw recipientError;
+      if (!recipient?.chat_id) return json({ error: "Поддержка временно недоступна." }, 503);
+      const senderName = String(telegramUser.first_name || "Пользователь").slice(0, 80);
+      const username = telegramUser.username ? " (@" + String(telegramUser.username).slice(0, 32) + ")" : "";
+      const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: recipient.chat_id,
+          text: `OurWishlist — ${topic}\nОт: ${senderName}${username}\nTelegram ID: ${telegramUser.id}\n\n${message}`,
+          link_preview_options: { is_disabled: true }
+        }),
+        signal: AbortSignal.timeout(10_000)
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok !== true) {
+        console.error("Support delivery failed:", response.status);
+        return json({ error: "Не удалось доставить обращение. Попробуйте позже." }, 502);
+      }
+      return json({ ok: true, sent: true });
+    }
+
     const roomId = typeof body.roomId === "string" ? body.roomId : "";
     if (!roomId) return json({ error: "Room is required" }, 400);
     const { data: ownMembership, error: membershipError } = await admin
