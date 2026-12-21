@@ -73,17 +73,13 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
 
 function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: number; pending: boolean; actions: Actions }) {
   const popover = useRef<HTMLDivElement>(null);
-  const summary = useRef<HTMLElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
   function handleToggle(event: SyntheticEvent<HTMLDetailsElement>) {
     const menu = event.currentTarget;
     const row = menu.closest(".wish");
     row?.classList.toggle("menu-open", menu.open);
     menu.classList.remove("opens-upward");
-    if (!menu.open) {
-      if (document.activeElement === summary.current) summary.current?.blur();
-      return;
-    }
+    if (!menu.open) return;
     menu.closest("#wishList")?.querySelectorAll<HTMLDetailsElement>(".wish-menu[open]").forEach(other => {
       if (other !== menu) other.open = false;
     });
@@ -96,7 +92,7 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
   }
   return <div className="wish-actions">
     <details ref={details} className={"wish-menu" + (pending ? " is-busy" : "")} onToggle={handleToggle}>
-      <summary ref={summary} className="wish-more-button" title="Действия с желанием"
+      <summary className="wish-more-button" title="Действия с желанием"
         aria-label={"Действия с желанием: " + wish.text} aria-disabled={pending || undefined}
         tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}>⋯</summary>
       <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
