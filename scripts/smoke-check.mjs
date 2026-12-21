@@ -2,19 +2,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+// Git may check out text files with CRLF on Windows.
+function readSource(url) {
+  return readFileSync(url, 'utf8').replace(/\r\n/g, '\n');
+}
 
-const edgeApi = readFileSync(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url), 'utf8');
+const html = readSource(new URL('../index.html', import.meta.url));
+
+const edgeApi = readSource(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url));
 assert.ok(edgeApi.includes('canonicalUserId,'), 'Telegram registration must return the canonical cross-device participant identity');
 assert.ok(html.includes('let presenceUserId = null;'), 'Presence must have a canonical participant identity');
 assert.ok(html.includes('presenceUserId = (registration && registration.canonicalUserId) || currentUserId;'), 'The client must use the server-confirmed canonical participant identity');
 assert.ok(html.includes('config: { presence: { key: presenceUserId || currentUserId || "guest" } }'), 'Presence keys must match the canonical profile identity');
 assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence metadata must use the canonical profile identity');
 
-const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
-const apiSource = readFileSync(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url), 'utf8');
-const telegramWebhookSource = readFileSync(new URL('../supabase/functions/ourwishlist-telegram/index.ts', import.meta.url), 'utf8');
-const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+const setupSql = readSource(new URL('../supabase_setup.sql', import.meta.url));
+const apiSource = readSource(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url));
+const telegramWebhookSource = readSource(new URL('../supabase/functions/ourwishlist-telegram/index.ts', import.meta.url));
+const supabaseConfig = readSource(new URL('../supabase/config.toml', import.meta.url));
 assert.match(telegramWebhookSource, /x-telegram-bot-api-secret-token/, 'Telegram webhook must validate the secret header');
 assert.match(telegramWebhookSource, /constantTimeEqual/, 'Telegram webhook secret comparison must not use a direct string equality check');
 assert.match(telegramWebhookSource, /MAX_WEBHOOK_BODY_BYTES = 64 \* 1024/, 'Telegram webhook request bodies must have a finite size limit');
@@ -51,10 +56,10 @@ assert.match(apiSource, /16 \* 1024/, 'The Edge Function must cap request body s
 assert.match(apiSource, /Не удалось выполнить запрос\. Попробуйте позже\./, 'Internal provider and database errors must not be exposed to clients');
 assert.doesNotMatch(apiSource, /return json\(\{ error: detail \|\| "Internal error" \}, 400\)/, 'Internal diagnostics must stay in server logs');
 assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks must use a complete dollar-quote delimiter');
-const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
-const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
-const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
-const activeRoomMigration = readFileSync(new URL('../supabase/migrations/20261221093437_add_account_active_room.sql', import.meta.url), 'utf8');
+const wishUrlMigration = readSource(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url));
+const wishPriorityMigration = readSource(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url));
+const grantsMigration = readSource(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url));
+const activeRoomMigration = readSource(new URL('../supabase/migrations/20261221093437_add_account_active_room.sql', import.meta.url));
 assert.match(activeRoomMigration, /add column if not exists active_room_id uuid[\s\S]*?references public\.wishlist_rooms\(id\) on delete set null/i, 'The account active room migration must add a nullable room reference');
 assert.match(setupSql, /active_room_id uuid references public\.wishlist_rooms\(id\) on delete set null/, 'Fresh Supabase setup must include the account-level active room');
 assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
@@ -745,7 +750,7 @@ assert.match(setupSql, /add column if not exists priority smallint not null defa
 assert.match(wishPriorityMigration, /add column if not exists priority smallint not null default 2[\s\S]*?check \(priority between 1 and 3\)/, 'The production migration must safely add constrained wish priorities');
 assert.match(wishUrlMigration, /alter table public\.wishlist_items\s+add column if not exists url text;/, 'The production database migration must add the nullable URL column idempotently');
 assert.match(wishUrlMigration, /add constraint wishlist_items_url_http_check[\s\S]*?url ~\* '\^https\?:\/\//, 'The production migration must constrain stored wish URLs to HTTP and HTTPS');
-const credentialMigration = readFileSync(new URL('../supabase/migrations/20261220223856_tighten_wishlist_item_url_constraint.sql', import.meta.url), 'utf8');
+const credentialMigration = readSource(new URL('../supabase/migrations/20261220223856_tighten_wishlist_item_url_constraint.sql', import.meta.url));
 assert.match(credentialMigration, /drop constraint if exists wishlist_items_url_http_check[\s\S]*?add constraint wishlist_items_url_http_check/, 'The second migration must replace the initial URL check safely');
 assert.match(credentialMigration, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'The database URL constraint must reject credentials in the authority');
 assert.match(setupSql, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'New installations must use the final credential-free HTTP(S) URL constraint');
