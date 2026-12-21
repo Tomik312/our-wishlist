@@ -27,6 +27,9 @@ function subscribe(notify: () => void) {
   subscribers.add(notify);
   return () => { subscribers.delete(notify); };
 }
+export function useOffline() {
+  return useSyncExternalStore(subscribe, () => state.offline);
+}
 export function useExperience() {
   return useSyncExternalStore(subscribe, () => state);
 }
