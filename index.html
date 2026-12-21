@@ -8046,6 +8046,128 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       text-shadow: 0 1px 9px rgba(239,160,190,.16);
     }
 
+
+    /* First-run guided tour — floral glass card, spotlight and touch-first controls. */
+    .onboarding-help {
+      display:grid; flex:0 0 42px; place-items:center; width:42px; height:42px;
+      padding:0; border:1px solid rgba(201,101,134,.2); border-radius:14px;
+      color:#a45170; background:linear-gradient(145deg,#fff,#fff1f5);
+      box-shadow:0 3px 10px rgba(151,105,127,.06); font-size:19px; font-weight:750;
+      cursor:pointer; touch-action:manipulation; transition:transform .18s ease,background .18s ease,border-color .18s ease;
+    }
+    .onboarding-help:active { transform:scale(.94); }
+    .onboarding-help:focus-visible { outline:3px solid rgba(201,101,134,.38); outline-offset:2px; }
+    html[data-theme="dark"] .onboarding-help {
+      border-color:rgba(224,139,170,.22); color:#f1bfd1; background:#392c3a;
+      box-shadow:0 3px 12px rgba(0,0,0,.12);
+    }
+    html[data-theme="dark"] .onboarding-help:hover { background:#493247; }
+
+    .onboarding-overlay[hidden] { display:none !important; }
+    .onboarding-overlay { position:fixed; inset:0; z-index:1000; pointer-events:none; }
+    .onboarding-dim { position:absolute; inset:0; z-index:0; background:rgba(31,22,32,.58); pointer-events:auto; }
+    .onboarding-spotlight {
+      position:fixed; z-index:1; display:none; border:1.5px solid rgba(255,230,240,.98);
+      border-radius:17px; background:rgba(255,255,255,.025);
+      box-shadow:0 0 0 9999px rgba(31,22,32,.60),0 0 0 6px rgba(232,150,178,.18),0 0 30px rgba(226,136,170,.22);
+      pointer-events:none; transition:top .22s ease,left .22s ease,width .22s ease,height .22s ease;
+    }
+    .onboarding-overlay:not(.is-intro) .onboarding-dim { display:none; }
+    .onboarding-overlay:not(.is-intro) .onboarding-spotlight { display:block; }
+    .onboarding-card {
+      position:fixed; z-index:2; top:50%; left:50%; width:min(440px,calc(100vw - 32px));
+      max-height:calc(100dvh - 32px); overflow:auto; padding:25px 27px 22px;
+      border:1px solid rgba(255,255,255,.92); border-radius:27px;
+      color:#44343e; background:
+        radial-gradient(circle at 100% 0%,rgba(255,225,236,.68),transparent 38%),
+        linear-gradient(145deg,rgba(255,255,255,.99),rgba(255,249,250,.98));
+      box-shadow:0 24px 80px rgba(35,21,30,.27),inset 0 1px 0 rgba(255,255,255,.96);
+      transform:translate(-50%,-50%); pointer-events:auto; animation:onboarding-card-in .28s ease both;
+    }
+    .onboarding-card::before,.onboarding-card::after { position:absolute; color:rgba(194,111,145,.23); pointer-events:none; }
+    .onboarding-card::before { content:"✿"; top:88px; right:22px; font-size:19px; transform:rotate(15deg); }
+    .onboarding-card::after { content:"✧"; right:55px; bottom:82px; font-size:14px; }
+    .onboarding-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:13px; }
+    .onboarding-illustration {
+      display:grid; place-items:center; width:58px; height:58px; border:1px solid #f1d8e2;
+      border-radius:20px; color:#c36c8a; background:linear-gradient(145deg,#fff,#ffeaf1);
+      box-shadow:0 9px 22px rgba(181,102,133,.13),inset 0 1px 0 #fff; font-size:31px;
+    }
+    .onboarding-close {
+      display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; padding:0;
+      border:1px solid rgba(190,145,164,.18); border-radius:12px; color:#9b7c8b;
+      background:rgba(255,255,255,.8); font-size:24px; cursor:pointer; touch-action:manipulation;
+    }
+    .onboarding-kicker { margin:0 0 12px; color:#b17e91; font-size:9px; font-weight:800; letter-spacing:1.5px; }
+    .onboarding-progress-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px; }
+    .onboarding-counter { color:#a78c99; font-size:10px; font-weight:700; white-space:nowrap; }
+    .onboarding-progress { display:flex; align-items:center; gap:4px; }
+    .onboarding-progress span { display:block; width:18px; height:4px; border-radius:99px; background:#f0e5e9; transition:background .2s ease,width .2s ease; }
+    .onboarding-progress span.is-complete { background:#d77d9d; }
+    .onboarding-card h2 { position:relative; z-index:1; margin:0; max-width:345px; color:#44323d; font:700 clamp(25px,6vw,30px)/1.16 Georgia,"Times New Roman",serif; letter-spacing:-.55px; }
+    .onboarding-description { position:relative; z-index:1; min-height:72px; margin:12px 0 22px; color:#86747e; font-size:13px; line-height:1.65; }
+    .onboarding-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:14px; border-top:1px solid rgba(190,145,164,.18); }
+    .onboarding-footer-actions { display:flex; align-items:center; gap:8px; }
+    .onboarding-skip,.onboarding-back,.onboarding-next {
+      min-height:45px; padding:0 15px; border-radius:13px; font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; cursor:pointer; touch-action:manipulation;
+    }
+    .onboarding-skip { border:0; color:#9a8290; background:transparent; }
+    .onboarding-back { border:1px solid #efdee5; color:#956d7f; background:#fffafb; }
+    .onboarding-next { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-width:126px; border:1px solid #c36c8a; color:#fff; background:linear-gradient(135deg,#d987a4,#bd607f); box-shadow:0 7px 17px rgba(190,91,128,.2); }
+    .onboarding-next:active,.onboarding-back:active,.onboarding-skip:active,.onboarding-close:active { transform:scale(.97); }
+    .onboarding-skip:focus-visible,.onboarding-back:focus-visible,.onboarding-next:focus-visible,.onboarding-close:focus-visible { outline:3px solid rgba(201,101,134,.35); outline-offset:2px; }
+    body.onboarding-active .app-shell { pointer-events:none; user-select:none; }
+    @keyframes onboarding-card-in { from { opacity:0; transform:translate(-50%,-47%) scale(.985); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+
+    html[data-theme="dark"] .onboarding-card {
+      border-color:rgba(235,190,211,.13); color:#f4edf3;
+      background:radial-gradient(circle at 100% 0%,rgba(126,65,91,.25),transparent 40%),linear-gradient(145deg,#2c2531,#241f29);
+      box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.045);
+    }
+    html[data-theme="dark"] .onboarding-card::before,html[data-theme="dark"] .onboarding-card::after { color:rgba(235,157,189,.32); }
+    html[data-theme="dark"] .onboarding-illustration { border-color:rgba(231,163,190,.25); color:#f0aec8; background:linear-gradient(145deg,#493044,#382838); box-shadow:0 9px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.06); }
+    html[data-theme="dark"] .onboarding-close { border-color:rgba(235,190,211,.13); color:#c7b5c5; background:rgba(255,255,255,.045); }
+    html[data-theme="dark"] .onboarding-kicker { color:#d19ab0; }
+    html[data-theme="dark"] .onboarding-counter { color:#b5a3b4; }
+    html[data-theme="dark"] .onboarding-progress span { background:#433745; }
+    html[data-theme="dark"] .onboarding-progress span.is-complete { background:#d77d9d; }
+    html[data-theme="dark"] .onboarding-card h2 { color:#f6edf4; }
+    html[data-theme="dark"] .onboarding-description { color:#c2b5c3; }
+    html[data-theme="dark"] .onboarding-footer { border-top-color:rgba(235,190,211,.12); }
+    html[data-theme="dark"] .onboarding-skip { color:#bdaabd; }
+    html[data-theme="dark"] .onboarding-back { border-color:#514252; color:#dec7d6; background:#332a37; }
+    html[data-theme="dark"] .onboarding-next { border-color:#d77d9d; color:#fff7fb; background:linear-gradient(135deg,#c66f91,#9f4f70); box-shadow:0 7px 17px rgba(0,0,0,.24); }
+    html[data-theme="dark"] .onboarding-spotlight { border-color:rgba(255,225,239,.95); box-shadow:0 0 0 9999px rgba(11,8,14,.68),0 0 0 6px rgba(232,150,178,.2),0 0 30px rgba(226,136,170,.25); }
+
+    @media (max-width:760px) {
+      .onboarding-help { flex-basis:40px; width:40px; height:40px; border-radius:13px; }
+      .onboarding-card {
+        top:auto; bottom:max(12px,env(safe-area-inset-bottom,0px)); left:12px; right:12px;
+        width:auto; max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));
+        padding:21px 20px max(18px,env(safe-area-inset-bottom,0px)); border-radius:24px; transform:none;
+      }
+      .onboarding-overlay[data-card-position="top"] .onboarding-card {
+        top:max(12px,env(safe-area-inset-top,0px)); bottom:auto;
+      }
+      .onboarding-card-top { margin-bottom:10px; }
+      .onboarding-illustration { width:52px; height:52px; border-radius:18px; font-size:28px; }
+      .onboarding-description { min-height:0; margin:10px 0 18px; font-size:13px; }
+      .onboarding-footer { padding-top:12px; }
+      .onboarding-skip,.onboarding-back,.onboarding-next { min-height:46px; }
+      .onboarding-progress span { width:15px; }
+    }
+    @media (max-width:360px) {
+      .onboarding-card { left:9px; right:9px; padding:18px 16px max(15px,env(safe-area-inset-bottom,0px)); }
+      .onboarding-card h2 { font-size:24px; }
+      .onboarding-description { font-size:12px; line-height:1.55; }
+      .onboarding-progress span { width:12px; }
+      .onboarding-skip,.onboarding-back,.onboarding-next { padding-inline:11px; font-size:11px; }
+      .onboarding-next { min-width:112px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .onboarding-card,.onboarding-spotlight,.onboarding-help,.onboarding-skip,.onboarding-back,.onboarding-next,.onboarding-close { animation:none !important; transition:none !important; }
+    }
+
 </style>
 </head>
 <body>
@@ -8083,6 +8205,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включена тёмная тема. Переключить на светлую" aria-pressed="true" title="Переключить тему">
           <span id="themeToggleIcon" aria-hidden="true">☼</span>
         </button>
+        <button class="onboarding-help" id="onboardingReplay" type="button" aria-label="Показать обучение" title="Как пользоваться">?</button>
         <span class="app-topbar-tag">ВМЕСТЕ ♡</span>
       </header>
       <div class="network-status" id="networkStatus" role="status" aria-live="polite" hidden></div>
@@ -8238,6 +8361,34 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       </div>
     </div>
   </main>
+
+
+  <div class="onboarding-overlay is-intro" id="onboardingOverlay" hidden aria-hidden="true">
+    <div class="onboarding-dim" aria-hidden="true"></div>
+    <div class="onboarding-spotlight" id="onboardingSpotlight" aria-hidden="true"></div>
+    <section class="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
+      <div class="onboarding-card-top">
+        <span class="onboarding-illustration" id="onboardingIcon" aria-hidden="true">✿</span>
+        <button class="onboarding-close" id="onboardingClose" type="button" aria-label="Закрыть обучение">×</button>
+      </div>
+      <p class="onboarding-kicker" id="onboardingKicker">ПЕРВОЕ ЗНАКОМСТВО</p>
+      <div class="onboarding-progress-row">
+        <span class="onboarding-counter" id="onboardingCounter">Добро пожаловать</span>
+        <div class="onboarding-progress" id="onboardingProgress" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <h2 id="onboardingTitle">Мечты любят планы</h2>
+      <p class="onboarding-description" id="onboardingDescription">Покажем, как пользоваться OurWishlist.</p>
+      <div class="onboarding-footer">
+        <button class="onboarding-skip" id="onboardingSkip" type="button">Пропустить</button>
+        <div class="onboarding-footer-actions">
+          <button class="onboarding-back" id="onboardingBack" type="button" hidden>Назад</button>
+          <button class="onboarding-next" id="onboardingNext" type="button">Далее <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -8538,6 +8689,219 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       let deletionSyncTimer = null;
       let deletionSyncBusy = false;
       const DELETE_SYNC_INTERVAL_MS = 15000;
+
+      const ONBOARDING_STORAGE_KEY = "our-wishlist-onboarding-v1";
+      const onboarding = {
+        root: $("onboardingOverlay"),
+        spotlight: $("onboardingSpotlight"),
+        replay: $("onboardingReplay"),
+        icon: $("onboardingIcon"),
+        kicker: $("onboardingKicker"),
+        counter: $("onboardingCounter"),
+        progress: $("onboardingProgress"),
+        title: $("onboardingTitle"),
+        description: $("onboardingDescription"),
+        back: $("onboardingBack"),
+        next: $("onboardingNext"),
+        skip: $("onboardingSkip"),
+        close: $("onboardingClose")
+      };
+      const onboardingSteps = [
+        {
+          icon: "✿", kicker: "РАДЫ ВАС ВИДЕТЬ", title: "Мечты становятся ближе вместе",
+          description: "OurWishlist — место для идей, планов и маленьких радостей. За минуту покажем, как собрать желания, следить за ними и делиться ими.",
+          view: "wishes", target: null
+        },
+        {
+          icon: "♡", kicker: "ШАГ 1 · ОБЩИЙ СПИСОК", title: "Начните с общего пространства",
+          description: "Создайте новый список или введите код приглашения. После подключения желания и изменения будут синхронизироваться у обоих участников.",
+          view: "connection", target: "connection"
+        },
+        {
+          icon: "✧", kicker: "ШАГ 2 · ДОБАВЛЯЙТЕ МЕЧТЫ", title: "Записывайте всё, чего хочется",
+          description: "Нажмите «Добавить мечту», укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
+          view: "wishes", target: "#addWishToggle"
+        },
+        {
+          icon: "✿", kicker: "ШАГ 3 · ВАЖНОЕ В ПЕРВУЮ ОЧЕРЕДЬ", title: "Выделяйте самые желанные идеи",
+          description: "В меню ⋯ на карточке можно изменить приоритет, отредактировать или удалить желание. Поиск и сортировка помогут быстро найти нужное.",
+          view: "wishes", target: "priority"
+        },
+        {
+          icon: "❀", kicker: "ШАГ 4 · ОТМЕЧАЙТЕ МОМЕНТЫ", title: "Смотрите, как мечты сбываются",
+          description: "Когда желание исполнится, нажмите круглую галочку слева от карточки. Полоса прогресса покажет, сколько уже получилось.",
+          view: "wishes", target: "#wishProgress"
+        }
+      ];
+      let onboardingStepIndex = 0;
+      let onboardingPreviousView = "wishes";
+      let onboardingHasOpened = false;
+      let onboardingFocusBeforeOpen = null;
+
+      function getCurrentAppViewName() {
+        return Object.entries(appViews).find(([, node]) => !node.hidden)?.[0] || "wishes";
+      }
+
+      function resolveOnboardingTarget(step) {
+        if (step.target === "connection") {
+          if (roomId && !elements.inviteWrap.hidden) return elements.inviteWrap;
+          if (roomId) return document.querySelector("#viewConnection .connection-members") || elements.status;
+          return elements.create;
+        }
+        if (step.target === "priority") {
+          const menuTrigger = elements.list.querySelector(".wish-more-button");
+          if (menuTrigger) return menuTrigger.closest(".wish") || menuTrigger;
+          return elements.addWishToggle;
+        }
+        return step.target ? document.querySelector(step.target) : null;
+      }
+
+      function positionOnboardingCard(target) {
+        if (!target || !sidebarBreakpoint.matches) {
+          onboarding.root.removeAttribute("data-card-position");
+          return;
+        }
+        const rect = target.getBoundingClientRect();
+        onboarding.root.dataset.cardPosition = rect.top + rect.height / 2 > window.innerHeight * .52 ? "top" : "bottom";
+      }
+
+      function updateOnboardingSpotlight(target) {
+        if (!target || onboarding.root.hidden) return;
+        const rect = target.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+          onboarding.root.classList.add("is-intro");
+          onboarding.spotlight.style.display = "none";
+          onboarding.root.removeAttribute("data-card-position");
+          return;
+        }
+        const inset = 6;
+        onboarding.root.classList.remove("is-intro");
+        onboarding.spotlight.style.top = Math.max(4, rect.top - inset) + "px";
+        onboarding.spotlight.style.left = Math.max(4, rect.left - inset) + "px";
+        onboarding.spotlight.style.width = Math.min(window.innerWidth - 8, rect.width + inset * 2) + "px";
+        onboarding.spotlight.style.height = Math.min(window.innerHeight - 8, rect.height + inset * 2) + "px";
+        positionOnboardingCard(target);
+      }
+
+      function renderOnboardingStep() {
+        const step = onboardingSteps[onboardingStepIndex];
+        if (!step) return;
+        if (getCurrentAppViewName() !== step.view) setAppView(step.view);
+        onboarding.icon.textContent = step.icon;
+        onboarding.kicker.textContent = step.kicker;
+        onboarding.counter.textContent = onboardingStepIndex === 0
+          ? "Добро пожаловать"
+          : "Знакомство · " + onboardingStepIndex + " из " + (onboardingSteps.length - 1);
+        onboarding.title.textContent = step.title;
+        let description = step.description;
+        if (onboardingStepIndex === 1 && roomId) {
+          description = "Общий список уже подключён. Здесь можно посмотреть участников и скопировать или отправить код приглашения. Все изменения видны обоим.";
+        }
+        if (onboardingStepIndex === 3 && !elements.list.querySelector(".wish-more-button")) {
+          description = "После подключения списка добавьте желание. В меню ⋯ на его карточке можно выбрать приоритет, отредактировать или удалить запись. Поиск и сортировка помогут найти нужное.";
+        }
+        onboarding.description.textContent = description;
+        onboarding.back.hidden = onboardingStepIndex === 0;
+        onboarding.skip.hidden = onboardingStepIndex === onboardingSteps.length - 1;
+        onboarding.next.innerHTML = onboardingStepIndex === onboardingSteps.length - 1
+          ? 'Начать пользоваться <span aria-hidden="true">♡</span>'
+          : 'Далее <span aria-hidden="true">↗</span>';
+        [...onboarding.progress.children].forEach((bar, index) => {
+          bar.classList.toggle("is-complete", index <= onboardingStepIndex);
+        });
+
+        const target = resolveOnboardingTarget(step);
+        if (!target) {
+          onboarding.root.classList.add("is-intro");
+          onboarding.spotlight.style.display = "none";
+          onboarding.root.removeAttribute("data-card-position");
+          return;
+        }
+        target.scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+        });
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => updateOnboardingSpotlight(target)));
+      }
+
+      function finishOnboarding() {
+        try {
+          window.localStorage.setItem(ONBOARDING_STORAGE_KEY, "completed");
+        } catch (error) {
+          console.warn("Не удалось сохранить статус обучения:", error);
+        }
+        onboarding.root.hidden = true;
+        onboarding.root.setAttribute("aria-hidden", "true");
+        onboarding.root.classList.add("is-intro");
+        onboarding.spotlight.removeAttribute("style");
+        onboarding.root.removeAttribute("data-card-position");
+        document.body.classList.remove("onboarding-active");
+        setAppView(onboardingPreviousView);
+        if (onboarding.replay) onboarding.replay.focus();
+      }
+
+      function openOnboarding() {
+        if (onboarding.root.hidden === false) return;
+        onboardingPreviousView = getCurrentAppViewName();
+        onboardingFocusBeforeOpen = document.activeElement;
+        onboardingStepIndex = 0;
+        onboardingHasOpened = true;
+        document.body.classList.add("onboarding-active");
+        onboarding.root.hidden = false;
+        onboarding.root.setAttribute("aria-hidden", "false");
+        renderOnboardingStep();
+        onboarding.next.focus();
+      }
+
+      function maybeStartOnboarding() {
+        if (onboardingHasOpened) return;
+        try {
+          if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === "completed") return;
+        } catch (_) {}
+        onboardingHasOpened = true;
+        window.requestAnimationFrame(() => openOnboarding());
+      }
+
+      onboarding.replay.addEventListener("click", openOnboarding);
+      onboarding.next.addEventListener("click", () => {
+        if (onboardingStepIndex >= onboardingSteps.length - 1) {
+          finishOnboarding();
+          return;
+        }
+        onboardingStepIndex += 1;
+        renderOnboardingStep();
+      });
+      onboarding.back.addEventListener("click", () => {
+        if (onboardingStepIndex === 0) return;
+        onboardingStepIndex -= 1;
+        renderOnboardingStep();
+      });
+      onboarding.skip.addEventListener("click", finishOnboarding);
+      onboarding.close.addEventListener("click", finishOnboarding);
+      onboarding.root.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finishOnboarding();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const focusable = [...onboarding.root.querySelectorAll("button:not([hidden]):not(:disabled)")];
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+      window.addEventListener("resize", () => {
+        if (onboarding.root.hidden) return;
+        window.requestAnimationFrame(() => updateOnboardingSpotlight(resolveOnboardingTarget(onboardingSteps[onboardingStepIndex])));
+      });
 
       function createId() {
         return window.crypto && crypto.randomUUID
@@ -9993,6 +10357,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
         appReady = true;
         updateActionButtons();
+        maybeStartOnboarding();
       }
 
       init().catch(error => {
@@ -10006,6 +10371,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         updateActionButtons();
         renderListError(friendlyMessage + " Данные не удалены. Можно попробовать ещё раз.");
         showToast("Ошибка запуска: " + friendlyMessage);
+        maybeStartOnboarding();
       });
     })();
   </script>
