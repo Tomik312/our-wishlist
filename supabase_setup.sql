@@ -53,7 +53,7 @@ $$;
 alter table public.wishlist_items add column if not exists description text;
 alter table public.wishlist_items add column if not exists priority smallint not null default 2;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
