@@ -9153,7 +9153,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           return "Нет связи с сервером. Проверь интернет и повтори попытку.";
         }
         if (message.includes("Неверный код приглашения")) return "Код приглашения не найден. Проверь его и попробуй снова.";
-        if (message && message.length <= 180) return message;
+        // Do not surface raw PostgREST/PostgreSQL diagnostics to end users.
         return fallback;
       }
 
@@ -10253,6 +10253,13 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             : (nextDone ? "Желание отмечено выполненным 💗" : "Отметка снята"));
         } catch (error) {
           console.error(error);
+          if (roomId === targetRoomId) {
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось сверить желание после ошибки изменения:", refreshError);
+            }
+          }
           showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
         } finally {
           pendingWishActions.delete(id);
