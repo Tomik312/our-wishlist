@@ -171,12 +171,15 @@ Deno.serve(async (req: Request) => {
 
       const { data: canonicalProfile, error: profileReadError } = await admin
         .from("wishlist_profiles")
-        .select("user_id")
+        .select("user_id, active_room_id")
         .eq("telegram_id", telegramUser.id)
         .maybeSingle();
       if (profileReadError) throw profileReadError;
 
       let canonicalUserId = userId;
+      let canonicalActiveRoomId: string | null = canonicalProfile?.active_room_id
+        ? String(canonicalProfile.active_room_id)
+        : null;
       if (canonicalProfile) {
         canonicalUserId = canonicalProfile.user_id;
         const { error: profileUpdateError } = await admin
@@ -212,7 +215,7 @@ Deno.serve(async (req: Request) => {
 
           const { data: racedProfile, error: racedProfileReadError } = await admin
             .from("wishlist_profiles")
-            .select("user_id")
+            .select("user_id, active_room_id")
             .eq("telegram_id", telegramUser.id)
             .maybeSingle();
 
@@ -220,6 +223,9 @@ Deno.serve(async (req: Request) => {
           if (!racedProfile) throw profileInsertError;
 
           canonicalUserId = racedProfile.user_id;
+          canonicalActiveRoomId = racedProfile.active_room_id
+            ? String(racedProfile.active_room_id)
+            : null;
 
           // Keep the canonical Telegram profile current while this device uses
           // its own Supabase identity and mirrors the canonical room memberships.
@@ -238,24 +244,55 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      // Mirror the canonical participant's room memberships onto this device's
-      // Supabase user. The room still counts distinct Telegram identities.
-      if (canonicalUserId !== userId) {
-        const { data: canonicalMemberships, error: canonicalMembershipError } = await admin
+      // A Telegram account can have memberships attached to several anonymous
+      // Supabase sessions (phone, desktop, or a re-created WebView). Reconcile
+      // from every verified session, not only the canonical profile's session.
+      const { data: telegramDevices, error: telegramDevicesError } = await admin
+        .from("wishlist_device_identities")
+        .select("user_id")
+        .eq("telegram_id", telegramUser.id);
+      if (telegramDevicesError) throw telegramDevicesError;
+
+      const accountUserIds = Array.from(new Set([
+        userId,
+        canonicalUserId,
+        ...(telegramDevices || []).map((device: { user_id: string }) => String(device.user_id))
+      ]));
+      const { data: accountMemberships, error: accountMembershipError } = await admin
+        .from("wishlist_members")
+        .select("room_id")
+        .in("user_id", accountUserIds);
+      if (accountMembershipError) throw accountMembershipError;
+
+      const accountRoomIds = Array.from(new Set(
+        (accountMemberships || []).map((membership: { room_id: string }) => String(membership.room_id))
+      ));
+      const deviceMemberships = accountRoomIds.map((room_id) => ({ room_id, user_id: userId }));
+      if (deviceMemberships.length) {
+        const { error: mirrorError } = await admin
           .from("wishlist_members")
-          .select("room_id")
-          .eq("user_id", canonicalUserId);
-        if (canonicalMembershipError) throw canonicalMembershipError;
-        const deviceMemberships = (canonicalMemberships || []).map((row: { room_id: string }) => ({
-          room_id: row.room_id,
-          user_id: userId
-        }));
-        if (deviceMemberships.length) {
-          const { error: mirrorError } = await admin
-            .from("wishlist_members")
-            .upsert(deviceMemberships, { onConflict: "room_id,user_id", ignoreDuplicates: true });
-          if (mirrorError) throw mirrorError;
-        }
+          .upsert(deviceMemberships, { onConflict: "room_id,user_id", ignoreDuplicates: true });
+        if (mirrorError) throw mirrorError;
+      }
+
+      // The last room explicitly selected on any device is shared at the
+      // Telegram-account level. Accept it only when a verified device is a member.
+      const requestedActiveRoomId = typeof body.activeRoomId === "string"
+        ? body.activeRoomId.trim()
+        : "";
+      let activeRoomId = canonicalActiveRoomId && accountRoomIds.includes(canonicalActiveRoomId)
+        ? canonicalActiveRoomId
+        : null;
+      if (requestedActiveRoomId && accountRoomIds.includes(requestedActiveRoomId)) {
+        const { error: activeRoomError } = await admin
+          .from("wishlist_profiles")
+          .update({
+            active_room_id: requestedActiveRoomId,
+            updated_at: new Date().toISOString()
+          })
+          .eq("telegram_id", telegramUser.id);
+        if (activeRoomError) throw activeRoomError;
+        activeRoomId = requestedActiveRoomId;
       }
 
       const { data: ownMemberships, error: ownMembershipError } = await admin
@@ -267,6 +304,7 @@ Deno.serve(async (req: Request) => {
         ok: true,
         displayName,
         canonicalUserId,
+        activeRoomId,
         rooms: (ownMemberships || []).map((row: { room_id: string }) => ({ room_id: row.room_id }))
       });
     }
@@ -291,6 +329,18 @@ Deno.serve(async (req: Request) => {
       .eq("room_id", roomId).eq("user_id", userId).maybeSingle();
     if (membershipError) throw membershipError;
     if (!ownMembership) return json({ error: "You are not a member of this room" }, 403);
+
+    if (action === "set_active_room") {
+      const { error: activeRoomError } = await admin
+        .from("wishlist_profiles")
+        .update({
+          active_room_id: roomId,
+          updated_at: new Date().toISOString()
+        })
+        .eq("telegram_id", telegramUser.id);
+      if (activeRoomError) throw activeRoomError;
+      return json({ ok: true, activeRoomId: roomId });
+    }
 
     if (action === "profiles") {
       const { data: members, error: membersError } = await admin
