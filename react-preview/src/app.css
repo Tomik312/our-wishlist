@@ -7516,6 +7516,16 @@
     #wishListTitle { margin: 11px 0 7px; color: var(--ios-label); font: 720 18px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     #wishListTitle, #wishList .wish { scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px)); }
     #wishList .wish-text { overflow-wrap: anywhere; }
+
+    /* Leave short lists, opened menus and keyboard / dashboard targets uncontained.
+       Long lists retain every native row and action; the browser skips offscreen layout. */
+    @supports (content-visibility: auto) and (contain-intrinsic-block-size: auto 64px) {
+      #wishList > .wish:nth-child(n + 31):not(:focus-within, .menu-open, .is-editing, .just-completed, [data-preview-target]) {
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto 64px;
+      }
+    }
+
     @media (max-width: 359px) {
       .premium-hero-header { flex-wrap: wrap; }
       .home-action { flex-basis: 100%; }
@@ -8258,7 +8268,8 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       pointer-events: none;
     }
 
-    /* A quiet animated garden behind the app — transform-only motion for low-cost rendering. */
+    /* The page paints the base colour; only the gutters reveal this backdrop.
+       The cards stay opaque so decoration never runs across the wish text. */
     .ambient-garden {
       position: fixed;
       z-index: 0;
@@ -8267,51 +8278,58 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       contain: paint;
       pointer-events: none;
       user-select: none;
+      --garden-rose: 213, 106, 151;
+      --garden-violet: 181, 154, 196;
+      --garden-petal: rgba(165, 79, 116, .42);
     }
-    .app-shell {
+    html[data-theme="dark"] .ambient-garden {
+      --garden-rose: 154, 84, 121;
+      --garden-violet: 125, 102, 150;
+      --garden-petal: rgba(237, 167, 193, .34);
+    }
+    html[data-theme] .app-shell {
       position: relative;
       z-index: 1;
+      background: transparent !important;
     }
     .garden-glow {
       position: absolute;
-      display: block;
-      width: clamp(150px, 23vw, 310px);
+      width: clamp(180px, 23vw, 310px);
       aspect-ratio: 1;
       border-radius: 50%;
-      opacity: .46;
-      background: radial-gradient(circle, rgba(237,177,200,.22) 0%, rgba(237,177,200,.07) 39%, transparent 72%);
-      animation: garden-glide 28s ease-in-out infinite alternate;
+      background: radial-gradient(circle, rgba(var(--garden-tint), .28), transparent 70%);
+      animation: garden-glide 18s ease-in-out infinite alternate;
     }
-    .garden-glow-one { top: 3%; left: -7%; }
+    .garden-glow-one { --garden-tint: var(--garden-rose); top: 5%; left: -44px; animation-delay: -5s; }
     .garden-glow-two {
-      right: -9%;
-      bottom: 4%;
-      width: clamp(170px, 26vw, 360px);
-      background: radial-gradient(circle, rgba(204,182,221,.20) 0%, rgba(204,182,221,.06) 42%, transparent 72%);
-      animation-delay: -13s;
-      animation-duration: 34s;
+      --garden-tint: var(--garden-violet);
+      right: -56px;
+      bottom: 8%;
+      animation-delay: -15s;
+      animation-duration: 27s;
     }
-    .garden-bloom {
+    .garden-petal {
       position: absolute;
-      display: block;
-      color: rgba(195,112,148,.22);
-      font-size: clamp(17px, 2vw, 27px);
-      line-height: 1;
-      text-shadow: 0 3px 16px rgba(192,119,150,.10);
-      animation: garden-bloom-drift 23s ease-in-out infinite alternate;
+      width: 9px;
+      height: 15px;
+      border-radius: 85% 12% 78% 24%;
+      background: var(--garden-petal);
+      opacity: 0;
+      animation: garden-petal-fall 16s linear infinite;
     }
-    .garden-bloom-one { top: 18%; left: 8%; animation-delay: -7s; }
-    .garden-bloom-two { right: 7%; bottom: 21%; font-size: clamp(20px, 2.4vw, 31px); animation-duration: 29s; }
-    .garden-bloom-three { top: 56%; right: 22%; font-size: 15px; animation-delay: -16s; animation-duration: 19s; }
+    .garden-petal-one { left: clamp(3px, .7vw, 12px); top: 24%; animation-delay: -2s; }
+    .garden-petal-two { right: 2%; bottom: 24%; width: 7px; height: 12px; animation-delay: -11s; }
     @keyframes garden-glide {
-      0% { transform: translate3d(0,0,0) scale(.96); }
-      100% { transform: translate3d(34px,24px,0) scale(1.08); }
+      from { transform: translate(-12px, -6px); }
+      to { transform: translate(20px, 24px); }
     }
-    @keyframes garden-bloom-drift {
-      0% { transform: translate3d(0,0,0) rotate(-12deg); }
-      100% { transform: translate3d(13px,-23px,0) rotate(19deg); }
+    /* Only show the petal for part of its cycle. The return is invisible. */
+    @keyframes garden-petal-fall {
+      0% { opacity: 0; transform: translate(0, -16px) rotate(-30deg); }
+      8% { opacity: .8; }
+      22% { opacity: .8; transform: translate(6px, 6px) rotate(-6deg); }
+      36%, 100% { opacity: 0; transform: translate(-2px, 30px) rotate(22deg); }
     }
-
     .ambient-garden[data-paused] > * { animation-play-state: paused; }
 
     /* A soft tactile response across frequently used controls. */
@@ -8379,25 +8397,18 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
     }
 
-    html[data-theme="dark"] .garden-glow-one {
-      background: radial-gradient(circle, rgba(176,99,137,.16) 0%, rgba(176,99,137,.045) 42%, transparent 72%);
-    }
-    html[data-theme="dark"] .garden-glow-two {
-      background: radial-gradient(circle, rgba(142,116,169,.16) 0%, rgba(142,116,169,.045) 42%, transparent 72%);
-    }
-    html[data-theme="dark"] .garden-bloom { color: rgba(231,156,188,.20); }
     html[data-theme="dark"] .celebration-particle { color: #efa5c2; text-shadow: 0 2px 9px rgba(239,165,194,.2); }
     html[data-theme="dark"] .celebration-particle:nth-child(3n + 2) { color: #c9a8d7; }
     html[data-theme="dark"] .celebration-particle:nth-child(3n) { color: #e5b39a; }
 
     @media (max-width: 760px), (pointer: coarse) {
-      .garden-glow { opacity: .32; animation: none; }
-      .garden-bloom { opacity: .72; font-size: 18px; animation: none; }
-      .garden-bloom-three { display: none; }
+      /* Two small animated layers maximum on touch devices. */
+      .garden-glow-two, .garden-petal-two { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
+      .garden-petal { display: none; }
       .garden-glow,
-      .garden-bloom,
+      .garden-petal,
       #viewWishes .wish.just-completed,
       #viewWishes .wish-arriving,
       .celebration-particle {

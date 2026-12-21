@@ -28,6 +28,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom }) => {
     const telegramCalls = { ready: 0, expand: 0, verticalSwipesDisabled: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
+    const telegramEvents = new Map();
+    window.__setTelegramMockActive = active => {
+      window.Telegram.WebApp.isActive = active;
+      for (const listener of telegramEvents.get(active ? "activated" : "deactivated") ?? []) listener();
+    };
     window.Telegram = {
       WebApp: {
         version: "8.0",
@@ -39,6 +44,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         viewportHeight: 844,
         viewportStableHeight: 844,
         isExpanded: true,
+        isActive: true,
+        onEvent(name, listener) {
+          if (!telegramEvents.has(name)) telegramEvents.set(name, new Set());
+          telegramEvents.get(name).add(listener);
+        },
         ready() { telegramCalls.ready += 1; },
         expand() { telegramCalls.expand += 1; },
         setHeaderColor(color) { telegramCalls.headerColors.push(color); },
@@ -823,44 +833,59 @@ test("floral background motion stays subtle and respects reduced-motion settings
     await expect(garden).toBeAttached();
     await expect(garden).toHaveAttribute("aria-hidden", "true");
     await expect(garden.locator(".garden-glow")).toHaveCount(2);
-    await expect(garden.locator(".garden-bloom")).toHaveCount(3);
+    const glow = garden.locator(".garden-glow-one");
+    const petal = garden.locator(".garden-petal-one");
+    await expect(garden).toHaveCSS("position", "fixed");
+    await expect(garden).toHaveCSS("pointer-events", "none");
+    const layerOrder = await garden.evaluate(el => [
+      Number(getComputedStyle(el).zIndex), Number(getComputedStyle(document.getElementById("appShell")).zIndex)
+    ]);
+    expect(layerOrder[0]).toBeLessThan(layerOrder[1]);
+    // The shell must not paint an opaque layer over the decoration.
+    await expect(page.locator("#appShell")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(glow).toHaveCSS("animation-name", "garden-glide");
+    await expect(petal).toHaveCSS("animation-name", "garden-petal-fall");
+    expect(await garden.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(2);
 
-    const ambientStyles = await page.evaluate(() => {
-      const garden = document.querySelector("#ambientGarden");
-      const glow = document.querySelector(".garden-glow-one");
-      const bloom = document.querySelector(".garden-bloom-one");
-      const app = document.querySelector("#appShell");
-      return {
-        position: getComputedStyle(garden).position,
-        pointerEvents: getComputedStyle(garden).pointerEvents,
-        zIndex: Number(getComputedStyle(garden).zIndex),
-        appZIndex: Number(getComputedStyle(app).zIndex),
-        glowAnimation: getComputedStyle(glow).animationName,
-        bloomAnimation: getComputedStyle(bloom).animationName,
-        glowDuration: getComputedStyle(glow).animationDuration
-      };
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
     });
-    expect(ambientStyles.position).toBe("fixed");
-    expect(ambientStyles.pointerEvents).toBe("none");
-    expect(ambientStyles.zIndex).toBeLessThan(ambientStyles.appZIndex);
-    expect(ambientStyles.glowAnimation).toBe("none");
-    expect(ambientStyles.bloomAnimation).toBe("none");
-    await screenshot(page, testInfo, "mobile-ambient-garden-light.png");
+    await expect(glow).toHaveCSS("animation-play-state", "paused");
+    await expect(petal).toHaveCSS("animation-play-state", "paused");
+    await page.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(glow).toHaveCSS("animation-play-state", "running");
 
+    // Telegram can minimize a Mini App while the WebView itself stays visible.
+    await page.evaluate(() => window.__setTelegramMockActive(false));
+    expect(await page.evaluate(() => document.hidden)).toBe(false);
+    await expect(glow).toHaveCSS("animation-play-state", "paused");
+    await expect(petal).toHaveCSS("animation-play-state", "paused");
+    await page.evaluate(() => window.__setTelegramMockActive(true));
+    await expect(glow).toHaveCSS("animation-play-state", "running");
+
+    const lightColor = await petal.evaluate(el => getComputedStyle(el).backgroundColor);
+    await screenshot(page, testInfo, "mobile-ambient-garden-light.png");
     await toggleThemeFromSidebar(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    const darkBloomColor = await page.locator(".garden-bloom-one").evaluate(el => getComputedStyle(el).color);
-    expect(darkBloomColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(await petal.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(lightColor);
     await screenshot(page, testInfo, "mobile-ambient-garden-dark.png");
 
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(glow).toHaveCSS("animation-name", "none");
+    await expect(petal).toHaveCSS("animation-name", "none");
+    await expect(petal).toBeHidden();
     await noHorizontalOverflow(page);
     const desktop = await browser.newPage({ viewport: { width: 1365, height: 900 } });
     try {
       await installSafeAppMocks(desktop);
       const glow = desktop.locator(".garden-glow-one");
-      const bloom = desktop.locator(".garden-bloom-one");
+      const petal = desktop.locator(".garden-petal-one");
       await expect(glow).toHaveCSS("animation-name", "garden-glide");
-      await expect(bloom).toHaveCSS("animation-name", "garden-bloom-drift");
+      await expect(petal).toHaveCSS("animation-name", "garden-petal-fall");
       await desktop.locator('.sidebar-link[data-view="connection"]').click();
       await expect(glow).toHaveCSS("animation-play-state", "paused");
       await desktop.locator('.sidebar-link[data-view="wishes"]').click();
@@ -868,7 +893,7 @@ test("floral background motion stays subtle and respects reduced-motion settings
 
       await desktop.emulateMedia({ reducedMotion: "reduce" });
       await expect(glow).toHaveCSS("animation-name", "none");
-      await expect(bloom).toHaveCSS("animation-name", "none");
+      await expect(petal).toHaveCSS("animation-name", "none");
     } finally { await desktop.close(); }
   } finally { await context.close(); }
 });
@@ -1654,6 +1679,67 @@ test("Наше: totals, important and recent wishes link to the current list", a
     await expect(page.locator("#wishFilter")).toHaveValue("done");
     await expect(card).toBeVisible();
     await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
+test("250 wishes: clearing search and dashboard links keep distant cards reachable", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.items.length = 0;
+      for (let i = 0; i < 250; i++) {
+        state.addRemoteWish({
+          id: "large-" + i, text: "Желание " + String(i).padStart(3, "0"),
+          priority: i === 247 ? 3 : 2, done: i < 125,
+          created_at: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString()
+        });
+      }
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    await expect(page.locator("#homeActiveCount")).toHaveText("125");
+    await expect(page.locator("#homeDoneCount")).toHaveText("125");
+    const rows = page.locator("#wishList .wish");
+    const distant = rows.filter({ hasText: "Желание 249" });
+    const priority = rows.filter({ hasText: "Желание 247" });
+    const tools = page.locator("#wishlistTools > summary");
+    const search = page.locator("#wishSearch");
+    await tools.tap();
+    await page.locator("#wishSort").selectOption("oldest");
+    await search.fill("Желание 249");
+    await expect(rows).toHaveCount(1);
+    await expect(distant).toBeVisible();
+    await page.locator("#wishSearchClear").tap();
+    await expect(search).toHaveValue("");
+    await expect(rows).toHaveCount(250);
+    await expect(rows.first()).toContainText("Желание 000");
+    await expect(rows.last()).toContainText("Желание 249");
+
+    await page.locator("#wishFilter").selectOption("done");
+    await expect(rows).toHaveCount(125);
+    await expect(distant).toHaveCount(0);
+    await tools.tap();
+    await page.locator("#homeRecentList").getByRole("button", { name: "Желание 249" }).tap();
+    await expect(page.locator("#wishFilter")).toHaveValue("all");
+    await expect(distant).toBeFocused();
+    await expect(distant).toHaveAttribute("data-preview-target", "");
+    await expect(distant).toBeInViewport({ ratio: 0.5 });
+
+    await page.locator("#homePriorityWish").press("Enter");
+    await expect(priority).toBeFocused();
+    await expect(priority).toHaveAttribute("data-preview-target", "");
+    await expect(priority).toBeInViewport({ ratio: 0.5 });
+    const menuButton = priority.locator(".wish-more-button");
+    await menuButton.press("Enter");
+    const edit = priority.getByRole("button", { name: /Изменить/ });
+    await expect(edit).toBeVisible();
+    await edit.press("Escape");
+    await expect(menuButton).toBeFocused();
+    await expect(edit).toBeHidden();
   } finally { await context.close(); }
 });
 

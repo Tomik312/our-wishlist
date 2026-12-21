@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { renderInRegion } from "./renderInRegion";
 
 type Id = string | number;
@@ -74,28 +74,41 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
 function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: number; pending: boolean; actions: Actions }) {
   const popover = useRef<HTMLDivElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+
   function handleToggle(event: SyntheticEvent<HTMLDetailsElement>) {
     const menu = event.currentTarget;
     const row = menu.closest(".wish");
     row?.classList.toggle("menu-open", menu.open);
-    menu.classList.remove("opens-upward");
-    if (!menu.open) return;
+    setOpen(menu.open);
+    if (!menu.open) {
+      menu.classList.remove("opens-upward");
+      return;
+    }
     menu.closest("#wishList")?.querySelectorAll<HTMLDetailsElement>(".wish-menu[open]").forEach(other => {
       if (other !== menu) other.open = false;
     });
+  }
+
+  // The native summary remains available to keyboard and assistive technology.
+  // Mount and measure the actions only when the user actually opens this menu.
+  useLayoutEffect(() => {
+    const menu = details.current;
+    if (!open || !menu?.open || !popover.current) return;
     const bounds = menu.getBoundingClientRect();
-    const height = popover.current?.getBoundingClientRect().height ?? 0;
+    const height = popover.current.getBoundingClientRect().height;
     const viewport = window.visualViewport;
     const top = viewport?.offsetTop ?? 0;
     const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
     menu.classList.toggle("opens-upward", bottom - bounds.bottom - 8 < height && bounds.top - top - 8 >= height);
-  }
+  }, [open]);
+
   return <div className="wish-actions">
     <details ref={details} className={"wish-menu" + (pending ? " is-busy" : "")} onToggle={handleToggle}>
       <summary className="wish-more-button" title="Действия с желанием"
         aria-label={"Действия с желанием: " + wish.text} aria-disabled={pending || undefined}
         tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}>⋯</summary>
-      <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
+      {open && <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
         <div className="wish-menu-priority">
           <span className="wish-menu-caption">Приоритет</span>
           {priorityOptions.map(option =>
@@ -111,7 +124,7 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
         <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}>✎ Изменить</button>
         <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
           onClick={() => actions.remove(wish.id)}>{pending ? "… Удаление" : "⌫ Удалить"}</button>
-      </div>
+      </div>}
     </details>
   </div>;
 }

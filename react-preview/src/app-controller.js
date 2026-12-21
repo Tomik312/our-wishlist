@@ -6,6 +6,7 @@ import { bindDashboard, updateDashboard } from "./dashboard";
 import { bindWishComposer } from "./composer-transport";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
+import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sync";
 
     (() => {
       "use strict";
@@ -97,7 +98,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
 
       const ambientGarden = $("ambientGarden");
       function syncAmbientMotion() {
-        ambientGarden.toggleAttribute("data-paused", document.hidden || appViews.wishes.hidden);
+        ambientGarden.toggleAttribute("data-paused", document.hidden || appViews.wishes.hidden || telegram?.isActive === false);
       }
 
       function setAppView(viewName) {
@@ -274,6 +275,12 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
 
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      // Telegram can minimize the app without hiding its document.
+      if (typeof telegram?.isActive === "boolean" && typeof telegram.onEvent === "function") {
+        telegram.onEvent("activated", syncAmbientMotion);
+        telegram.onEvent("deactivated", syncAmbientMotion);
+      }
+      syncAmbientMotion();
       function getCurrentTelegramId() {
         const telegramId = telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.user
           ? telegram.initDataUnsafe.user.id
@@ -333,6 +340,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark", { persist: false });
 
       let supabaseClient = null;
+      /** @type {import("./wish-sync").SyncedWish[]} */
       let wishes = [];
       let activeWishFilter = "all";
       let activeWishSort = elements.sortSelect.value;
@@ -1090,32 +1098,6 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         }
       }
 
-      function normalizeWishRow(item) {
-        return {
-          id: item.id,
-          text: item.text,
-          done: Boolean(item.done),
-          url: item.url || null,
-          description: item.description || "",
-          priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
-          created_at: item.created_at || null
-        };
-      }
-
-      function wishSnapshotsEqual(first, second) {
-        return first.length === second.length && first.every((wish, index) => {
-          const other = second[index];
-          return other &&
-            wish.id === other.id &&
-            wish.text === other.text &&
-            Boolean(wish.done) === Boolean(other.done) &&
-            (wish.url || null) === (other.url || null) &&
-            (wish.description || "") === (other.description || "") &&
-            Number(wish.priority || 2) === Number(other.priority || 2) &&
-            (wish.created_at || null) === (other.created_at || null);
-        });
-      }
-
       async function loadRoomItems({ quiet = false } = {}) {
         const requestedRoomId = roomId;
         const session = roomSession;
@@ -1138,11 +1120,8 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           if (error) throw error;
           if (requestSequence !== listLoadSequence || session !== roomSession
               || (quiet && (editingWishId || pendingWishActions.size))) return false;
-          const snapshot = [];
-          for (const item of data || []) {
-            if (!excludedIds.has(item.id)) snapshot.push(normalizeWishRow(item));
-          }
-          if (!wishSnapshotsEqual(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
+          const snapshot = readWishSnapshot(data, excludedIds);
+          if (!sameWishSnapshot(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
             wishes = snapshot;
             if (editingWishId && !wishes.some(wish => wish.id === editingWishId)) editingWishId = null;
             render();
@@ -1157,52 +1136,28 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       }
 
       function applyRealtimeChange(payload) {
-        const eventType = payload && payload.eventType;
-        const row = payload && payload.new ? payload.new : null;
-
-        if (eventType === "DELETE") {
-          const deletedId = payload.old && payload.old.id;
-          if (!deletedId) {
-            loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
-            return;
-          }
-          listLoadSequence += 1;
-          if (editingWishId === deletedId) editingWishId = null;
-          const nextWishes = wishes.filter(item => item.id !== deletedId);
+        const change = resolveWishChange(wishes, payload);
+        if (change.kind === "refresh") {
+          loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+          return;
+        }
+        // Even a duplicate confirms a newer server event than an outstanding read.
+        listLoadSequence += 1;
+        if (change.kind === "delete") {
+          if (editingWishId === change.id) editingWishId = null;
+          const nextWishes = wishes.filter(item => item.id !== change.id);
           if (nextWishes.length !== wishes.length) {
             wishes = nextWishes;
             render();
           }
-          elements.list.setAttribute("aria-busy", "false");
-          return;
+        } else if (change.kind === "append") {
+          wishes.push(change.wish);
+          render();
+        } else if (change.kind === "replace") {
+          wishes[change.index] = change.wish;
+          render();
         }
-
-        if ((eventType === "INSERT" || eventType === "UPDATE") && row && row.id) {
-          listLoadSequence += 1;
-          const index = wishes.findIndex(item => item.id === row.id);
-          if (index === -1 && eventType === "UPDATE") {
-            loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
-            return;
-          }
-          const updatedWish = {
-            id: row.id,
-            text: row.text,
-            done: Boolean(row.done),
-            url: row.url || null,
-            description: row.description || "",
-            priority: [1, 2, 3].includes(Number(row.priority)) ? Number(row.priority) : 2,
-            created_at: row.created_at || (index !== -1 ? wishes[index].created_at : null)
-          };
-          if (index === -1 || !wishSnapshotsEqual([wishes[index]], [updatedWish])) {
-            if (index === -1) wishes.push(updatedWish);
-            else wishes[index] = updatedWish;
-            render();
-          }
-          elements.list.setAttribute("aria-busy", "false");
-          return;
-        }
-
-        loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+        elements.list.setAttribute("aria-busy", "false");
       }
 
       // Healthy Realtime only needs a compact ID check. After a gap,
