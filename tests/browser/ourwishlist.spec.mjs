@@ -7,7 +7,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
   );
-  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
@@ -35,7 +35,120 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
       }
     };
     const supabaseCalls = [];
+    const testState = {
+      items: [],
+      channels: [],
+      roomId: null,
+      nextWishId: 1,
+      returnEmptyUpdateOnce: false,
+      channelStatus: "SUBSCRIBING",
+      setRealtimeStatus(status) {
+        this.channelStatus = status;
+        this.channels.filter(channel => channel.active).forEach(channel => {
+          if (channel.statusCallback) channel.statusCallback(status);
+        });
+      },
+      addRemoteWish(values) {
+        const row = {
+          id: "remote-wish-" + this.nextWishId++,
+          room_id: this.roomId,
+          text: "Удалённое желание",
+          done: false,
+          url: null,
+          description: "",
+          priority: 2,
+          created_at: new Date().toISOString(),
+          ...values
+        };
+        this.items.push(row);
+        return row;
+      }
+    };
     window.__supabaseMockCalls = supabaseCalls;
+    window.__ourWishlistTestState = testState;
+
+    function projectColumns(row, columns) {
+      if (!columns || columns === "*") return { ...row };
+      return Object.fromEntries(columns.split(",").map(key => key.trim()).filter(Boolean).map(key => [key, row[key]]));
+    }
+
+    function emitDatabaseChange(eventType, row) {
+      testState.channels.filter(channel => channel.active).forEach(channel => {
+        channel.handlers
+          .filter(handler => handler.event === "postgres_changes" && handler.filter.event === eventType)
+          .forEach(handler => handler.callback({
+            eventType,
+            new: eventType === "DELETE" ? {} : { ...row },
+            old: eventType === "DELETE" ? { ...row } : {}
+          }));
+      });
+    }
+
+    function createQuery(table) {
+      let operation = "select";
+      let payload = null;
+      let columns = "*";
+      let ordering = null;
+      const filters = [];
+      const matches = row => filters.every(([key, value]) => row[key] === value);
+
+      async function execute() {
+        if (table !== "wishlist_items") return { data: [], error: null };
+        let rows = testState.items.filter(matches);
+        if (operation === "select") {
+          rows = rows.map(row => ({ ...row }));
+          if (ordering) {
+            rows.sort((a, b) => String(a[ordering.column] || "").localeCompare(String(b[ordering.column] || "")) * (ordering.ascending ? 1 : -1));
+          }
+          return { data: rows.map(row => projectColumns(row, columns)), error: null };
+        }
+        if (operation === "insert") {
+          const values = Array.isArray(payload) ? payload : [payload];
+          const inserted = values.map(value => ({
+            id: "wish-" + testState.nextWishId++,
+            created_at: new Date().toISOString(),
+            done: false,
+            priority: 2,
+            ...value
+          }));
+          testState.items.push(...inserted);
+          inserted.forEach(row => emitDatabaseChange("INSERT", row));
+          return { data: inserted.map(row => projectColumns(row, columns)), error: null };
+        }
+        if (operation === "update") {
+          if (testState.returnEmptyUpdateOnce) {
+            testState.returnEmptyUpdateOnce = false;
+            return { data: [], error: null };
+          }
+          rows.forEach(row => Object.assign(row, payload));
+          rows.forEach(row => emitDatabaseChange("UPDATE", row));
+          return { data: rows.map(row => projectColumns(row, columns)), error: null };
+        }
+        if (operation === "delete") {
+          const removed = testState.items.filter(matches);
+          testState.items = testState.items.filter(row => !matches(row));
+          removed.forEach(row => emitDatabaseChange("DELETE", row));
+          return { data: removed.map(row => projectColumns(row, columns)), error: null };
+        }
+        return { data: [], error: null };
+      }
+
+      const query = {
+        select(value = "*") { columns = value; return query; },
+        eq(key, value) { filters.push([key, value]); return query; },
+        order(column, options = {}) { ordering = { column, ascending: options.ascending !== false }; return query; },
+        insert(value) { operation = "insert"; payload = value; return query; },
+        update(value) { operation = "update"; payload = value; return query; },
+        delete() { operation = "delete"; return query; },
+        async maybeSingle() {
+          const result = await execute();
+          return { data: Array.isArray(result.data) ? (result.data[0] || null) : result.data, error: result.error };
+        },
+        then(resolve, reject) { return execute().then(resolve, reject); }
+      };
+      return query;
+    }
+
     window.supabase = {
       createClient(url, key) {
         supabaseCalls.push({ type: "createClient", url, key });
@@ -49,8 +162,59 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
           functions: {
             async invoke(name, options) {
               supabaseCalls.push({ type: "invoke", name, options });
+              const action = options?.body?.action;
+              if (action === "profiles") {
+                return {
+                  data: { profiles: [{ user_id: "ourwishlist-playwright-user", display_name: "Test" }] },
+                  error: null
+                };
+              }
+              if (action === "notify") return { data: { ok: true, sent: false, reason: "no_other_member" }, error: null };
               return { data: { canonicalUserId: "ourwishlist-playwright-user", rooms: [] }, error: null };
             }
+          },
+          async rpc(name, args) {
+            supabaseCalls.push({ type: "rpc", name, args });
+            if (name === "create_wishlist_room") {
+              testState.roomId = "ourwishlist-test-room";
+              return { data: [{ room_id: testState.roomId, invite_code: "WISH123456" }], error: null };
+            }
+            if (name === "join_wishlist_room") {
+              testState.roomId = "ourwishlist-test-room";
+              return { data: testState.roomId, error: null };
+            }
+            return { data: null, error: { message: "Unsupported RPC" } };
+          },
+          from(table) { return createQuery(table); },
+          channel(name) {
+            const channel = {
+              name,
+              active: true,
+              handlers: [],
+              statusCallback: null,
+              on(event, filter, callback) {
+                this.handlers.push({ event, filter, callback });
+                return this;
+              },
+              subscribe(callback) {
+                this.statusCallback = callback;
+                testState.channels.push(this);
+                setTimeout(() => {
+                  if (this.active && callback) {
+                    testState.channelStatus = "SUBSCRIBED";
+                    callback("SUBSCRIBED");
+                  }
+                }, 0);
+                return this;
+              },
+              presenceState() { return {}; },
+              async track() { return "ok"; }
+            };
+            return channel;
+          },
+          async removeChannel(channel) {
+            if (channel) channel.active = false;
+            return "ok";
           }
         };
       }
@@ -95,7 +259,7 @@ async function noHorizontalOverflow(page) {
 }
 
 test.describe("mobile viewports", () => {
-  for (const width of [320, 360, 390, 430]) {
+  for (const width of [320, 360, 375, 390, 414, 430]) {
     test(`${width}px portrait: no clipping and original sidebar navigation`, async ({ browser, browserName }, testInfo) => {
       const { context, page } = await newMobilePage(browser, browserName, width);
       try {
