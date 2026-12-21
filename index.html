@@ -8831,6 +8831,29 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
     }
 
+    /* Support uses a standalone form so feedback is available before room setup. */
+    .support-card { padding: clamp(18px, 3vw, 28px); }
+    .support-form { display: grid; gap: 18px; }
+    .support-field { display: grid; gap: 8px; min-width: 0; font-size: 14px; font-weight: 650; }
+    .support-control {
+      width: 100%; min-width: 0; min-height: 48px; padding: 12px 14px;
+      border: 1px solid #cdbbc7; border-radius: 14px; color: #493743;
+      background: #fffafd; font: inherit; font-size: 16px; line-height: 1.5;
+      scroll-margin-block: 100px;
+    }
+    textarea.support-control { min-height: 180px; resize: vertical; }
+    .support-control::placeholder { color: #786575; opacity: 1; }
+    .support-control:focus-visible { outline: 2px solid #b65b80; outline-offset: 3px; }
+    .support-help, .support-status { margin: 0; color: #705d6b; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+    .support-help a { color: inherit; text-underline-offset: 3px; }
+    .support-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .support-actions .connection-button { min-height: 48px; flex: 1 1 190px; white-space: normal; }
+    .support-status:empty { display: none; }
+    html[data-theme="dark"] .support-field { color: #f3eaf0; }
+    html[data-theme="dark"] .support-control { color: #f3eaf0; background: #2b2330; border-color: #766071; }
+    html[data-theme="dark"] .support-control::placeholder { color: #c1afbd; }
+    html[data-theme="dark"] .support-help,
+    html[data-theme="dark"] .support-status { color: #cbb9c6; }
   </style>
 </head>
 <body>
@@ -8857,6 +8880,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         <button class="sidebar-link" type="button" data-view="connection">
           <span class="sidebar-icon" aria-hidden="true">♡</span>
           <span class="sidebar-link-copy"><strong>Общий доступ</strong><small>Ваши мечты вдвоём</small></span>
+          <span class="sidebar-link-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="sidebar-link" type="button" data-view="support">
+          <span class="sidebar-icon" aria-hidden="true">✉</span>
+          <span class="sidebar-link-copy"><strong>Поддержка</strong><small>Идеи и сообщения об ошибках</small></span>
           <span class="sidebar-link-arrow" aria-hidden="true">↗</span>
         </button>
       </nav>
@@ -9043,6 +9071,32 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             </div>
           </section>
         </section>
+        <section class="app-view" id="viewSupport" data-app-view="support" hidden>
+          <header class="page-heading">
+            <h1>Поддержка</h1>
+            <p>Расскажите, что улучшить в OurWishlist</p>
+          </header>
+          <section class="panel support-card" aria-label="Обратная связь">
+            <form class="support-form" id="supportForm">
+              <label class="support-field" for="supportTopic">Тема обращения
+                <select class="support-control" id="supportTopic" name="topic">
+                  <option value="bug">Сообщить об ошибке</option>
+                  <option value="idea">Предложить улучшение</option>
+                  <option value="usability">Рассказать о неудобстве</option>
+                </select>
+              </label>
+              <label class="support-field" for="supportMessage">Сообщение
+                <textarea class="support-control" id="supportMessage" name="message" required maxlength="1500" placeholder="Что произошло или что хочется добавить?" aria-describedby="supportHelp"></textarea>
+              </label>
+              <p class="support-help" id="supportHelp">Откроется чат с <a href="https://t.me/meowwow812" target="_blank" rel="noopener noreferrer">@meowwow812</a> с подготовленным текстом. Нажмите «Отправить» в Telegram. До 1500 символов.</p>
+              <div class="support-actions">
+                <button class="connection-button" type="submit">Открыть чат в Telegram</button>
+                <button class="connection-button secondary" id="supportCopy" type="button">Копировать обращение</button>
+              </div>
+              <p class="support-status" id="supportStatus" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </section>
       </div>
     </div>
   </main>
@@ -9141,7 +9195,8 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
       const appViews = {
         wishes: $("viewWishes"),
-        connection: $("viewConnection")
+        connection: $("viewConnection"),
+        support: $("viewSupport")
       };
       const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
       function closeAppSidebar() {
@@ -9184,6 +9239,49 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
       appNavLinks.forEach(link => {
         link.addEventListener("click", () => setAppView(link.dataset.view));
+      });
+
+      const supportForm = $("supportForm");
+      const supportTopic = $("supportTopic");
+      const supportMessage = $("supportMessage");
+      const supportStatus = $("supportStatus");
+      function prepareSupportMessage() {
+        supportMessage.setCustomValidity(supportMessage.value.trim() ? "" : "Напишите сообщение для поддержки.");
+        if (!supportForm.reportValidity()) return null;
+        return "OurWishlist — " + supportTopic.selectedOptions[0].textContent + "\n\n" + supportMessage.value.trim();
+      }
+      supportForm.addEventListener("input", () => {
+        supportMessage.setCustomValidity("");
+        supportStatus.textContent = "";
+      });
+      supportForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const message = prepareSupportMessage();
+        if (!message) return;
+        const url = "https://t.me/meowwow812?text=" + encodeURIComponent(message);
+        try {
+          const webApp = window.Telegram?.WebApp;
+          if (typeof webApp?.openTelegramLink === "function" && webApp.initData) {
+            webApp.openTelegramLink(url);
+          } else {
+            window.location.assign(url);
+          }
+          supportStatus.textContent = "Обращение подготовлено. Отправьте его в чате Telegram.";
+        } catch (_) {
+          supportStatus.textContent = "Не удалось открыть Telegram. Скопируйте обращение и напишите @meowwow812.";
+        }
+      });
+      $("supportCopy").addEventListener("click", async () => {
+        const message = prepareSupportMessage();
+        if (!message) return;
+        try {
+          await navigator.clipboard.writeText(message);
+          supportStatus.textContent = "Обращение скопировано. Вставьте его в чат @meowwow812.";
+        } catch (_) {
+          supportMessage.focus();
+          supportMessage.select();
+          supportStatus.textContent = "Копирование недоступно. Выделите текст сообщения и скопируйте вручную.";
+        }
       });
       if (sidebarToggle) sidebarToggle.addEventListener("click", () => {
         if (appShell && appShell.classList.contains("sidebar-open")) closeAppSidebar();
