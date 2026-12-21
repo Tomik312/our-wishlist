@@ -254,6 +254,93 @@ test("Telegram Mini App bootstrap uses the WebApp API mock and no live backend",
   expect(registration.options.body.initData).toContain("playwright-test");
 });
 
+test("floral background motion stays subtle and respects reduced-motion settings", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    const garden = page.locator("#ambientGarden");
+    await expect(garden).toBeAttached();
+    await expect(garden).toHaveAttribute("aria-hidden", "true");
+    await expect(garden.locator(".garden-glow")).toHaveCount(2);
+    await expect(garden.locator(".garden-bloom")).toHaveCount(3);
+
+    const ambientStyles = await page.evaluate(() => {
+      const garden = document.querySelector("#ambientGarden");
+      const glow = document.querySelector(".garden-glow-one");
+      const bloom = document.querySelector(".garden-bloom-one");
+      const app = document.querySelector("#appShell");
+      return {
+        position: getComputedStyle(garden).position,
+        pointerEvents: getComputedStyle(garden).pointerEvents,
+        zIndex: Number(getComputedStyle(garden).zIndex),
+        appZIndex: Number(getComputedStyle(app).zIndex),
+        glowAnimation: getComputedStyle(glow).animationName,
+        bloomAnimation: getComputedStyle(bloom).animationName,
+        glowDuration: getComputedStyle(glow).animationDuration
+      };
+    });
+    expect(ambientStyles.position).toBe("fixed");
+    expect(ambientStyles.pointerEvents).toBe("none");
+    expect(ambientStyles.zIndex).toBeLessThan(ambientStyles.appZIndex);
+    expect(ambientStyles.glowAnimation).toBe("garden-glide");
+    expect(ambientStyles.bloomAnimation).toBe("garden-bloom-drift");
+    expect(ambientStyles.glowDuration).toMatch(/28s/);
+    await screenshot(page, testInfo, "mobile-ambient-garden-light.png");
+
+    await page.locator("#themeToggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkBloomColor = await page.locator(".garden-bloom-one").evaluate(el => getComputedStyle(el).color);
+    expect(darkBloomColor).not.toBe("rgba(0, 0, 0, 0)");
+    await screenshot(page, testInfo, "mobile-ambient-garden-dark.png");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => page.locator(".garden-bloom-one").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+    await expect.poll(() => page.locator(".garden-glow-one").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+    await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
+test("completion visuals provide a floral card pulse and particles without changing list semantics", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await page.locator("#wishList").evaluate(list => {
+    const row = document.createElement("article");
+    row.className = "wish just-completed";
+    row.dataset.wishId = "visual-fixture";
+    const button = document.createElement("button");
+    button.className = "check-button";
+    button.type = "button";
+    button.textContent = "♥";
+    row.appendChild(button);
+    list.appendChild(row);
+
+    const particle = document.createElement("span");
+    particle.className = "celebration-particle";
+    particle.textContent = "✿";
+    particle.style.left = "100px";
+    particle.style.top = "100px";
+    particle.style.setProperty("--burst-x", "40px");
+    particle.style.setProperty("--burst-y", "-40px");
+    particle.style.setProperty("--burst-rotation", "30deg");
+    document.querySelector("#sparkleLayer").appendChild(particle);
+  });
+
+  await expect(page.locator("#wishList .wish.just-completed .check-button")).toBeVisible();
+  const animations = await page.evaluate(() => ({
+    card: getComputedStyle(document.querySelector("#wishList .wish.just-completed")).animationName,
+    heart: getComputedStyle(document.querySelector("#wishList .wish.just-completed .check-button")).animationName,
+    particle: getComputedStyle(document.querySelector("#sparkleLayer .celebration-particle")).animationName,
+    layerPointerEvents: getComputedStyle(document.querySelector("#sparkleLayer")).pointerEvents
+  }));
+  expect(animations.card).toBe("wish-card-celebrate");
+  expect(animations.heart).toBe("wish-heart-complete");
+  expect(animations.particle).toBe("wish-petal-burst");
+  expect(animations.layerPointerEvents).toBe("none");
+  await screenshot(page, testInfo, "wish-completion-celebration.png");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => page.locator("#wishList .wish.just-completed").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  await expect.poll(() => page.locator("#sparkleLayer .celebration-particle").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+});
 test("wishlist filter is discreetly tucked into the tools popover", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 320);
   try {

@@ -874,6 +874,20 @@ assert.match(html, /className = "wish-skeleton"/, "Wishlist loading must use ani
 assert.match(html, /retry\.className = "state-retry"/, "Loading errors must retain a retry action");
 assert.match(html, /prefers-reduced-motion: reduce/, "Motion must respect the reduced-motion preference");
 
+assert.match(html, /id="ambientGarden"[^>]*aria-hidden="true"/, "The animated background must be decorative and hidden from assistive technology");
+assert.match(html, /\.ambient-garden\s*\{[^}]*pointer-events:\s*none/s, "Ambient decorations must never intercept taps");
+assert.match(html, /\.ambient-garden\s*\{[^}]*position:\s*fixed[^}]*z-index:\s*0/s, "Ambient decorations must stay behind the interactive app");
+assert.match(html, /@keyframes garden-glide[\s\S]*?transform:\s*translate3d/, "Ambient glows must use transform-based low-cost motion");
+assert.match(html, /@keyframes garden-bloom-drift[\s\S]*?transform:\s*translate3d/, "Background flowers must drift gently using transforms");
+assert.match(html, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.garden-bloom[\s\S]*?animation:\s*none/s, "Reduced-motion preferences must stop ambient background movement");
+assert.match(html, /@keyframes wish-card-celebrate/, "A completed wish must receive a single soft card celebration");
+assert.match(html, /@keyframes wish-petal-burst/, "A completed wish must emit a short floral particle burst");
+assert.match(html, /sparkleAt\(completionOrigin\)/, "The floral celebration must run only after the completion change is saved");
+assert.match(html, /const completionOrigin = originButton[\s\S]*?getBoundingClientRect/, "Completion particles must originate from the tapped heart position");
+assert.match(html, /if \(window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \|\| document\.visibilityState === "hidden"\) return/, "Particles must be suppressed for reduced motion and hidden tabs");
+assert.match(html, /recentlyCompletedWishIds\.add\(id\)[\s\S]*?render\(\)[\s\S]*?sparkleAt\(completionOrigin\)/, "Visual completion effects must follow the persisted update and render");
+
+
 assert.doesNotMatch(html, /class="mobile-bottom-nav"/, "The extra mobile bottom navigation must stay removed");
 assert.match(html, /html\[data-theme="dark"\] \.premium-hero\s*\{/, "The welcome hero must have a dedicated dark-theme surface");
 assert.match(html, /html\[data-theme="dark"\] \.premium-hero h1\s*\{/, "The welcome hero title must adapt its text color in dark mode");
@@ -883,6 +897,33 @@ assert.match(html, /class="sidebar-nav"/, "The mobile app must continue to use t
 assert.doesNotMatch(html, /keyboard-open/, "No keyboard visibility hooks should remain solely for the removed bottom navigation");
 assert.doesNotMatch(html, /mobile-bottom-nav/, "No bottom navigation markup or styling should remain in the app");
 
+
+
+const sparkleFunctionMatch = html.match(/function sparkleAt\(targetOrRect\) \{[\s\S]*?\n      \}/);
+assert.ok(sparkleFunctionMatch, "A dedicated completion particle function must exist");
+const particleNodes = [];
+const sparkleFunction = new Script(`(${sparkleFunctionMatch[0]})`).runInNewContext({
+  window: {
+    matchMedia: () => ({ matches: false }),
+    setTimeout: () => 0,
+  },
+  document: {
+    visibilityState: "visible",
+    createElement: () => ({
+      className: "",
+      textContent: "",
+      style: { setProperty() {} },
+      addEventListener() {},
+      remove() {},
+    }),
+  },
+  elements: {
+    sparkles: { appendChild(node) { particleNodes.push(node); } },
+  },
+});
+sparkleFunction({ left: 100, top: 200, width: 44, height: 44 });
+assert.equal(particleNodes.length, 7, "Completing a wish must create seven restrained floral particles");
+assert.ok(particleNodes.every(node => node.className === "celebration-particle"), "Every celebration particle must use the dedicated animation class");
 
 // Priority ordering unit checks.
 
