@@ -8753,7 +8753,25 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         transition: none !important;
       }
     }
-</style>
+
+    /* Final mobile override: keep the drawer trigger pinned to the left edge. */
+    @media (max-width: 760px) {
+      .app-topbar {
+        position: sticky;
+        isolation: isolate;
+      }
+      .app-topbar > #sidebarToggle {
+        position: absolute !important;
+        inset-inline-start: max(13px, env(safe-area-inset-left, 0px)) !important;
+        inset-inline-end: auto !important;
+        inset-block-start: calc(env(safe-area-inset-top, 0px) + 7px) !important;
+        margin: 0 !important;
+        transform: none !important;
+        z-index: 10;
+      }
+    }
+
+  </style>
 </head>
 <body>
   <div class="ambient-garden" id="ambientGarden" aria-hidden="true">
