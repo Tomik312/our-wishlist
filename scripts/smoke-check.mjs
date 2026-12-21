@@ -22,6 +22,18 @@ assert.match(telegramWebhookSource, /AbortSignal\.timeout\(TELEGRAM_REQUEST_TIME
 assert.match(telegramWebhookSource, /\?v=d5718e9d65e5f040d74a628dbb271485a9324b29/, 'The Telegram start button and menu must target the audited main release');
 assert.match(supabaseConfig, /\[functions\.ourwishlist-api\][\s\S]*?verify_jwt = false[\s\S]*?\[functions\.ourwishlist-telegram\][\s\S]*?verify_jwt = false/, 'Both Edge Functions must explicitly preserve their custom authentication contracts');
 assert.match(apiSource, /deviceIdentity[\s\S]*?String\(deviceIdentity\.telegram_id\) !== String\(telegramUser\.id\)/, 'Non-registration API actions must match Telegram initData to the session identity');
+const profilesActionStart = apiSource.indexOf('if (action === "profiles")');
+const profilesActionEnd = apiSource.indexOf('if (action === "notify")', profilesActionStart);
+assert.ok(profilesActionStart >= 0 && profilesActionEnd > profilesActionStart, 'The room profiles action must exist');
+const profilesAction = apiSource.slice(profilesActionStart, profilesActionEnd);
+assert.match(profilesAction, /from\("wishlist_device_identities"\)/, 'Room profiles must resolve membership sessions through their Telegram identity');
+assert.match(profilesAction, /\.in\("telegram_id", Array\.from\(telegramIds\)\)/, 'Room profiles must load the canonical profile by Telegram ID, not only by device user_id');
+assert.match(profilesAction, /seenTelegramIds\.has/, 'Room profiles must deduplicate repeated sessions for the same Telegram account');
+const notifyActionStart = profilesActionEnd;
+const notifyActionEnd = apiSource.indexOf('return json({ error: "Unknown action" }, 400)', notifyActionStart);
+const notifyAction = apiSource.slice(notifyActionStart, notifyActionEnd);
+assert.match(notifyAction, /from\("wishlist_device_identities"\)/, 'Telegram notifications must resolve recipients through their Telegram identities');
+assert.match(notifyAction, /\.in\("telegram_id", Array\.from\(recipientTelegramIds\)\)/, 'Telegram notifications must load recipient chats by Telegram ID');
 assert.match(apiSource, /authDate > now \+ 30 \|\| now - authDate > 86400/, 'Telegram initData must reject future timestamps and expired signatures');
 assert.match(apiSource, /\^\[0-9a-f\]\{64\}\$/i, 'Telegram initData must use a valid SHA-256 hexadecimal hash');
 assert.match(apiSource, /16 \* 1024/, 'The Edge Function must cap request body size');
