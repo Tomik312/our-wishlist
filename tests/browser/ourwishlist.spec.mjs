@@ -658,6 +658,8 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.reload();
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
   await expect(tour).toBeHidden();
+  await page.locator("#sidebarToggle").click();
+  await expect(page.locator("#onboardingReplay")).toBeVisible();
   await page.locator("#onboardingReplay").click();
   await expect(tour).toBeVisible();
   await expect(page.locator("#onboardingTitle")).toHaveText("Мечты становятся ближе вместе");
