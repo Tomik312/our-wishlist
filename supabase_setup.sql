@@ -4,6 +4,10 @@
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- Future public tables must receive explicit grants instead of default Data API privileges.
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated;
+
 create table if not exists public.wishlist_rooms (
   id uuid primary key default gen_random_uuid(),
   invite_code text not null unique,
@@ -252,6 +256,11 @@ revoke all on function public.join_wishlist_room(text) from public;
 grant execute on function public.create_wishlist_room() to authenticated;
 grant execute on function public.join_wishlist_room(text) to authenticated;
 
+-- Remove default Data API privileges that bypass RLS (TRUNCATE) or are not used by the client.
+-- Re-grant only the operations required by the app below.
+revoke all on table public.wishlist_rooms, public.wishlist_members, public.wishlist_items
+  from anon, authenticated;
+
 grant select on public.wishlist_rooms to authenticated;
 grant select on public.wishlist_members to authenticated;
 -- Edge Function needs these server-only privileges to mirror a verified Telegram member
@@ -287,8 +296,8 @@ create table if not exists public.wishlist_profiles (
 alter table public.wishlist_profiles enable row level security;
 revoke all on table public.wishlist_profiles from anon, authenticated;
 grant all on table public.wishlist_profiles to service_role;
-create index if not exists wishlist_profiles_telegram_id_idx
-  on public.wishlist_profiles (telegram_id);
+-- A unique index on telegram_id already supports these lookups; avoid a duplicate index.
+drop index if exists public.wishlist_profiles_telegram_id_idx;
 
 -- Связь анонимных Supabase-сессий с проверенным Telegram-аккаунтом.
 -- Таблица недоступна клиенту напрямую; запись выполняет только Edge Function.

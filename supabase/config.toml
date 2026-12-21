@@ -1,0 +1,10 @@
+project_id = "ehfwenpvztiqcvojkzun"
+
+# These endpoints intentionally perform their own authentication:
+# - ourwishlist-api validates the Supabase bearer token and signed Telegram initData.
+# - ourwishlist-telegram validates Telegram's webhook secret header.
+[functions.ourwishlist-api]
+verify_jwt = false
+
+[functions.ourwishlist-telegram]
+verify_jwt = false

@@ -7,7 +7,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
   );
-  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
@@ -35,7 +35,131 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
       }
     };
     const supabaseCalls = [];
+    const testState = {
+      items: [],
+      channels: [],
+      roomId: null,
+      nextWishId: 1,
+      returnEmptyUpdateOnce: false,
+      returnEmptyDeleteOnce: false,
+      returnInsertErrorOnce: false,
+      notifyDelayMs: 0,
+      channelStatus: "SUBSCRIBING",
+      setRealtimeStatus(status) {
+        this.channelStatus = status;
+        this.channels.filter(channel => channel.active).forEach(channel => {
+          if (channel.statusCallback) channel.statusCallback(status);
+        });
+      },
+      addRemoteWish(values) {
+        const row = {
+          id: "remote-wish-" + this.nextWishId++,
+          room_id: this.roomId,
+          text: "Удалённое желание",
+          done: false,
+          url: null,
+          description: "",
+          priority: 2,
+          created_at: new Date().toISOString(),
+          ...values
+        };
+        this.items.push(row);
+        return row;
+      }
+    };
     window.__supabaseMockCalls = supabaseCalls;
+    window.__ourWishlistTestState = testState;
+
+    function projectColumns(row, columns) {
+      if (!columns || columns === "*") return { ...row };
+      return Object.fromEntries(columns.split(",").map(key => key.trim()).filter(Boolean).map(key => [key, row[key]]));
+    }
+
+    function emitDatabaseChange(eventType, row) {
+      testState.channels.filter(channel => channel.active).forEach(channel => {
+        channel.handlers
+          .filter(handler => handler.event === "postgres_changes" && handler.filter.event === eventType)
+          .forEach(handler => handler.callback({
+            eventType,
+            new: eventType === "DELETE" ? {} : { ...row },
+            old: eventType === "DELETE" ? { ...row } : {}
+          }));
+      });
+    }
+
+    function createQuery(table) {
+      let operation = "select";
+      let payload = null;
+      let columns = "*";
+      let ordering = null;
+      const filters = [];
+      const matches = row => filters.every(([key, value]) => row[key] === value);
+
+      async function execute() {
+        if (table !== "wishlist_items") return { data: [], error: null };
+        let rows = testState.items.filter(matches);
+        if (operation === "select") {
+          rows = rows.map(row => ({ ...row }));
+          if (ordering) {
+            rows.sort((a, b) => String(a[ordering.column] || "").localeCompare(String(b[ordering.column] || "")) * (ordering.ascending ? 1 : -1));
+          }
+          return { data: rows.map(row => projectColumns(row, columns)), error: null };
+        }
+        if (operation === "insert") {
+          if (testState.returnInsertErrorOnce) {
+            testState.returnInsertErrorOnce = false;
+            return { data: null, error: { message: "mock starter insert failure" } };
+          }
+          const values = Array.isArray(payload) ? payload : [payload];
+          const inserted = values.map(value => ({
+            id: "wish-" + testState.nextWishId++,
+            created_at: new Date().toISOString(),
+            done: false,
+            priority: 2,
+            ...value
+          }));
+          testState.items.push(...inserted);
+          inserted.forEach(row => emitDatabaseChange("INSERT", row));
+          return { data: inserted.map(row => projectColumns(row, columns)), error: null };
+        }
+        if (operation === "update") {
+          if (testState.returnEmptyUpdateOnce) {
+            testState.returnEmptyUpdateOnce = false;
+            return { data: [], error: null };
+          }
+          rows.forEach(row => Object.assign(row, payload));
+          rows.forEach(row => emitDatabaseChange("UPDATE", row));
+          return { data: rows.map(row => projectColumns(row, columns)), error: null };
+        }
+        if (operation === "delete") {
+          if (testState.returnEmptyDeleteOnce) {
+            testState.returnEmptyDeleteOnce = false;
+            return { data: [], error: null };
+          }
+          const removed = testState.items.filter(matches);
+          testState.items = testState.items.filter(row => !matches(row));
+          removed.forEach(row => emitDatabaseChange("DELETE", row));
+          return { data: removed.map(row => projectColumns(row, columns)), error: null };
+        }
+        return { data: [], error: null };
+      }
+
+      const query = {
+        select(value = "*") { columns = value; return query; },
+        eq(key, value) { filters.push([key, value]); return query; },
+        order(column, options = {}) { ordering = { column, ascending: options.ascending !== false }; return query; },
+        insert(value) { operation = "insert"; payload = value; return query; },
+        update(value) { operation = "update"; payload = value; return query; },
+        delete() { operation = "delete"; return query; },
+        async maybeSingle() {
+          const result = await execute();
+          return { data: Array.isArray(result.data) ? (result.data[0] || null) : result.data, error: result.error };
+        },
+        then(resolve, reject) { return execute().then(resolve, reject); }
+      };
+      return query;
+    }
+
     window.supabase = {
       createClient(url, key) {
         supabaseCalls.push({ type: "createClient", url, key });
@@ -49,8 +173,64 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
           functions: {
             async invoke(name, options) {
               supabaseCalls.push({ type: "invoke", name, options });
+              const action = options?.body?.action;
+              if (action === "profiles") {
+                return {
+                  data: { profiles: [{ user_id: "ourwishlist-playwright-user", display_name: "Test" }] },
+                  error: null
+                };
+              }
+              if (action === "notify") {
+                if (testState.notifyDelayMs) {
+                  await new Promise(resolve => setTimeout(resolve, testState.notifyDelayMs));
+                }
+                return { data: { ok: true, sent: false, reason: "no_other_member" }, error: null };
+              }
               return { data: { canonicalUserId: "ourwishlist-playwright-user", rooms: [] }, error: null };
             }
+          },
+          async rpc(name, args) {
+            supabaseCalls.push({ type: "rpc", name, args });
+            if (name === "create_wishlist_room") {
+              testState.roomId = "ourwishlist-test-room";
+              return { data: [{ room_id: testState.roomId, invite_code: "WISH123456" }], error: null };
+            }
+            if (name === "join_wishlist_room") {
+              testState.roomId = "ourwishlist-test-room";
+              return { data: testState.roomId, error: null };
+            }
+            return { data: null, error: { message: "Unsupported RPC" } };
+          },
+          from(table) { return createQuery(table); },
+          channel(name) {
+            const channel = {
+              name,
+              active: true,
+              handlers: [],
+              statusCallback: null,
+              on(event, filter, callback) {
+                this.handlers.push({ event, filter, callback });
+                return this;
+              },
+              subscribe(callback) {
+                this.statusCallback = callback;
+                testState.channels.push(this);
+                setTimeout(() => {
+                  if (this.active && callback) {
+                    testState.channelStatus = "SUBSCRIBED";
+                    callback("SUBSCRIBED");
+                  }
+                }, 0);
+                return this;
+              },
+              presenceState() { return {}; },
+              async track() { return "ok"; }
+            };
+            return channel;
+          },
+          async removeChannel(channel) {
+            if (channel) channel.active = false;
+            return "ok";
           }
         };
       }
@@ -80,6 +260,16 @@ async function newMobilePage(browser, browserName, width, height = 844) {
   return { context, page };
 }
 
+async function createConnectedRoom(page) {
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+  await page.locator("#createRoomButton").click();
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="wishes"]').click();
+  await expect(page.locator("#viewWishes")).toBeVisible();
+}
+
 async function screenshot(page, testInfo, name) {
   const path = testInfo.outputPath(name);
   await mkdir(dirname(path), { recursive: true });
@@ -95,7 +285,7 @@ async function noHorizontalOverflow(page) {
 }
 
 test.describe("mobile viewports", () => {
-  for (const width of [320, 360, 390, 430]) {
+  for (const width of [320, 360, 375, 390, 414, 430]) {
     test(`${width}px portrait: no clipping and original sidebar navigation`, async ({ browser, browserName }, testInfo) => {
       const { context, page } = await newMobilePage(browser, browserName, width);
       try {
@@ -461,3 +651,196 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.locator("#onboardingSkip").click();
   await expect(tour).toBeHidden();
 });
+
+// End-to-end data-flow coverage uses the in-memory Supabase implementation above.
+// It exercises the real UI handlers without writing to the production backend.
+test("wish CRUD, priority and completion require confirmed database writes", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.evaluate(() => { window.__ourWishlistTestState.notifyDelayMs = 1500; });
+
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Тестовое желание");
+    await page.locator("#wishDescriptionInput").fill("Подробности тестового желания");
+    await page.locator("#wishPriorityInput").selectOption("3");
+    await page.locator("#wishUrlDisclosure > summary").click();
+    await page.locator("#wishUrlInput").fill("https://example.com/product");
+    await page.locator('#addForm button[type="submit"]').click();
+
+    let wish = page.locator("#wishList .wish").filter({ hasText: "Тестовое желание" });
+    await expect(wish).toBeVisible();
+    await expect(wish).toContainText("Подробности тестового желания");
+    await expect(wish.locator(".wish-link")).toHaveAttribute("href", "https://example.com/product");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
+      item.text === "Тестовое желание" && item.description === "Подробности тестового желания" &&
+      item.priority === 3 && item.url === "https://example.com/product"
+    ))).toBe(true);
+    await expect(page.locator("#addWishDisclosure")).not.toHaveAttribute("open", "", { timeout: 1000 });
+    await expect(page.locator("#addForm")).toHaveAttribute("aria-busy", "false");
+
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-item").filter({ hasText: "Изменить" }).click();
+    // Editing replaces visible wish text with input values; locate the editing card
+    // by its state class rather than a hasText filter that can no longer match.
+    const editingWish = page.locator("#wishList .wish.is-editing");
+    await expect(editingWish).toHaveCount(1);
+    await editingWish.locator(".wish-edit-input").fill("Изменённое желание");
+    await editingWish.locator(".wish-edit-description-input").fill("Обновлённое описание");
+    await editingWish.locator(".wish-edit-url-input").fill("https://example.com/updated");
+    await editingWish.locator(".wish-edit-action.save").click();
+
+    wish = page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" });
+    await expect(wish).toBeVisible();
+    await expect(wish).toContainText("Обновлённое описание");
+    await expect(wish.locator(".wish-link")).toHaveAttribute("href", "https://example.com/updated");
+
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-priority-option").filter({ hasText: "Когда-нибудь" }).click();
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.priority)).toBe(1);
+
+    // A successful HTTP response with zero updated rows must not be reported as a save.
+    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyUpdateOnce = true; });
+    await wish.locator(".check-button").click();
+    await expect(page.locator("#toast")).toContainText("Не удалось изменить желание");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.done)).toBe(false);
+    await expect(page.locator("#wishList .wish.just-completed")).toHaveCount(0);
+
+    await wish.locator(".check-button").click();
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.done)).toBe(true);
+
+    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyDeleteOnce = true; });
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-item.danger").click();
+    await expect(page.locator("#toast")).toContainText("Не удалось удалить желание");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
+      item.text === "Изменённое желание"
+    ))).toBe(true);
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" })).toBeVisible();
+
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-item.danger").click();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
+      item.text === "Изменённое желание"
+    ))).toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test("full wish snapshots recover remote changes when Realtime is unavailable", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.setRealtimeStatus("CHANNEL_ERROR");
+      state.items[0].text = "Удалённое изменение от второго участника";
+      state.addRemoteWish({
+        text: "Новое желание от второго участника",
+        description: "Доставлено резервной синхронизацией",
+        priority: 3
+      });
+      // Visibility restoration triggers the same recovery path as a reopened Mini App.
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Удалённое изменение от второго участника" })).toBeVisible();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Новое желание от второго участника" })).toBeVisible();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Доставлено резервной синхронизацией" })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("room creation remains usable when starter examples cannot be inserted", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+    await page.evaluate(() => { window.__ourWishlistTestState.returnInsertErrorOnce = true; });
+    await page.locator("#createRoomButton").click();
+
+    await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+    await expect(page.locator("#toast")).toContainText("Список создан, но примеры желаний не добавились");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.roomId)).toBe("ourwishlist-test-room");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.length)).toBe(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("light theme secondary labels maintain WCAG AA text contrast", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+
+    async function addWish(name, priority, description = "") {
+      await page.locator("#addWishToggle").click();
+      await page.locator("#wishInput").fill(name);
+      await page.locator("#wishDescriptionInput").fill(description);
+      await page.locator("#wishPriorityInput").selectOption(String(priority));
+      await page.locator('#addForm button[type="submit"]').click();
+      const card = page.locator("#wishList .wish").filter({ hasText: name });
+      await expect(card).toBeVisible();
+      return card;
+    }
+
+    const normalWish = await addWish("Желание с обычным приоритетом", 2, "Контраст описания");
+    const lowWish = await addWish("Желание на потом", 1);
+    await normalWish.locator(".check-button").click();
+    await expect(normalWish).toHaveClass(/done/);
+
+    const colors = await page.evaluate(() => {
+      const color = (selector, pseudo = null) => {
+        const element = document.querySelector(selector);
+        return element ? getComputedStyle(element, pseudo).color : null;
+      };
+      return {
+        mutedLabel: color("#progressNote"),
+        sidebarLabel: color(".sidebar-label"),
+        description: color("#wishList .wish-description"),
+        normalPriority: color("#wishList .wish-priority-badge.normal"),
+        lowPriority: color("#wishList .wish-priority-badge.low"),
+        completedWish: color("#wishList .wish.done .wish-text"),
+        placeholder: color("#wishInput", "::placeholder")
+      };
+    });
+
+    const luminance = value => {
+      const channels = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => channel / 255);
+      const linear = channels.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const ratio = (foreground, background) => {
+      const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    };
+
+    for (const [name, foreground, background] of [
+      ["muted label", colors.mutedLabel, "rgb(255, 255, 255)"],
+      ["sidebar label", colors.sidebarLabel, "rgb(255, 255, 255)"],
+      ["wish description", colors.description, "rgb(255, 255, 255)"],
+      ["normal priority", colors.normalPriority, "rgb(248, 241, 244)"],
+      ["low priority", colors.lowPriority, "rgb(246, 245, 235)"],
+      ["completed wish", colors.completedWish, "rgb(255, 250, 253)"],
+      ["input placeholder", colors.placeholder, "rgb(240, 237, 242)"]
+    ]) {
+      expect(foreground, name + " must exist").toBeTruthy();
+      expect(ratio(foreground, background), name + " contrast ratio").toBeGreaterThanOrEqual(4.5);
+    }
+  } finally {
+    await context.close();
+  }
+});
+

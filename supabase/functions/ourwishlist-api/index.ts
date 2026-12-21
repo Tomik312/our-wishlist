@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,13 +27,24 @@ async function hmac(key: Uint8Array, value: string) {
 async function validateTelegramInitData(raw: string, botToken: string) {
   const params = new URLSearchParams(raw);
   const receivedHash = params.get("hash");
-  const authDate = Number(params.get("auth_date"));
+  const authDateValue = params.get("auth_date");
+  const authDate = Number(authDateValue);
   const userRaw = params.get("user");
-  if (!receivedHash || !Number.isFinite(authDate) || !userRaw) {
-    throw new Error("Telegram init data is incomplete");
+  if (
+    !receivedHash ||
+    !/^[0-9a-f]{64}$/i.test(receivedHash) ||
+    params.getAll("hash").length !== 1 ||
+    params.getAll("auth_date").length !== 1 ||
+    params.getAll("user").length !== 1 ||
+    !Number.isSafeInteger(authDate) ||
+    authDate <= 0 ||
+    !userRaw
+  ) {
+    throw new Error("Telegram init data is incomplete or invalid");
   }
-  if (Math.abs(Date.now() / 1000 - authDate) > 86400) {
-    throw new Error("Telegram init data expired; reopen the Mini App");
+  const now = Math.floor(Date.now() / 1000);
+  if (authDate > now + 30 || now - authDate > 86400) {
+    throw new Error("Telegram init data expired or has an invalid timestamp; reopen the Mini App");
   }
 
   const checkString = Array.from(params.entries())
@@ -84,10 +95,45 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
     const userId = authData.user.id;
 
-    const body = await req.json();
+    const declaredLength = Number(req.headers.get("content-length") || "0");
+    if (Number.isFinite(declaredLength) && declaredLength > 16 * 1024) {
+      return json({ error: "Request body is too large" }, 413);
+    }
+    const reader = req.body?.getReader();
+    if (!reader) return json({ error: "Request body is required" }, 400);
+    const bodyChunks: Uint8Array[] = [];
+    let bodyBytesLength = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bodyBytesLength += value.byteLength;
+      if (bodyBytesLength > 16 * 1024) {
+        await reader.cancel();
+        return json({ error: "Request body is too large" }, 413);
+      }
+      bodyChunks.push(value);
+    }
+    const bodyBytes = new Uint8Array(bodyBytesLength);
+    let bodyOffset = 0;
+    for (const chunk of bodyChunks) {
+      bodyBytes.set(chunk, bodyOffset);
+      bodyOffset += chunk.byteLength;
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsedBody = JSON.parse(new TextDecoder().decode(bodyBytes));
+      if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+        return json({ error: "Invalid request body" }, 400);
+      }
+      body = parsedBody as Record<string, unknown>;
+    } catch {
+      return json({ error: "Invalid JSON request body" }, 400);
+    }
     const initData = typeof body.initData === "string" ? body.initData : "";
     const telegramUser = await validateTelegramInitData(initData, botToken);
-    if (!telegramUser?.id) return json({ error: "Telegram user missing" }, 401);
+    if (!telegramUser || !Number.isSafeInteger(telegramUser.id) || telegramUser.id <= 0) {
+      return json({ error: "Telegram user missing or invalid" }, 401);
+    }
 
     const action = body.action;
     if (action === "register") {
@@ -260,7 +306,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "notify") {
-      const event = body.event;
+      const event = typeof body.event === "string" ? body.event : "";
       if (!["new_wish", "completed_wish", "reopened_wish"].includes(event)) {
         return json({ error: "Unsupported event" }, 400);
       }
@@ -302,7 +348,8 @@ Deno.serve(async (req: Request) => {
         const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chat_id: recipient.chat_id, text: message })
+          body: JSON.stringify({ chat_id: recipient.chat_id, text: message }),
+          signal: AbortSignal.timeout(10_000)
         });
         if (response.ok) sent++;
         else console.error("Telegram notification failed:", response.status);

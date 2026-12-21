@@ -22,7 +22,7 @@
   <!-- Официальный SDK Telegram Mini Apps -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Клиент Supabase для общей синхронизации -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 
   <style>
     :root {
@@ -5298,14 +5298,14 @@
       --ios-surface: #ffffff;
       --ios-secondary-surface: #f0edf2;
       --ios-label: #302830;
-      --ios-secondary-label: #766b76;
+      --ios-secondary-label: #6f636e;
       --ios-separator: rgba(61, 43, 54, .12);
       --ios-accent: #d77d9d;
       --ios-accent-strong: #c96586;
       --ios-accent-tint: #fff0f5;
       --ios-shadow: 0 8px 26px rgba(47, 33, 41, .07);
       --ink: #302830;
-      --muted: #887b87;
+      --muted: #6f636e;
       --cream: #ffffff;
       --line: rgba(61, 43, 54, .12);
       background: #f5f1f5 !important;
@@ -5346,7 +5346,7 @@
     html[data-theme="light"] .sidebar-label,
     html[data-theme="light"] .app-topbar-breadcrumb,
     html[data-theme="light"] .app-topbar-breadcrumb > span:last-child {
-      color: #887b87 !important;
+      color: #6f636e !important;
     }
 
     html[data-theme="light"] .sidebar-link {
@@ -5404,7 +5404,7 @@
 
     html[data-theme="light"] .app-topbar-tag {
       border-color: rgba(201, 101, 134, .17) !important;
-      color: #9c5e76 !important;
+      color: #8a566b !important;
       background: rgba(255, 255, 255, .82) !important;
     }
 
@@ -5432,7 +5432,7 @@
 
     html[data-theme="light"] .page-heading h1 span,
     html[data-theme="light"] .page-eyebrow {
-      color: #b85d7e !important;
+      color: #a64e70 !important;
     }
 
     html[data-theme="light"] .page-heading > p:last-child {
@@ -5464,7 +5464,7 @@
     html[data-theme="light"] .app-view .tiny-label,
     html[data-theme="light"] .app-view .progress-note,
     html[data-theme="light"] #viewParticipants .participants-card > .participants-hint {
-      color: #887b87 !important;
+      color: #6f636e !important;
     }
 
     html[data-theme="light"] .app-view .progress-title,
@@ -5509,8 +5509,32 @@
       color: #302830 !important;
     }
 
+    html[data-theme="light"] .app-view .wish-description {
+      color: #6f636e !important;
+    }
+
+    html[data-theme="light"] .app-view .wish-priority-badge.normal {
+      color: #6f636e !important;
+    }
+
+    html[data-theme="light"] .app-view .wish-priority-badge.low {
+      color: #625f50 !important;
+    }
+
+    html[data-theme="light"] .wish-menu-caption {
+      color: #8a566b !important;
+    }
+
+    html[data-theme="light"] .participant-state.online {
+      color: #327451 !important;
+    }
+
+    html[data-theme="light"] .connection-exit-copy {
+      color: #6f636e !important;
+    }
+
     html[data-theme="light"] .app-view .done .wish-text {
-      color: #958790 !important;
+      color: #766b76 !important;
       text-decoration-color: #c8a9b7 !important;
     }
 
@@ -5559,7 +5583,7 @@
     }
 
     html[data-theme="light"] .wish-menu-item.danger {
-      color: #bf5478 !important;
+      color: #9e4e6d !important;
     }
 
     html[data-theme="light"] .wish-search label,
@@ -5583,7 +5607,7 @@
     html[data-theme="light"] .app-view .wish-input::placeholder,
     html[data-theme="light"] .app-view .wish-edit-input::placeholder,
     html[data-theme="light"] #viewConnection .join-row .wish-input::placeholder {
-      color: #948794 !important;
+      color: #6f636e !important;
     }
 
     html[data-theme="light"] .wish-search input:focus,
@@ -5600,7 +5624,7 @@
     }
 
     html[data-theme="light"] .wish-filter {
-      color: #81757e !important;
+      color: #6f636e !important;
     }
 
     html[data-theme="light"] .wish-filter.active {
@@ -5611,7 +5635,7 @@
     }
 
     html[data-theme="light"] .filter-count {
-      color: #9d5a74 !important;
+      color: #8a566b !important;
       background: #f7e8ee !important;
     }
 
@@ -7446,7 +7470,7 @@
   
     /* Premium mobile-first home shell */
     html[data-theme="light"] {
-      color-scheme: light; --ink: #40313a; --muted: #8d7b84; --pink: #e69ab3;
+      color-scheme: light; --ink: #40313a; --muted: #6f636e; --cute-muted: #6f636e; --pink: #e69ab3;
       --pink-dark: #b95778; --cream: #fffdfc; --line: rgba(151,101,122,.14);
       --shadow: 0 16px 42px rgba(98,59,78,.075);
     }
@@ -7465,10 +7489,10 @@
     .premium-hero-art::before { content:"✽"; position:absolute; left:3px; bottom:4px; color:#d99ab0; font-size:26px; transform:rotate(-15deg); }
     .premium-hero-art::after { content:"❀"; position:absolute; top:7px; left:14px; color:#e7b5a7; font-size:20px; transform:rotate(20deg); }
     .premium-hero-copy { position:relative; z-index:1; max-width:610px; }
-    .premium-hero-eyebrow { margin:0 0 11px; color:#b17e91; font-size:10px; font-weight:750; letter-spacing:1.65px; }
+    .premium-hero-eyebrow { margin:0 0 11px; color:#8a566b; font-size:10px; font-weight:750; letter-spacing:1.65px; }
     .premium-hero h1 { margin:0; color:#44323d; font:700 clamp(30px,3.3vw,43px)/1.14 Georgia,"Times New Roman",serif; letter-spacing:-1.05px; }
     .premium-hero h1 em { color:#c36c8a; font-weight:600; }
-    .premium-hero-copy>p:last-child { max-width:440px; margin:11px 0 0; color:#907d87; font-size:13px; line-height:1.6; }
+    .premium-hero-copy>p:last-child { max-width:440px; margin:11px 0 0; color:#6f636e; font-size:13px; line-height:1.6; }
     .premium-hero-art { position:relative; display:grid; flex:0 0 170px; place-items:center; width:170px; height:150px; margin-right:20px; }
     .premium-hero-heart { position:relative; z-index:1; display:grid; place-items:center; width:100px; height:100px; border:1px solid #f3dbe4; border-radius:32px; color:#c36c8a; background:linear-gradient(145deg,#fff,#ffebf1); box-shadow:0 16px 38px rgba(181,102,133,.14); font-size:66px; transform:rotate(-8deg); }
     .premium-hero-orbit { position:absolute; inset:5px 0; border:1px solid rgba(218,161,180,.45); border-radius:50%; transform:rotate(-22deg) scaleX(1.25); }
@@ -7502,7 +7526,7 @@
     .app-view .wish[data-priority="3"] { border-color:rgba(220,139,166,.38); box-shadow:0 7px 22px rgba(177,93,126,.075); }
     .app-view .wish[data-priority="3"]::after { content:"✿"; position:absolute; top:5px; right:57px; color:rgba(205,119,150,.36); font-size:13px; pointer-events:none; }
     .app-view .wish.done::after { content:none; }
-    .wish-description { margin:0; color:#8d7b84; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .wish-description { margin:0; color:#6f636e; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
     .wish.done .wish-text { color:#aa98a0; }
     .wish-link { display:inline-flex; align-items:center; width:fit-content; max-width:100%; min-height:30px; padding:4px 10px; margin-top:3px; border:1px solid #f1dfe6; border-radius:9px; color:#a45170; background:#fff7f9; font-size:11px; font-weight:650; text-decoration:none; overflow-wrap:anywhere; }
     .check-button { flex:0 0 44px; width:44px; height:44px; margin-top:1px; border-width:1.5px; font-size:20px; }
@@ -8838,6 +8862,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       let roomId = null;
       let inviteCode = null;
       let channel = null;
+      let realtimeSubscribed = false;
       let toastTimer = null;
       let busy = false;
       let busyAction = null;
@@ -8974,9 +8999,13 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         onboarding.description.textContent = description;
         onboarding.back.hidden = onboardingStepIndex === 0;
         onboarding.skip.hidden = onboardingStepIndex === onboardingSteps.length - 1;
-        onboarding.next.innerHTML = onboardingStepIndex === onboardingSteps.length - 1
-          ? 'Начать пользоваться <span aria-hidden="true">♡</span>'
-          : 'Далее <span aria-hidden="true">↗</span>';
+        const nextLabel = onboardingStepIndex === onboardingSteps.length - 1
+          ? "Начать пользоваться"
+          : "Далее";
+        const nextIcon = document.createElement("span");
+        nextIcon.setAttribute("aria-hidden", "true");
+        nextIcon.textContent = onboardingStepIndex === onboardingSteps.length - 1 ? "♡" : "↗";
+        onboarding.next.replaceChildren(document.createTextNode(nextLabel + " "), nextIcon);
         [...onboarding.progress.children].forEach((bar, index) => {
           bar.classList.toggle("is-complete", index <= onboardingStepIndex);
         });
@@ -9148,7 +9177,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           return "Нет связи с сервером. Проверь интернет и повтори попытку.";
         }
         if (message.includes("Неверный код приглашения")) return "Код приглашения не найден. Проверь его и попробуй снова.";
-        if (message && message.length <= 180) return message;
+        // Do not surface raw PostgREST/PostgreSQL diagnostics to end users.
         return fallback;
       }
 
@@ -9653,15 +9682,18 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
 
       async function refreshRoomProfiles() {
-        if (!roomId || !telegram || !telegram.initData) {
+        const requestedRoomId = roomId;
+        if (!requestedRoomId || !telegram || !telegram.initData) {
           renderParticipants();
           return;
         }
         try {
-          const result = await apiCall("profiles", { roomId });
+          const result = await apiCall("profiles", { roomId: requestedRoomId });
+          if (roomId !== requestedRoomId) return;
           roomProfiles = Array.isArray(result.profiles) ? result.profiles : [];
           renderParticipants();
         } catch (error) {
+          if (roomId !== requestedRoomId) return;
           console.warn("Не удалось загрузить профили участников:", error);
           renderParticipants();
         }
@@ -9730,6 +9762,32 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
       }
 
+      function normalizeWishRow(item) {
+        return {
+          id: item.id,
+          text: item.text,
+          done: Boolean(item.done),
+          url: item.url || null,
+          description: item.description || "",
+          priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
+          created_at: item.created_at || null
+        };
+      }
+
+      function wishSnapshotsEqual(first, second) {
+        return first.length === second.length && first.every((wish, index) => {
+          const other = second[index];
+          return other &&
+            wish.id === other.id &&
+            wish.text === other.text &&
+            Boolean(wish.done) === Boolean(other.done) &&
+            (wish.url || null) === (other.url || null) &&
+            (wish.description || "") === (other.description || "") &&
+            Number(wish.priority || 2) === Number(other.priority || 2) &&
+            (wish.created_at || null) === (other.created_at || null);
+        });
+      }
+
       async function loadRoomItems() {
         const requestedRoomId = roomId;
         if (!requestedRoomId) return;
@@ -9743,12 +9801,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             .order("created_at", { ascending: true });
           if (error) throw error;
           if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
-          wishes = (data || []).map(item => ({
-            id: item.id, text: item.text, done: item.done,
-            url: item.url || null, description: item.description || "",
-            priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
-            created_at: item.created_at || null
-          }));
+          wishes = (data || []).map(normalizeWishRow);
           render();
         } finally {
           if (requestSequence === listLoadSequence && requestedRoomId === roomId) {
@@ -9804,19 +9857,35 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
       }
 
-      // Realtime is the primary sync path; this lightweight check is a safety net
-      // for missed DELETE events or a temporarily disconnected Mini App session.
+      // Realtime is the primary sync path. While its channel is unavailable,
+      // reconcile the complete server snapshot so INSERT and UPDATE events are
+      // recovered too, not only missed DELETE events.
       async function syncDeletedWishes() {
         const requestedRoomId = roomId;
         if (!requestedRoomId || document.hidden || deletionSyncBusy) return;
+        if (!realtimeSubscribed && (editingWishId || pendingWishActions.size > 0)) return;
         deletionSyncBusy = true;
         try {
+          const useFullSnapshot = !realtimeSubscribed;
           const { data, error } = await supabaseClient
             .from("wishlist_items")
-            .select("id")
-            .eq("room_id", requestedRoomId);
+            .select(useFullSnapshot
+              ? "id, text, done, url, description, priority, created_at"
+              : "id")
+            .eq("room_id", requestedRoomId)
+            .order("created_at", { ascending: true });
           if (error) throw error;
           if (roomId !== requestedRoomId) return;
+
+          if (useFullSnapshot) {
+            const serverWishes = (data || []).map(normalizeWishRow);
+            if (!wishSnapshotsEqual(wishes, serverWishes)) {
+              wishes = serverWishes;
+              if (editingWishId && !wishes.some(item => item.id === editingWishId)) editingWishId = null;
+              render();
+            }
+            return;
+          }
 
           const existingIds = new Set((data || []).map(item => item.id));
           const remainingWishes = wishes.filter(item => existingIds.has(item.id));
@@ -9826,7 +9895,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             render();
           }
         } catch (error) {
-          console.warn("Не удалось выполнить фоновую сверку удалений:", error);
+          console.warn("Не удалось выполнить фоновую сверку списка:", error);
         } finally {
           deletionSyncBusy = false;
         }
@@ -9845,41 +9914,67 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       window.addEventListener("online", syncDeletedWishes);
 
       async function subscribeToRoom() {
-        if (channel) await supabaseClient.removeChannel(channel);
+        const requestedRoomId = roomId;
+        const previousChannel = channel;
+        channel = null;
+        realtimeSubscribed = false;
+        if (previousChannel) await supabaseClient.removeChannel(previousChannel);
+        if (!requestedRoomId || roomId !== requestedRoomId) return;
+
         presenceUsers = new Set();
-        channel = supabaseClient
-          .channel("wishlist-room-" + roomId, {
+        const roomChannel = supabaseClient
+          .channel("wishlist-room-" + requestedRoomId, {
             config: { presence: { key: presenceUserId || currentUserId || "guest" } }
-          })
+          });
+        channel = roomChannel;
+        const isCurrentChannel = () => channel === roomChannel && roomId === requestedRoomId;
+
+        roomChannel
           .on("postgres_changes", {
             event: "INSERT", schema: "public", table: "wishlist_items",
-            filter: "room_id=eq." + roomId
+            filter: "room_id=eq." + requestedRoomId
           }, payload => {
-            applyRealtimeChange(payload);
+            if (isCurrentChannel()) applyRealtimeChange(payload);
           })
           .on("postgres_changes", {
             event: "UPDATE", schema: "public", table: "wishlist_items",
-            filter: "room_id=eq." + roomId
+            filter: "room_id=eq." + requestedRoomId
           }, payload => {
-            applyRealtimeChange(payload);
+            if (isCurrentChannel()) applyRealtimeChange(payload);
           })
           .on("postgres_changes", {
             event: "DELETE", schema: "public", table: "wishlist_items"
           }, payload => {
-            applyRealtimeChange(payload);
+            if (isCurrentChannel()) applyRealtimeChange(payload);
           })
           .on("presence", { event: "sync" }, () => {
-            const state = channel.presenceState();
+            if (!isCurrentChannel()) return;
+            const state = roomChannel.presenceState();
             const ids = Object.values(state).flat().map(meta => meta.user_id).filter(Boolean);
             presenceUsers = new Set(ids);
             renderParticipants();
             refreshRoomProfiles();
           })
           .subscribe(async status => {
-            if (status === "SUBSCRIBED" && currentUserId) {
+            if (!isCurrentChannel()) return;
+            const wasSubscribed = realtimeSubscribed;
+            realtimeSubscribed = status === "SUBSCRIBED";
+
+            if (realtimeSubscribed && !wasSubscribed) {
+              try {
+                await loadRoomItems();
+                await refreshRoomProfiles();
+              } catch (error) {
+                console.warn("Не удалось восстановить список после подключения Realtime:", error);
+              }
+            } else if (!realtimeSubscribed && ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+              console.warn("Realtime временно недоступен; включена полная фоновая сверка списка.");
+            }
+
+            if (realtimeSubscribed && currentUserId) {
               try {
                 const profile = roomProfiles.find(item => item.user_id === (presenceUserId || currentUserId));
-                await channel.track({
+                await roomChannel.track({
                   user_id: presenceUserId || currentUserId,
                   display_name: profile ? profile.display_name : "Участник",
                   online_at: new Date().toISOString()
@@ -9968,6 +10063,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
         const previousChannel = channel;
         channel = null;
+        realtimeSubscribed = false;
         if (previousChannel && supabaseClient) {
           try {
             await supabaseClient.removeChannel(previousChannel);
@@ -10004,9 +10100,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             room_id: roomId, text: w.text, done: false, priority: w.priority || 2
           }));
           const { error: insertError } = await supabaseClient.from("wishlist_items").insert(starterRows);
-          if (insertError) throw insertError;
+          if (insertError) {
+            // The room RPC has already committed. Keep the newly created room usable
+            // even if optional starter examples fail to insert.
+            console.error("Не удалось добавить стартовые желания:", insertError);
+          }
           await connectToRoom(roomId, inviteCode);
-          showToast("Общий список создан! Отправь код второму человеку 💌");
+          showToast(insertError
+            ? "Список создан, но примеры желаний не добавились. Можно сразу записать своё первое желание."
+            : "Общий список создан! Отправь код второму человеку 💌");
         } catch (error) {
           console.error(error);
           showToast("Не получилось создать список: " + getFriendlyError(error, "Проверь подключение и попробуй снова."));
@@ -10079,7 +10181,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           showToast(refreshFailed
             ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
             : "Желание добавлено ✨");
-          await notifyRoom("new_wish", cleanText);
+          void notifyRoom("new_wish", cleanText);
           return true;
         } catch (error) {
           console.error(error);
@@ -10105,9 +10207,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         render();
 
         try {
-          const { error } = await supabaseClient
-            .from("wishlist_items").update({ priority: nextPriority }).eq("id", id).eq("room_id", targetRoomId);
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ priority: nextPriority })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           showToast("Приоритет изменён");
         } catch (error) {
           console.error(error);
@@ -10137,6 +10245,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
         const wish = wishes.find(item => item.id === id);
         if (!wish || pendingWishActions.has(id)) return;
+        const targetRoomId = roomId;
         const nextDone = !wish.done;
         const originButton = nextDone
           ? Array.from(elements.list.querySelectorAll(".wish"))
@@ -10150,9 +10259,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         pendingWishActions.add(id);
         render();
         try {
-          const { error } = await supabaseClient
-            .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ done: nextDone })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           changeSaved = true;
 
           let refreshFailed = false;
@@ -10162,12 +10277,19 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             refreshFailed = true;
             console.error("Изменение сохранено, но список не удалось обновить:", refreshError);
           }
-          await notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
+          void notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
           showToast(refreshFailed
             ? "Изменение сохранено. Список обновится при следующем открытии."
             : (nextDone ? "Желание отмечено выполненным 💗" : "Отметка снята"));
         } catch (error) {
           console.error(error);
+          if (roomId === targetRoomId) {
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось сверить желание после ошибки изменения:", refreshError);
+            }
+          }
           showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
         } finally {
           pendingWishActions.delete(id);
@@ -10252,12 +10374,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         render();
 
         try {
-          const { error } = await supabaseClient
+          const { data: updatedRow, error } = await supabaseClient
             .from("wishlist_items")
             .update({ text: cleanText, url: nextUrl, description: nextDescription || null })
             .eq("id", id)
-            .eq("room_id", targetRoomId);
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           showToast("Желание изменено ✨");
         } catch (error) {
           console.error(error);
@@ -10299,9 +10424,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         elements.list.setAttribute("aria-busy", "false");
 
         try {
-          const { error } = await supabaseClient
-            .from("wishlist_items").delete().eq("id", id).eq("room_id", targetRoomId);
+          const { data: deletedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .delete()
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!deletedRow) throw new Error("Желание уже удалено или доступ к нему изменился.");
 
           if (roomId === targetRoomId) {
             wishes = wishes.filter(item => item.id !== id);
