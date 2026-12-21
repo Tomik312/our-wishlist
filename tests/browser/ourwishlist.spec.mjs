@@ -7,7 +7,7 @@ async function toggleThemeFromSidebar(page) {
   const shell = page.locator(".app-shell");
   const openedHere = !(await shell.evaluate(el => el.classList.contains("sidebar-open")));
   if (openedHere) await page.locator("#sidebarToggle").click();
-  await toggleThemeFromSidebar(page);
+  await page.locator("#themeToggle").click();
   if (openedHere) {
     await page.locator("#sidebarBackdrop").click({ position: { x: 310, y: 420 } });
     await expect(shell).not.toHaveClass(/sidebar-open/);
