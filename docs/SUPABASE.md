@@ -52,10 +52,12 @@ All five application tables have RLS enabled:
 | `wishlist_rooms` | SELECT for room members | Shared room metadata |
 | `wishlist_members` | SELECT for own membership | Membership checks |
 | `wishlist_items` | SELECT / INSERT / UPDATE / DELETE for room members | Wishes |
-| `wishlist_profiles` | No direct browser access | Telegram participant profiles, server-only |
+| `wishlist_profiles` | No direct browser access | Telegram participant profiles and the account-level active room, server-only |
 | `wishlist_device_identities` | No direct browser access | Session-to-Telegram identity binding, server-only |
 
 Room creation and joining use `create_wishlist_room()` and `join_wishlist_room(text)`. Both are SECURITY DEFINER functions with an empty search path, require `auth.uid()`, and are executable only by `authenticated`. They are needed because the browser must not receive direct INSERT privileges on room or membership tables.
+
+A Telegram account can have several anonymous Supabase sessions across devices. Registration now unions room memberships from every verified session bound to the same Telegram ID and mirrors that membership set onto the current device. The canonical profile stores `active_room_id`, so a new desktop or phone session can restore the room explicitly selected on another device; a device-local exit still overrides auto-restore on that device.
 
 The least-privilege migration `20261221012703_harden_wishlist_table_grants.sql` is applied in production. It removes unnecessary table privileges (including TRUNCATE, REFERENCES, TRIGGER and MAINTAIN) from `anon` and `authenticated`, then restores only required operations. It also removes a duplicate non-unique profile index while preserving the unique Telegram ID constraint.
 
