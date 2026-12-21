@@ -12,6 +12,9 @@ assert.ok(html.includes('config: { presence: { key: presenceUserId || currentUse
 assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence metadata must use the canonical profile identity');
 
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
+const apiSource = readFileSync(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url), 'utf8');
+assert.match(apiSource, /deviceIdentity[\s\S]*?String\(deviceIdentity\.telegram_id\) !== String\(telegramUser\.id\)/, 'Non-registration API actions must match Telegram initData to the session identity');
+assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks must use a complete dollar-quote delimiter');
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
 const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
@@ -81,7 +84,7 @@ const requiredFlows = [
   'setWishSort',
   'getSortedWishes',
   'updateFilterControls',
-  'handleWishFilterActivation',
+  'setWishFilter',
   'startEditingWish',
   'cancelEditingWish',
   'saveWishEdit',
@@ -107,12 +110,10 @@ assert.match(html, /function applyRealtimeChange\(payload\)/, 'Realtime events m
 assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'Delete must be optimistic');
 assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
-assert.match(html, /data-filter="all"[\s\S]*?data-filter="active"[\s\S]*?data-filter="done"/, 'Wishlist must provide all, active and completed filters');
-assert.match(html, /filterBar\.addEventListener\("touchend", handleWishFilterActivation, \{ passive: false \}\)/, 'Filter buttons must support direct touch events in Telegram WebViews');
-assert.match(html, /filterBar\.addEventListener\("click", handleWishFilterActivation\)/, 'Filter buttons must retain mouse and keyboard click activation');
-assert.match(html, /min-height: 48px[\s\S]*?touch-action: manipulation/, 'Mobile filter controls must have large touch targets');
+assert.match(html, /id="wishFilter"[\s\S]*?option value="all"[\s\S]*?option value="active"[\s\S]*?option value="done"/, "Wishlist must provide one filter with all, unfinished and completed options");
+assert.match(html, /#viewWishes \.wish-filter-control select[\s\S]*?min-height:\s*44px/, "Single filter select must retain a comfortable mobile touch target");
 
-assert.match(html, /aria-pressed="true"/, 'Initial selected filter must be exposed to assistive technology');
+assert.match(html, /id="wishFilter"[^>]*aria-label="Фильтр желаний"/, "Filter select must have an accessible label");
 assert.match(html, /id="wishSearch"[\s\S]*?type="text"[\s\S]*?inputmode="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
 assert.match(html, /matchesSearch = !searchTerm[\s\S]*?includes\(searchTerm\)/, 'Search must match wish text without changing stored data');
 assert.match(html, /elements\.searchInput\.addEventListener\("input"/, 'Search must update immediately while typing');
@@ -137,7 +138,7 @@ assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(item\.priority\)\) 
 assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(row\.priority\)\) \? Number\(row\.priority\) : 2/, 'Realtime changes must carry normalized priority to both participants');
 assert.match(html, /function updateWishPriority\(id, priorityValue\)/, 'Priority must be editable directly from a wish card');
 assert.match(html, /\.update\(\{ priority: nextPriority \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Priority updates must target the selected wish inside the active room');
-assert.match(html, /prioritySelect\.addEventListener\("change", \(\) => updateWishPriority\(wish\.id, prioritySelect\.value\)\)/, 'Each card must expose a working priority selector');
+assert.match(html, /optionButton\.addEventListener\("click", \(\) => \{[\s\S]*?updateWishPriority\(wish\.id, optionData\.value\)/, "Priority choices in the overflow menu must persist the selected value");
 assert.match(html, /async function addWish\(textValue, urlValue = "", descriptionValue = "", priorityValue = 2\)/, 'New wishes must default to normal priority');
 assert.match(html, /\.select\("id, text, done, url, description, priority, created_at"\)/, 'Wish URL, priority and creation timestamps must be loaded for list rendering and sorting');
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
@@ -164,7 +165,7 @@ assert.match(html, /menuPopover\.className = "wish-menu-popover"/, 'Wish action 
 assert.match(html, /edit\.className = "wish-menu-item"/, 'Wish edit action must be inside the ellipsis menu');
 assert.match(html, /edit\.textContent = "✎ Изменить"/, 'Wish action menu must preserve the edit label');
 assert.match(html, /remove\.className = "wish-menu-item danger"/, 'Wish delete action must be inside the ellipsis menu and marked as destructive');
-assert.match(html, /menuPopover\.append\(edit, remove\)/, 'The contextual menu must include both edit and delete actions');
+assert.match(html, /menuPopover\.append\(priorityGroup, edit, remove\)/, "The contextual menu must include priority, edit and delete actions");
 assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be available');
 assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500 character limit');
 assert.match(html, /event\.key === "Enter"/, 'Enter must save an edited wish');
@@ -252,7 +253,7 @@ const connectionViewStart = html.indexOf('<section class="app-view" id="viewConn
 assert.notEqual(homeViewStart, -1, 'The home view must remain available');
 assert.notEqual(connectionViewStart, -1, 'The shared access view must remain available');
 const homeMarkup = html.slice(homeViewStart, connectionViewStart);
-assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The first sidebar destination must be labelled Желания');
+assert.match(html, /data-view="wishes"[\s\S]*?<strong>Желания<\/strong>/, 'The first sidebar destination must be labelled Желания');
 assert.doesNotMatch(html, /data-view="progress"|id="viewProgress"/, 'Progress must no longer be a standalone navigation destination');
 assert.match(homeMarkup, /id="progressTrack"/, 'Progress must be displayed on the home view');
 assert.match(homeMarkup, /id="wishlistSection"[\s\S]*?class="wish-progress"[\s\S]*?id="progressTrack"/, 'Progress must be integrated inside the wishlist card, not rendered as a separate panel');
@@ -324,7 +325,7 @@ assert.match(html, /check\.textContent = wish\.done \? "♥" : "♡"/, 'Wish com
 assert.match(html, /#viewWishes \.wish \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Heart icon must remain inside a 44px touch target');
 assert.match(html, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must have a restrained glow');
 
-assert.match(iosVisual, /\.wish-filters\s*\{[^}]*background:\s*#302633/s, 'Wish filters must use a dark segmented-control surface');
+assert.match(html, /#viewWishes \.wish-filter-control select[\s\S]*?border-radius:\s*13px/, "Single filter must use the rounded compact control style");
 assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
 assert.match(iosVisual, /@media \(prefers-reduced-motion: reduce\)/, 'The iOS refresh must respect reduced-motion preferences');
 assert.match(iosVisual, /\.app-view \.connection-button:not\(\.secondary\)\s*\{/, 'Primary connection actions must share the refreshed action styling');
@@ -360,7 +361,7 @@ assert.match(wishMenuFix, /\.app-view \.wish-list\s*\{[^}]*overflow:\s*visible/s
 assert.match(wishMenuFix, /\.wish-menu\.opens-upward \.wish-menu-popover\s*\{[^}]*bottom:\s*calc\(100% \+ 7px\)/s, 'Wish action menus must support upward placement');
 const wishMenuRenderStart = html.indexOf('const menuDetails = document.createElement("details")');
 assert.notEqual(wishMenuRenderStart, -1, 'Wish action menu rendering must remain present');
-const wishMenuRender = html.slice(wishMenuRenderStart, wishMenuRenderStart + 4200);
+const wishMenuRender = html.slice(wishMenuRenderStart, wishMenuRenderStart + 6000);
 assert.match(wishMenuRender, /menuDetails\.addEventListener\("toggle"/, 'Wish action menus must calculate placement when opened');
 assert.match(wishMenuRender, /window\.visualViewport/, 'Wish menu placement must account for the visible Telegram/mobile viewport');
 assert.match(wishMenuRender, /spaceBelow < popoverHeight && spaceAbove >= popoverHeight/, 'Wish menu must flip upward when there is insufficient room below');
@@ -392,9 +393,7 @@ assert.notEqual(homePolishStart, -1, 'Home screen refinement styles must be pres
 const homePolish = html.slice(homePolishStart);
 assert.match(homePolish, /#viewWishes \.wish-sort select\s*\{[^}]*appearance:\s*none/s, 'Sort control must use a consistent custom appearance');
 assert.match(homePolish, /#viewWishes \.wish-sort::after\s*\{[^}]*pointer-events:\s*none/s, 'Custom sort indicator must not block select interaction');
-assert.match(homePolish, /#viewWishes \.wish-filters\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s, 'Wish filters must keep three balanced segments');
-assert.match(homePolish, /#viewWishes \.wish-filter\s*\{[^}]*min-height:\s*48px/s, 'Filter segments must preserve comfortable tap height');
-assert.match(homePolish, /#viewWishes \.filter-count\s*\{[^}]*border-radius:\s*999px/s, 'Filter counts must read as compact count pills');
+assert.match(homePolish, /#viewWishes \.wish-sort select/, "Sort control styling must remain present");
 assert.match(homePolish, /#viewWishes \.wish-text\s*\{[^}]*overflow-wrap:\s*anywhere/s, 'Long wish names must wrap without breaking the row layout');
 assert.match(homePolish, /@media \(max-width: 760px\)[\s\S]*?#viewWishes \.wish-search input,[\s\S]*?font-size:\s*16px/s, 'Mobile text controls must avoid automatic focus zoom');
 assert.match(homePolish, /#viewWishes \.add-wish-composer \.add-form\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s, 'Mobile composer must stack its controls without horizontal overflow');
@@ -456,7 +455,7 @@ assert.match(html, /themeToggle\.addEventListener\("click"/, 'Theme toggle must 
 assert.match(html, /window\.addEventListener\("storage"/, 'Theme selection must synchronize across open tabs');
 assert.match(html, /applyTelegramTheme\(\)[\s\S]*?setHeaderColor\(isLight \? "#ffffff" : "#211b25"\)/, 'Telegram header color must track the active theme');
 assert.match(html, /setBackgroundColor\(isLight \? "#f5f1f5" : "#17131b"\)/, 'Telegram background color must track the active theme');
-assert.match(html, /const isLightTheme = document\.documentElement\.dataset\.theme === "light"/, 'Selected filter styling must adapt to light and dark modes');
+assert.match(html, /document\.documentElement\.dataset\.theme === "light"/, 'Theme-aware UI must read the active document theme');
 
 const themeStylesStart = html.lastIndexOf('/* Theme switch control');
 assert.notEqual(themeStylesStart, -1, 'Theme toggle and light theme styles must be present');
@@ -478,7 +477,7 @@ assert.match(mobileFirstStyles, /\.app-content\s*\{[^}]*width:\s*100%[\s\S]*?max
 assert.match(mobileFirstStyles, /\.sidebar-toggle,[\s\S]*?\.theme-toggle,[\s\S]*?min-width:\s*44px/s, 'Mobile navigation and theme controls must have 44px touch targets');
 assert.match(mobileFirstStyles, /\.app-view \.wish\s*\{[^}]*min-height:\s*60px/s, 'Wish rows must retain a comfortable mobile touch surface');
 assert.match(mobileFirstStyles, /\.app-view \.wish:active\s*\{\s*transform:\s*none/s, 'Wish rows must not expose dark gaps while being tapped');
-assert.match(mobileFirstStyles, /\.app-view \.wish-filters\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s, 'Wish filters must remain evenly sized on phones');
+assert.match(html, /#viewWishes \.wish-filter-control select[\s\S]*?max-width:\s*220px/, "Single filter must fit narrow phone screens");
 assert.match(mobileFirstStyles, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must remain large and mobile-friendly');
 assert.match(mobileFirstStyles, /env\(safe-area-inset-bottom, 0px\)/, 'Mobile content must respect the device bottom safe area');
 
@@ -612,14 +611,14 @@ assert.match(html, /#wishlistTools\[open\] > \.wishlist-tools-popover\s*\{\s*dis
 
 // Mobile-first visual and gesture refinements.
 assert.doesNotMatch(html, /id="sidebarClose"|class="sidebar-close"/, 'The sidebar brand row must not contain a close cross');
-assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The sidebar home destination must use a neutral wishes label');
+assert.match(html, /data-view="wishes"[\s\S]*?<strong>Желания<\/strong>/, 'The sidebar home destination must use a neutral wishes label');
 assert.doesNotMatch(html, /<h1>Главная<\/h1>|id="appTopbarTitle"|>Главная<\//, 'The redundant Главная heading must be removed from the interface');
 assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure > \.add-wish-toggle\s*\{[^}]*align-items:\s*center[^}]*justify-content:\s*center/s, 'The bottom add-wish button contents must be centered both vertically and horizontally');
 assert.match(html, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must use the restored larger size');
 assert.match(html, /document\.addEventListener\("touchstart"[\s\S]*?document\.addEventListener\("touchmove"[\s\S]*?document\.addEventListener\("touchend"/, 'Mobile sidebar must support edge-swipe opening and swipe closing');
 assert.match(html, /touch\.clientX <= Math\.min\(64, window\.innerWidth \* 0\.18\)/, 'The drawer must accept a practical 64px left-edge swipe zone');
-assert.match(html, /button\.style\.touchAction = "pan-y pinch-zoom"/, 'Wish filter buttons must preserve vertical pan and pinch zoom without claiming horizontal pan gestures');
-assert.match(html, /if \(sidebarSwipeStart && sidebarSwipeStart\.mode\) return;/, 'A drawer edge swipe starting over a filter must not be handled as a filter tap');
+assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop \{ touch-action: pan-y pinch-zoom; \}/, 'App surfaces must preserve vertical pan and pinch zoom while avoiding horizontal page gestures');
+assert.match(html, /if \(!isHorizontalSwipe \|\| !isCorrectDirection\) return;/, 'Sidebar must ignore vertical gestures and horizontal swipes in the wrong direction');
 assert.match(html, /suppressSidebarClickTarget = start\.target \|\| null/, 'A swipe must suppress the synthetic click on its original touch target');
 assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop\s*\{\s*touch-action:\s*pan-y pinch-zoom\s*;\s*\}/, 'Mobile horizontal gestures must be handled while vertical scrolling and pinch zoom remain available');
 assert.match(html, /if \(start\.mode === "open"\) openAppSidebar\(\);[\s\S]*?else closeAppSidebar\(\);/, 'Swipe direction must open and close the drawer predictably');
@@ -805,10 +804,8 @@ assert.match(html, /@media \(max-width: 760px\)[\s\S]*?html, body \{\s*touch-act
   'Mobile root surfaces must use manipulation to prevent double-tap zoom');
 assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop \{\s*touch-action: pan-y pinch-zoom;\s*\}/,
   'Mobile app surfaces must preserve vertical scrolling and pinch zoom while custom horizontal swipes continue to work');
-assert.match(html, /\.wish-filters \{[\s\S]*?touch-action: pan-y pinch-zoom;/,
-  'The filter rail must preserve vertical scrolling and pinch zoom');
-assert.match(html, /button\.style\.touchAction = "pan-y pinch-zoom"/,
-  'Dynamically configured filter buttons must preserve pinch zoom');
+assert.match(html, /\.wish-filters\s*\{[^}]*touch-action:\s*pan-y pinch-zoom/s,
+  'The filter group must preserve vertical scrolling and pinch zoom');
 assert.doesNotMatch(html, /touch-action:\s*none\s*;/i,
   'The app must not globally disable touch gestures and zoom');
 assert.doesNotMatch(html, /touch-action:\s*pan-y\s*;/i,
@@ -829,6 +826,10 @@ assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descri
 assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
 assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)/, "Editing a wish must persist its description");
 assert.match(html, /className = "wish-description"/, "Wish cards must render an optional description");
+assert.match(html, /className = "wish-priority-badge " \+ priorityMeta\.className/, "Wish cards must show a compact read-only priority badge");
+assert.match(html, /className = "wish-menu-priority"/, "Priority changes must live inside the wish overflow menu");
+assert.match(html, /wish-menu-priority-option/, "The overflow menu must offer all priority choices");
+assert.doesNotMatch(html, /className = "wish-priority-select"/, "Wish cards must not expose an inline priority editor");
 
 
 // The connection screen must expose the same live member list as the home presence block.

@@ -1869,6 +1869,8 @@
 
     .wish-more-button::-webkit-details-marker { display: none; }
     .wish-more-button::marker { content: ""; }
+    .wish-more-button:focus { outline: none; }
+    .wish-more-button:focus-visible { outline: 2px solid rgba(194,103,137,.55); outline-offset: 3px; }
     .wish-menu[open] .wish-more-button { border-color: #e4b7c8; background: #ffedf3; }
     .wish-menu.is-busy .wish-more-button { pointer-events: none; opacity: .58; }
 
@@ -1910,6 +1912,15 @@
       touch-action: manipulation;
     }
 
+    .wish-menu-priority { display:grid; gap:2px; padding:2px 0 6px; margin-bottom:4px; border-bottom:1px solid rgba(232,207,218,.7); }
+    .wish-menu-caption { padding:5px 10px 3px; color:#b17e91; font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; }
+    .wish-menu-priority-option { min-height:38px; font-size:11px; }
+    .wish-menu-priority-option.is-selected { color:#a64e70; background:#fff0f5; font-weight:800; }
+    .wish-menu-priority-option.is-selected::after { content:"✓"; margin-left:auto; }
+    .wish-priority-badge { display:inline-flex; align-items:center; gap:5px; width:fit-content; max-width:100%; min-height:25px; padding:4px 10px; border:1px solid transparent; border-radius:999px; font-size:10px; font-weight:750; line-height:1.2; letter-spacing:.1px; }
+    .wish-priority-badge.high { color:#a3486b; border-color:#f0c4d2; background:linear-gradient(110deg,#fff0f5,#ffe3ec); }
+    .wish-priority-badge.normal { color:#92727f; border-color:#eadde3; background:#f8f1f4; }
+    .wish-priority-badge.low { color:#8c8a75; border-color:#e7e5d7; background:#f6f5eb; }
     .wish-menu-item.danger { color: #b65f7d; }
     .wish-menu-item:disabled { opacity: .55; cursor: wait; }
 
@@ -7107,7 +7118,10 @@
       color: var(--ios-label, #f5edf5); font-size: 12px; font-weight: 700;
     }
     .home-presence-heading span:last-child { color: var(--ios-secondary-label, #b8aab9); font-size: 11px; font-weight: 500; }
-    .home-participants-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+    .home-participants-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:8px; min-width:0; }
+    .home-participants-list .home-participant { min-width:0; max-width:100%; padding:8px; border:1px solid rgba(226,190,204,.42); border-radius:13px; background:rgba(255,255,255,.55); }
+    .home-participants-list .home-participant-avatar { flex-basis:32px; width:32px; height:32px; }
+    .home-participants-list .home-participant-name { max-width:100%; }
     .home-participant { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
     .home-participant-avatar {
       display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center;
@@ -7446,6 +7460,10 @@
     .app-topbar { background:rgba(255,255,255,.78); border-bottom-color:rgba(225,207,216,.62); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
     .app-content { width:min(100%,1120px); margin-inline:auto; }
     .premium-hero { position:relative; display:flex; align-items:center; justify-content:space-between; min-height:194px; padding:28px 34px; margin:4px 0 18px; overflow:hidden; border:1px solid rgba(255,255,255,.96); border-radius:25px; background:linear-gradient(112deg,rgba(255,255,255,.96),rgba(255,244,247,.93) 68%,rgba(250,237,243,.9)); box-shadow:0 15px 42px rgba(113,71,90,.055),inset 0 1px 0 #fff; }
+    .premium-hero::before { content:"✿"; position:absolute; top:12px; right:205px; color:rgba(213,145,168,.36); font-size:25px; transform:rotate(-18deg); pointer-events:none; }
+    .premium-hero::after { content:"❀"; position:absolute; right:18px; bottom:10px; color:rgba(207,150,166,.38); font-size:27px; transform:rotate(15deg); pointer-events:none; }
+    .premium-hero-art::before { content:"✽"; position:absolute; left:3px; bottom:4px; color:#d99ab0; font-size:26px; transform:rotate(-15deg); }
+    .premium-hero-art::after { content:"❀"; position:absolute; top:7px; left:14px; color:#e7b5a7; font-size:20px; transform:rotate(20deg); }
     .premium-hero-copy { position:relative; z-index:1; max-width:610px; }
     .premium-hero-eyebrow { margin:0 0 11px; color:#b17e91; font-size:10px; font-weight:750; letter-spacing:1.65px; }
     .premium-hero h1 { margin:0; color:#44323d; font:700 clamp(30px,3.3vw,43px)/1.14 Georgia,"Times New Roman",serif; letter-spacing:-1.05px; }
@@ -7479,6 +7497,11 @@
     .wish:hover { border-color:rgba(196,95,130,.26); box-shadow:0 11px 26px rgba(100,62,80,.065); }
     .wish-content { flex:1 1 auto; min-width:0; display:grid; align-content:center; gap:5px; }
     .wish-text { color:#453540; font-size:15px; font-weight:680; line-height:1.45; overflow-wrap:anywhere; }
+    .wish-priority-badge { margin-top:2px; }
+    .app-view .wish:not(.done) { background-image:radial-gradient(circle at calc(100% - 17px) 13px,rgba(239,191,207,.24) 0 3px,transparent 4px),linear-gradient(120deg,#fff 0%,#fffafb 100%); }
+    .app-view .wish[data-priority="3"] { border-color:rgba(220,139,166,.38); box-shadow:0 7px 22px rgba(177,93,126,.075); }
+    .app-view .wish[data-priority="3"]::after { content:"✿"; position:absolute; top:5px; right:57px; color:rgba(205,119,150,.36); font-size:13px; pointer-events:none; }
+    .app-view .wish.done::after { content:none; }
     .wish-description { margin:0; color:#8d7b84; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
     .wish.done .wish-text { color:#aa98a0; }
     .wish-link { display:inline-flex; align-items:center; width:fit-content; max-width:100%; min-height:30px; padding:4px 10px; margin-top:3px; border:1px solid #f1dfe6; border-radius:9px; color:#a45170; background:#fff7f9; font-size:11px; font-weight:650; text-decoration:none; overflow-wrap:anywhere; }
@@ -7568,8 +7591,11 @@
       .connection-card { padding:16px; }
       .connection-card .section-heading { align-items:flex-start; flex-direction:column; }
       .connection-members { padding:13px; }
-      .connection-member-list { grid-template-columns:1fr; }
-      .connection-member-list .home-participant { min-height:64px; }
+      .connection-member-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .connection-member-list .home-participant { min-width:0; min-height:58px; gap:7px; padding:8px; }
+      .connection-member-list .home-participant-avatar { flex:0 0 32px; width:32px; height:32px; }
+      .connection-member-list .home-participant-name { font-size:11px; }
+      .connection-member-list .home-participant-state { font-size:9px; }
       .invite-code-row { align-items:flex-start; flex-direction:column; }
       .invite-actions { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
       .invite-actions .connection-button { width:100%; }
@@ -7577,6 +7603,11 @@
     }
     @media (max-width:360px) {
       .connection-card { padding:13px; }
+      .connection-member-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+      .connection-member-list .home-participant { gap:5px; padding:7px 5px; }
+      .connection-member-list .home-participant-avatar { flex-basis:27px; width:27px; height:27px; }
+      .connection-member-list .home-participant-name { font-size:10px; }
+      .connection-member-list .home-participant-state { font-size:8px; }
       .join-row { grid-template-columns:1fr; }
       .join-row .connection-button { width:100%; }
       .invite-actions { grid-template-columns:1fr; }
@@ -7870,30 +7901,113 @@
       .wish-priority-field select { min-height: 48px; }
     }
 
+
+    /* Single compact wishlist filter */
+    #viewWishes .wish-filter-control {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      margin: 2px 0 10px;
+    }
+    #viewWishes .wish-filter-control label {
+      flex: 0 0 auto;
+      color: var(--muted, #8b7b85);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    #viewWishes .wish-filter-control select {
+      width: auto;
+      min-width: 160px;
+      min-height: 44px;
+      padding: 0 36px 0 14px;
+      border: 1px solid var(--border, rgba(150,120,140,.22));
+      border-radius: 13px;
+      background: var(--surface, #fff);
+      color: var(--text, #382d36);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+    @media (max-width: 380px) {
+      #viewWishes .wish-filter-control { justify-content: space-between; }
+      #viewWishes .wish-filter-control select { min-width: 0; flex: 1; max-width: 220px; }
+    }
+
+/* Translucent floral sidebar */
+.app-sidebar{gap:23px;border-right-color:rgba(215,173,192,.22);background:radial-gradient(ellipse at 12% 8%,rgba(255,220,234,.34),transparent 38%),linear-gradient(160deg,rgba(255,255,255,.70),rgba(255,248,251,.56));box-shadow:10px 0 38px rgba(120,76,96,.045);backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%)}
+.sidebar-brand{padding-bottom:21px;border-bottom-color:rgba(208,169,185,.24)}
+.sidebar-brand-mark{border-color:rgba(255,255,255,.72);background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(255,226,238,.64));box-shadow:0 8px 22px rgba(173,104,132,.13),inset 0 1px 0 rgba(255,255,255,.9);font-size:21px}
+.sidebar-section-heading{display:flex;align-items:center;gap:10px;margin:0 8px -15px}
+.sidebar-section-heading .sidebar-label{margin:0}
+.sidebar-section-line{height:1px;flex:1;background:linear-gradient(90deg,rgba(208,169,185,.32),transparent)}
+.sidebar-nav{gap:8px}
+.sidebar-link{position:relative;gap:12px;min-height:61px;padding:9px 11px;border:1px solid rgba(220,190,204,.16);border-radius:17px;color:#8d7884;background:rgba(255,255,255,.25);transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.sidebar-link:active{transform:scale(.985)}
+.sidebar-icon{flex-basis:37px;width:37px;height:37px;border-radius:13px;color:#b96f8c;background:rgba(255,239,245,.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.sidebar-link-copy{display:grid;min-width:0;gap:4px}
+.sidebar-link-copy strong{color:inherit;font-size:12px;font-weight:750}
+.sidebar-link-copy small{color:#b09aa5;font-size:9px;font-weight:550;line-height:1.25}
+.sidebar-link-arrow{margin-left:auto;color:#c39aaa;font-size:16px}
+.sidebar-badge{min-width:23px;height:23px;background:rgba(250,232,239,.86)}
+.sidebar-link.is-active{border-color:rgba(222,157,181,.40);color:#98516f;background:linear-gradient(110deg,rgba(255,237,244,.88),rgba(255,255,255,.54));box-shadow:0 7px 20px rgba(177,111,139,.09),inset 0 1px 0 rgba(255,255,255,.88)}
+.sidebar-link.is-active:before{content:"";position:absolute;left:-1px;top:15px;bottom:15px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(#e9a9c0,#c87596)}
+.sidebar-link.is-active .sidebar-icon{background:rgba(255,255,255,.78)}
+.sidebar-bottom{position:relative;overflow:hidden;align-items:flex-start;gap:12px;padding:15px 12px;border-color:rgba(222,185,200,.32);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,237,244,.48));box-shadow:0 9px 25px rgba(120,76,96,.045),inset 0 1px 0 rgba(255,255,255,.8)}
+.sidebar-bottom:after{content:"";position:absolute;width:96px;height:96px;right:-42px;bottom:-54px;border:1px solid rgba(207,133,160,.20);border-radius:50%;box-shadow:0 0 0 9px rgba(207,133,160,.045),0 0 0 19px rgba(207,133,160,.035);pointer-events:none}
+.sidebar-bottom-art{position:relative;display:grid;flex:0 0 43px;place-items:center;width:43px;height:43px;border:1px solid rgba(255,255,255,.72);border-radius:15px;color:#c47796;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,224,237,.68));box-shadow:0 5px 15px rgba(173,104,132,.10)}
+.sidebar-bottom-art i{font-style:normal;font-size:22px}
+.sidebar-bottom-art b{position:absolute;right:5px;bottom:3px;font-size:11px;font-weight:500}
+.sidebar-bottom-art em{position:absolute;top:3px;right:5px;font-size:9px;font-style:normal}
+.sidebar-bottom-copy{display:grid;gap:5px;min-width:0}
+.sidebar-bottom-copy small{color:#bd8da1;font-size:8px;font-weight:800;letter-spacing:1.15px}
+.sidebar-bottom-copy strong{color:#805d70;font-size:11px;line-height:1.25}
+.sidebar-bottom-copy>span{max-width:145px;color:#a58f9a;font-size:9px;line-height:1.45}
+html[data-theme="dark"] .app-sidebar{border-right-color:rgba(235,190,211,.13);background:radial-gradient(ellipse at 12% 8%,rgba(137,82,111,.15),transparent 40%),linear-gradient(160deg,rgba(43,34,45,.78),rgba(31,25,34,.72));box-shadow:10px 0 38px rgba(0,0,0,.14)}
+html[data-theme="dark"] .sidebar-brand{border-bottom-color:rgba(235,190,211,.12)}
+html[data-theme="dark"] .sidebar-brand-mark,html[data-theme="dark"] .sidebar-bottom-art{border-color:rgba(235,190,211,.13);color:#e0a1bc;background:linear-gradient(145deg,rgba(83,57,72,.72),rgba(57,41,57,.72))}
+html[data-theme="dark"] .sidebar-section-line{background:linear-gradient(90deg,rgba(235,190,211,.2),transparent)}
+html[data-theme="dark"] .sidebar-link{color:#c4aebb;border-color:rgba(235,190,211,.07);background:rgba(255,255,255,.025)}
+html[data-theme="dark"] .sidebar-link-copy small{color:#9e8997}
+html[data-theme="dark"] .sidebar-link-arrow{color:#b58a9f}
+html[data-theme="dark"] .sidebar-icon{color:#d69ab2;background:rgba(109,68,88,.28)}
+html[data-theme="dark"] .sidebar-link.is-active{color:#f0c2d3;border-color:rgba(218,151,179,.25);background:linear-gradient(110deg,rgba(111,65,88,.38),rgba(72,49,66,.28))}
+html[data-theme="dark"] .sidebar-link.is-active .sidebar-icon{color:#f0b4cb;background:rgba(255,255,255,.07)}
+html[data-theme="dark"] .sidebar-badge{color:#efc0d2;background:rgba(125,72,97,.42)}
+html[data-theme="dark"] .sidebar-bottom{border-color:rgba(235,190,211,.13);background:linear-gradient(145deg,rgba(71,52,67,.62),rgba(49,38,51,.55))}
+html[data-theme="dark"] .sidebar-bottom-copy small{color:#c18da5}
+html[data-theme="dark"] .sidebar-bottom-copy strong{color:#e0bdcb}
+html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
+@media(max-width:760px){.app-sidebar{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}}
+
 </style>
 </head>
 <body>
     <main class="app-shell" id="appShell">
     <aside class="app-sidebar" id="appSidebar" aria-label="Основная навигация">
       <div class="sidebar-brand">
-        <span class="sidebar-brand-mark" aria-hidden="true">💗</span>
-        <span class="sidebar-brand-copy"><strong>OurWishlist</strong><small>НАШЕ ПРОСТРАНСТВО</small></span>
+        <span class="sidebar-brand-mark" aria-hidden="true">✿</span>
+        <span class="sidebar-brand-copy"><strong>OurWishlist</strong><small>МЕСТО ДЛЯ НАШИХ МЕЧТ</small></span>
       </div>
-
-      <p class="sidebar-label">РАЗДЕЛЫ</p>
+      <div class="sidebar-section-heading"><p class="sidebar-label">ВАШЕ ПРОСТРАНСТВО</p><span class="sidebar-section-line" aria-hidden="true"></span></div>
       <nav class="sidebar-nav" aria-label="Разделы приложения">
         <button class="sidebar-link is-active" type="button" data-view="wishes" aria-current="page">
-          <span class="sidebar-icon" aria-hidden="true">⌂</span><span>Желания</span>
+          <span class="sidebar-icon" aria-hidden="true">⌂</span>
+          <span class="sidebar-link-copy"><strong>Желания</strong><small>То, что хочется исполнить</small></span>
           <span class="sidebar-badge" id="sidebarWishCount">0</span>
         </button>
         <button class="sidebar-link" type="button" data-view="connection">
-          <span class="sidebar-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
+          <span class="sidebar-icon" aria-hidden="true">♡</span>
+          <span class="sidebar-link-copy"><strong>Общий доступ</strong><small>Ваши мечты вдвоём</small></span>
+          <span class="sidebar-link-arrow" aria-hidden="true">↗</span>
         </button>
       </nav>
-
-      <div class="sidebar-bottom">
-        <span class="sidebar-bottom-mark" aria-hidden="true">♡</span>
-        <span><strong>Маленькие мечты</strong><small>Создавайте общие воспоминания</small></span>
+      <div class="sidebar-bottom" aria-label="Напоминание о совместных мечтах">
+        <span class="sidebar-bottom-art" aria-hidden="true"><i>✿</i><b>♡</b><em>✦</em></span>
+        <span class="sidebar-bottom-copy"><small>МАЛЕНЬКИЕ ШАГИ</small><strong>Большие воспоминания</strong><span>Пусть у каждой мечты будет свой счастливый момент.</span></span>
       </div>
     </aside>
 
@@ -7966,10 +8080,13 @@
                 </div>
               </div>
             </details>
-            <div class="wish-filters" role="group" aria-label="Фильтр желаний">
-              <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
-              <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
-              <button class="wish-filter" type="button" data-filter="done" aria-pressed="false">Выполненные <span class="filter-count">0</span></button>
+            <div class="wish-filter-control">
+              <label for="wishFilter">Фильтр</label>
+              <select id="wishFilter" aria-label="Фильтр желаний">
+                <option value="all">Все желания</option>
+                <option value="active">Невыполненные</option>
+                <option value="done">Выполненные</option>
+              </select>
             </div>
             <div class="wish-list" id="wishList" aria-live="polite"></div>
             <details class="add-wish-disclosure" id="addWishDisclosure">
@@ -8103,8 +8220,7 @@
         addWishDisclosure: $("addWishDisclosure"),
         closeAddWish: $("closeAddWishComposer"),
         sidebarWishCount: $("sidebarWishCount"),
-        filterBar: document.querySelector(".wish-filters"),
-        filterButtons: [...document.querySelectorAll(".wish-filter")],
+        filterSelect: $("wishFilter"),
         sortSelect: $("wishSort"),
         searchInput: $("wishSearch"),
         searchClear: $("wishSearchClear")
@@ -8533,24 +8649,7 @@
       }
 
       function updateFilterControls() {
-        const counts = {
-          all: wishes.length,
-          active: wishes.filter(wish => !wish.done).length,
-          done: wishes.filter(wish => wish.done).length
-        };
-        elements.filterButtons.forEach(button => {
-          const selected = button.dataset.filter === activeWishFilter;
-          button.classList.toggle("active", selected);
-          button.setAttribute("aria-pressed", String(selected));
-          const isLightTheme = document.documentElement.dataset.theme === "light";
-          button.style.backgroundColor = selected ? (isLightTheme ? "#ffffff" : "rgba(224, 139, 170, .18)") : "transparent";
-          button.style.color = selected ? (isLightTheme ? "#9a526e" : "#f7dce8") : (isLightTheme ? "#81757e" : "#c2b5c3");
-          button.style.boxShadow = selected
-            ? (isLightTheme ? "0 2px 8px rgba(151, 105, 127, .10)" : "inset 0 0 0 1px rgba(224, 139, 170, .18)")
-            : "none";
-          const count = button.querySelector(".filter-count");
-          if (count) count.textContent = String(counts[button.dataset.filter] ?? 0);
-        });
+        elements.filterSelect.value = activeWishFilter;
       }
 
       function setWishFilter(filter) {
@@ -8681,6 +8780,7 @@
           const row = document.createElement("article");
           row.className = "wish" + (wish.done ? " done" : "") + (recentlyCompletedWishIds.has(wish.id) ? " just-completed" : "");
           row.dataset.wishId = String(wish.id);
+          row.dataset.priority = String([1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2);
           const check = document.createElement("button");
           check.className = "check-button";
           check.type = "button";
@@ -8768,25 +8868,17 @@
             content.appendChild(text);
 
             const normalizedPriority = [1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2;
-            const prioritySelect = document.createElement("select");
-            prioritySelect.className = "wish-priority-select";
-            prioritySelect.dataset.priority = String(normalizedPriority);
-            prioritySelect.setAttribute("aria-label", "Приоритет желания: " + ({ 3: "Высокий", 2: "Обычный", 1: "Низкий" })[normalizedPriority]);
-            prioritySelect.title = "Изменить приоритет желания";
-            [
-              { value: 3, label: "Высокий приоритет" },
-              { value: 2, label: "Обычный приоритет" },
-              { value: 1, label: "Низкий приоритет" }
-            ].forEach(optionData => {
-              const option = document.createElement("option");
-              option.value = String(optionData.value);
-              option.textContent = optionData.label;
-              prioritySelect.appendChild(option);
-            });
-            prioritySelect.value = String(normalizedPriority);
-            prioritySelect.disabled = pending;
-            prioritySelect.addEventListener("change", () => updateWishPriority(wish.id, prioritySelect.value));
-            content.appendChild(prioritySelect);
+            const priorityMeta = {
+              3: { label: "Очень хочется", icon: "✿", className: "high" },
+              2: { label: "В планах", icon: "♡", className: "normal" },
+              1: { label: "Когда-нибудь", icon: "🌱", className: "low" }
+            }[normalizedPriority];
+            const priorityBadge = document.createElement("span");
+            priorityBadge.className = "wish-priority-badge " + priorityMeta.className;
+            priorityBadge.dataset.priority = String(normalizedPriority);
+            priorityBadge.textContent = priorityMeta.icon + " " + priorityMeta.label;
+            priorityBadge.setAttribute("aria-label", "Приоритет: " + priorityMeta.label);
+            content.appendChild(priorityBadge);
 
             if (wish.description) {
               const description = document.createElement("p");
@@ -8861,13 +8953,40 @@
             remove.setAttribute("aria-busy", String(pending));
             remove.addEventListener("click", () => deleteWish(wish.id));
 
-            menuPopover.append(edit, remove);
+            const priorityGroup = document.createElement("div");
+            priorityGroup.className = "wish-menu-priority";
+            const priorityTitle = document.createElement("span");
+            priorityTitle.className = "wish-menu-caption";
+            priorityTitle.textContent = "Приоритет";
+            priorityGroup.appendChild(priorityTitle);
+            [
+              { value: 3, label: "✿ Очень хочется" },
+              { value: 2, label: "♡ В планах" },
+              { value: 1, label: "🌱 Когда-нибудь" }
+            ].forEach(optionData => {
+              const optionButton = document.createElement("button");
+              optionButton.className = "wish-menu-item wish-menu-priority-option";
+              optionButton.type = "button";
+              optionButton.textContent = optionData.label;
+              optionButton.disabled = pending;
+              optionButton.setAttribute("aria-pressed", String(normalizedPriority === optionData.value));
+              if (normalizedPriority === optionData.value) optionButton.classList.add("is-selected");
+              optionButton.addEventListener("click", () => {
+                menuDetails.open = false;
+                updateWishPriority(wish.id, optionData.value);
+              });
+              priorityGroup.appendChild(optionButton);
+            });
+            menuPopover.append(priorityGroup, edit, remove);
             menuDetails.append(menuTrigger, menuPopover);
             menuDetails.addEventListener("toggle", () => {
               const isOpen = menuDetails.open;
               row.classList.toggle("menu-open", isOpen);
               menuDetails.classList.remove("opens-upward");
-              if (!isOpen) return;
+              if (!isOpen) {
+                if (document.activeElement === menuTrigger) menuTrigger.blur();
+                return;
+              }
 
               elements.list.querySelectorAll(".wish-menu[open]").forEach(otherMenu => {
                 if (otherMenu !== menuDetails) otherMenu.open = false;
@@ -9593,33 +9712,7 @@
         }
       }
 
-      function handleWishFilterActivation(event) {
-        const target = event.target;
-        const button = target && typeof target.closest === "function"
-          ? target.closest(".wish-filter")
-          : null;
-        if (!button || !elements.filterButtons.includes(button)) return;
-        if (event.type === "touchend") {
-          // A horizontal edge gesture beginning over a filter is navigation,
-          // not a filter tap. Let the document-level drawer handler finish it.
-          if (sidebarSwipeStart && sidebarSwipeStart.mode) return;
-          event.preventDefault();
-        }
-        setWishFilter(button.dataset.filter);
-      }
-
-      // Telegram WebViews can differ in how they synthesize click events after a touch.
-      // Handle both native touchend and click; selecting the same filter twice is harmless.
-      elements.filterButtons.forEach(button => {
-        button.style.minHeight = "48px";
-        button.style.minWidth = "0";
-        button.style.touchAction = "pan-y pinch-zoom";
-        button.style.pointerEvents = "auto";
-        button.style.position = "relative";
-        button.style.zIndex = "1";
-      });
-      elements.filterBar.addEventListener("click", handleWishFilterActivation);
-      elements.filterBar.addEventListener("touchend", handleWishFilterActivation, { passive: false });
+      elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.searchInput.addEventListener("input", () => {
         activeWishSearch = elements.searchInput.value;

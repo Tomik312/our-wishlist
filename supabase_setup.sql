@@ -53,7 +53,7 @@ $$;
 alter table public.wishlist_items add column if not exists description text;
 alter table public.wishlist_items add column if not exists priority smallint not null default 2;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -74,7 +74,7 @@ begin
       check (priority between 1 and 3);
   end if;
 end
-$;
+$$;
 
 alter table public.wishlist_rooms enable row level security;
 alter table public.wishlist_members enable row level security;
