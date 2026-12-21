@@ -8,7 +8,7 @@
 **Merge commit:** `d5718e9d65e5f040d74a628dbb271485a9324b29`  
 **Финальная ветка согласования production-документов:** `audit/finalize-production-deployment`
 
-> Основные исправления уже в `main`, CI PR прошёл, GitHub Pages обновлён. Миграция прав применена к production и проверена SQL-запросами. `ourwishlist-api` развернута как version 7 и её live source совпадает с GitHub. На момент подготовки этой версии отчёта остаётся обновить Telegram webhook и завершить post-merge CI основной ветки.
+> Основные исправления уже в `main`, CI PR прошёл, GitHub Pages обновлён. Миграция прав применена к production и проверена SQL-запросами. `ourwishlist-api` развернута как version 7 и её live source совпадает с GitHub. Post-merge CI основной ветки также прошёл успешно: run `50707529940`. Остаётся только обновить и проверить production Telegram webhook.
 
 ## 1. Краткое резюме
 
@@ -166,7 +166,7 @@ PR #92 вносит изменения в следующие компонент�
 - Smoke validation на том же workflow прошла.
 - Артефакт [ourwishlist-browser-evidence](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248/artifacts/17398956629) сохранён GitHub Actions (скриншоты, трассировки и HTML-отчёт).
 - GitHub Pages после merge PR #92: run [50707527701](https://github.com/Tomik312/our-wishlist/actions/runs/50707527701) — build и Deploy to GitHub Pages завершились успешно.
-- Post-merge `Validate OurWishlist` run [50707529940](https://github.com/Tomik312/our-wishlist/actions/runs/50707529940) на момент обновления документа ещё выполнял браузерные тесты.
+- Post-merge `Validate OurWishlist` run [50707529940](https://github.com/Tomik312/our-wishlist/actions/runs/50707529940) завершился успешно.
 
 ## 8. Производительность
 
