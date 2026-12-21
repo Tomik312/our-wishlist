@@ -526,16 +526,32 @@ test("mobile sidebar changes sections and closes after navigation", async ({ bro
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
     const shell = page.locator(".app-shell");
+    const backdrop = page.locator("#sidebarBackdrop");
+    await expect(backdrop).toHaveAttribute("inert", "");
+    await expect(backdrop).toHaveCSS("pointer-events", "none");
+    await expect(backdrop).toHaveCSS("transition-property", "opacity, visibility");
     await page.locator("#sidebarToggle").click();
     await expect(shell).toHaveClass(/sidebar-open/);
+    await expect(backdrop).not.toHaveAttribute("inert", "");
+    await expect(backdrop).toHaveCSS("opacity", "1");
     await page.locator('.sidebar-link[data-view="connection"]').click();
     await expect(page.locator("#viewConnection")).toBeVisible();
+    await expect(page.locator("#viewConnection > .page-heading")).toHaveCSS("animation-name", "view-heading-in");
+    await expect(backdrop).toHaveAttribute("inert", "");
+    await expect(backdrop).toHaveCSS("pointer-events", "none");
+    await expect(backdrop).toHaveCSS("opacity", "0");
     await expect(shell).not.toHaveClass(/sidebar-open/);
     await page.locator("#sidebarToggle").click();
     await page.locator('.sidebar-link[data-view="wishes"]').click();
     await expect(page.locator("#viewWishes")).toBeVisible();
     await expect(shell).not.toHaveClass(/sidebar-open/);
     await screenshot(page, testInfo, "mobile-sidebar-navigation.png");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator("#sidebarToggle").click();
+    await expect(backdrop).toHaveCSS("transition-property", "none");
+    await page.locator('.sidebar-link[data-view="support"]').click();
+    await expect(page.locator("#viewSupport > .page-heading")).toBeVisible();
+    await expect(page.locator("#viewSupport > .page-heading")).toHaveCSS("animation-name", "none");
   } finally { await context.close(); }
 });
 
@@ -1128,6 +1144,8 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
     // by its state class rather than a hasText filter that can no longer match.
     const editingWish = page.locator("#wishList .wish.is-editing");
     await expect(editingWish).toHaveCount(1);
+    await expect(editingWish.locator(".wish-edit-input")).toBeFocused();
+    await expect(editingWish.locator(".wish-edit-fields")).toHaveCSS("animation-name", "wish-editor-in");
     await editingWish.locator(".wish-edit-input").fill("Изменённое желание");
     await editingWish.locator(".wish-edit-description-input").fill("Обновлённое описание");
     await editingWish.locator(".wish-edit-url-input").fill("https://example.com/updated");
@@ -1320,6 +1338,7 @@ test("mobile wish composer uses three compact rows and the centered header has s
     await expect(brand.locator(".app-topbar-brand-mark")).toBeVisible();
     await expect(brand.locator("strong")).toHaveText("OurWishlist");
     await expect(brand.locator(".app-topbar-brand-mark")).toHaveCSS("animation-name", "brand-bloom");
+    await expect(brand.locator(".app-topbar-brand-mark")).toHaveCSS("animation-iteration-count", "1");
 
     await page.locator("#sidebarToggle").click();
     await expect(page.locator(".sidebar-utilities")).toBeVisible();
@@ -1637,5 +1656,22 @@ test("progress numbers react once to confirmed changes and respect reduced motio
     await expect(count).toHaveText("0/6");
     await expect(done).toHaveText("0");
     expect(await page.evaluate(() => [...window.__progressMotion].sort())).toEqual(["homeDoneCount", "progressCount"]);
+  } finally { await context.close(); }
+});
+
+
+test("reduced motion keeps wish composer keyboard focus and disables decoration", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator(".app-topbar-brand-mark")).toHaveCSS("animation-name", "none");
+    const trigger = page.locator("#addWishToggle");
+    await trigger.press("Enter");
+    await expect(page.locator("#addWishComposer")).toBeVisible();
+    await expect(page.locator("#addWishComposer")).toHaveCSS("animation-name", "none");
+    await expect(page.locator("#wishInput")).toBeFocused();
+    await page.locator("#closeAddWishComposer").click();
+    await expect(page.locator("#addWishComposer")).toBeHidden();
+    await expect(trigger).toBeFocused();
   } finally { await context.close(); }
 });
