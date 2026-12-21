@@ -41,6 +41,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
       roomId: null,
       nextWishId: 1,
       returnEmptyUpdateOnce: false,
+      returnEmptyDeleteOnce: false,
       returnInsertErrorOnce: false,
       channelStatus: "SUBSCRIBING",
       setRealtimeStatus(status) {
@@ -130,6 +131,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
           return { data: rows.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "delete") {
+          if (testState.returnEmptyDeleteOnce) {
+            testState.returnEmptyDeleteOnce = false;
+            return { data: [], error: null };
+          }
           const removed = testState.items.filter(matches);
           testState.items = testState.items.filter(row => !matches(row));
           removed.forEach(row => emitDatabaseChange("DELETE", row));
@@ -696,6 +701,15 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
       item.text === "Изменённое желание"
     )?.done)).toBe(true);
+
+    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyDeleteOnce = true; });
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-item.danger").click();
+    await expect(page.locator("#toast")).toContainText("Не удалось удалить желание");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
+      item.text === "Изменённое желание"
+    ))).toBe(true);
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" })).toBeVisible();
 
     await wish.locator(".wish-more-button").click();
     await wish.locator(".wish-menu-item.danger").click();
