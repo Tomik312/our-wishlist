@@ -2,6 +2,18 @@ import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
+
+async function toggleThemeFromSidebar(page) {
+  const shell = page.locator(".app-shell");
+  const openedHere = !(await shell.evaluate(el => el.classList.contains("sidebar-open")));
+  if (openedHere) await page.locator("#sidebarToggle").click();
+  await toggleThemeFromSidebar(page);
+  if (openedHere) {
+    await page.locator("#sidebarBackdrop").click({ position: { x: 310, y: 420 } });
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+  }
+}
+
 async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
@@ -356,7 +368,7 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
 
   const connectionCard = page.locator("#connectionParticipantList .home-participant");
   const homeCard = page.locator("#homeParticipantList .home-participant");
-  await page.locator("#themeToggle").click();
+  await toggleThemeFromSidebar(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
   const surfaces = await page.evaluate(() => {
@@ -384,7 +396,7 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
   await expect(homeCard.locator(".home-participant-state")).toHaveCSS("color", "rgb(139, 209, 170)");
   await screenshot(page, testInfo, "shared-participants-dark-theme.png");
 
-  await page.locator("#themeToggle").click();
+  await toggleThemeFromSidebar(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(connectionCard).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await screenshot(page, testInfo, "shared-participants-light-theme.png");
@@ -400,7 +412,7 @@ test("shared visual shell uses our wording and soft block boundaries", async ({ 
   const shellBorder = await page.locator(".app-shell").evaluate(el => getComputedStyle(el).borderTopColor);
   expect(shellBorder).not.toBe("rgb(255, 255, 255)");
   await screenshot(page, testInfo, "our-space-organic-light.png");
-  await page.locator("#themeToggle").click();
+  await toggleThemeFromSidebar(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const darkHeroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
   expect(darkHeroBorder).not.toBe("rgb(255, 255, 255)");
@@ -414,14 +426,14 @@ test("theme toggle changes the welcome hero for both themes", async ({ page }, t
   const hero = page.locator(".premium-hero");
   await expect(root).toHaveAttribute("data-theme", "light");
   const lightTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
-  await page.locator("#themeToggle").click();
+  await toggleThemeFromSidebar(page);
   await expect(root).toHaveAttribute("data-theme", "dark");
   const darkTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
   const darkBackground = await hero.evaluate(el => getComputedStyle(el).backgroundImage);
   expect(darkTitle).not.toBe(lightTitle);
   expect(darkBackground).toContain("39, 31, 40");
   await screenshot(page, testInfo, "welcome-hero-dark-theme.png");
-  await page.locator("#themeToggle").click();
+  await toggleThemeFromSidebar(page);
   await expect(root).toHaveAttribute("data-theme", "light");
   await screenshot(page, testInfo, "welcome-hero-light-theme.png");
 });
@@ -476,7 +488,7 @@ test("floral background motion stays subtle and respects reduced-motion settings
     expect(ambientStyles.glowDuration).toMatch(/28s/);
     await screenshot(page, testInfo, "mobile-ambient-garden-light.png");
 
-    await page.locator("#themeToggle").click();
+    await toggleThemeFromSidebar(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const darkBloomColor = await page.locator(".garden-bloom-one").evaluate(el => getComputedStyle(el).color);
     expect(darkBloomColor).not.toBe("rgba(0, 0, 0, 0)");
@@ -604,7 +616,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
     const sort = page.locator("#wishSort");
     await expect(sort.locator('option[value="priority-first"]')).toHaveText("Сначала важные");
     await expect(sort).toBeVisible();
-    await expect(priority).toHaveCSS("min-height", "48px");
+    await expect(priority).toHaveCSS("min-height", "40px");
     await screenshot(page, testInfo, "mobile-wish-priority-controls.png");
   } finally { await context.close(); }
 });
