@@ -10400,9 +10400,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         elements.list.setAttribute("aria-busy", "false");
 
         try {
-          const { error } = await supabaseClient
-            .from("wishlist_items").delete().eq("id", id).eq("room_id", targetRoomId);
+          const { data: deletedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .delete()
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!deletedRow) throw new Error("Желание уже удалено или доступ к нему изменился.");
 
           if (roomId === targetRoomId) {
             wishes = wishes.filter(item => item.id !== id);
