@@ -4,7 +4,7 @@
 
 ## 2026-12-21 — комплексный аудит и укрепление качества
 
-> Изменения находятся в Pull Request #92. До его слияния в `main` и прохождения post-merge CI они не считаются опубликованными. Миграция БД и обновление Edge Functions выполняются отдельно после проверки PR.
+> Основной набор исправлений слит в `main` через PR #92 (merge commit `d5718e9`). GitHub Pages deployment завершился успешно. SQL migration applied and verified; `ourwishlist-api` deployed as version 7. Telegram webhook hardened source is being finalized separately and still requires production deployment.
 
 ### Безопасность и Supabase
 - Ограничены привилегии Data API для таблиц комнат, участников и желаний: оставлены только операции, необходимые клиенту.
@@ -36,7 +36,10 @@
 - Зафиксирована версия Supabase JS `2.120.1`.
 - Добавлена отмена устаревших CI-прогонов одной и той же ветки.
 - Обновлены инструкции браузерного тестирования и документация архитектуры Supabase.
-- Добавлен отдельный SQL-файл миграции least-privilege grants.
+- Добавлен SQL-файл миграции least-privilege grants; применённая версия в Supabase — `20261221012703`, имя файла синхронизировано с версией миграции.
+- `ourwishlist-api` развёрнута в production как version 7; live source совпадает с GitHub `main`.
+- GitHub Pages build/deploy run `50707527701` завершился успешно.
+- Playwright run `50707251248`: 69/69 успешных тестов (23 Chromium, 23 Firefox, 23 WebKit); артефакты приложены к Actions run.
 
 ### Ограничения на момент подготовки записи
 - Проверка физического Telegram WebView требует реального устройства и отдельного тестового аккаунта.
