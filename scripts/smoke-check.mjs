@@ -23,12 +23,12 @@ assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks 
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
 const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221000000_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
-assert.match(grantsMigration, /revoke all on table[\\s\\S]*?from anon, authenticated/i, 'The grants hardening migration must revoke excessive table privileges');
-assert.match(grantsMigration, /alter default privileges for role postgres in schema public[\\s\\S]*?revoke all on tables from anon, authenticated/i, 'Future public tables must not inherit excess Data API grants');
-assert.match(grantsMigration, /drop index if exists public\\.wishlist_profiles_telegram_id_idx/, 'The redundant Telegram profile index must be removed while preserving its unique constraint');
-assert.match(grantsMigration, /grant select, insert, update, delete on table public\\.wishlist_items to authenticated/i, 'Authenticated users must retain only the wishlist item operations required by the app');
-assert.match(setupSql, /revoke all on table public\\.wishlist_rooms, public\\.wishlist_members, public\\.wishlist_items[\\s\\S]*?from anon, authenticated/i, 'The bootstrap script must apply least-privilege table grants');
-assert.match(setupSql, /alter default privileges for role postgres in schema public[\\s\\S]*?revoke all on tables from anon, authenticated/i, 'The bootstrap script must harden default grants for future public tables');
+assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
+assert.ok(grantsMigration.includes("alter default privileges for role postgres in schema public\n  revoke all on tables from anon, authenticated;"), 'Future public tables must not inherit excess Data API grants');
+assert.ok(grantsMigration.includes("drop index if exists public.wishlist_profiles_telegram_id_idx;"), 'The redundant Telegram profile index must be removed while preserving its unique constraint');
+assert.ok(grantsMigration.includes("grant select, insert, update, delete on table public.wishlist_items to authenticated;"), 'Authenticated users must retain only the wishlist item operations required by the app');
+assert.ok(setupSql.includes("revoke all on table public.wishlist_rooms, public.wishlist_members, public.wishlist_items\n  from anon, authenticated;"), 'The bootstrap script must apply least-privilege table grants');
+assert.ok(setupSql.includes("alter default privileges for role postgres in schema public\n  revoke all on tables from anon, authenticated;"), 'The bootstrap script must harden default grants for future public tables');
 const joinRoomSqlStart = setupSql.indexOf('create or replace function public.join_wishlist_room');
 const joinRoomSqlEnd = setupSql.indexOf('revoke all on function public.create_wishlist_room()', joinRoomSqlStart);
 const joinRoomSql = setupSql.slice(joinRoomSqlStart, joinRoomSqlEnd);
