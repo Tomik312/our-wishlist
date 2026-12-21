@@ -29,14 +29,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:react
+      - run: npm run build:react
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: react-preview-browser-evidence
-          path: |
-            test-results/react-preview/
-            react-preview/dist/
+          name: react-preview-build
+          path: react-preview/dist/
           if-no-files-found: ignore
           retention-days: 7

@@ -1569,7 +1569,7 @@ test("React shows a recoverable error when its controller asset fails to load", 
   test.skip(process.env.OWL_TEST_REACT !== "1", "React startup behavior");
   await page.route("https://telegram.org/js/telegram-web-app.js", route => route.fulfill({ contentType: "application/javascript", body: "" }));
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1", route => route.fulfill({ contentType: "application/javascript", body: "" }));
-  await page.route("**/assets/app-controller-*.js", route => route.abort());
+  await page.route("**/react-assets/app-controller-*.js", route => route.abort());
   await page.goto("/our-wishlist/?v=react-preview");
   await expect(page.getByRole("alert")).toContainText("Не удалось загрузить OurWishlist");
   await expect(page.getByRole("button", { name: "Повторить загрузку" })).toBeVisible();

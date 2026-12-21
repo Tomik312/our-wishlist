@@ -6,6 +6,8 @@
     "test": "node scripts/smoke-check.mjs && playwright test",
     "test:smoke": "node scripts/smoke-check.mjs",
     "test:browser": "playwright test",
+    "stage:pages": "npm run build:react && node scripts/pages-build.mjs --write",
+    "verify:pages": "npm run build:react && node scripts/pages-build.mjs",
     "dev:react": "vite --config react-preview/vite.config.ts",
     "build:react": "tsc -p react-preview/tsconfig.json && vite build --config react-preview/vite.config.ts",
     "test:react": "npm run build:react && playwright test -c react-preview/playwright.config.mjs",

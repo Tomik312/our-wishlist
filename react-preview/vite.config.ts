@@ -6,5 +6,5 @@ export default defineConfig({
   base: "./",
   esbuild: { jsx: "automatic" },
   server: { host: "127.0.0.1" },
-  build: { target: ["chrome90", "firefox91", "safari15.4"], outDir: "dist", emptyOutDir: true }
+  build: { target: ["chrome90", "firefox91", "safari15.4"], outDir: "dist", assetsDir: "react-assets", emptyOutDir: true }
 });
