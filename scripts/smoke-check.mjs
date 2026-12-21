@@ -190,9 +190,9 @@ assert.match(html, /\.wish-search-clear[\s\S]*?width: 44px[\s\S]*?height: 44px/,
 assert.match(html, /Ничего не найдено/, 'Search must show a useful empty state when no wishes match');
 assert.match(html, /empty\.className = "empty empty-wishlist"/, 'The first-run wishlist state must have its dedicated visual treatment');
 assert.match(html, /desc\.className = "empty-description"/, 'The first-wish explanation must have an explicit style hook');
-assert.match(html, /\.app-view \.empty-wishlist\s*\{[^}]*min-height:\s*232px/s, 'The first-wish state must have a deliberate spacious card layout');
+assert.match(html, /\.app-view \.empty-wishlist\s*\{[^}]*min-height:\s*166px/s, 'The first-wish state must keep a compact first-wish layout');
 assert.match(html, /\.app-view \.empty-wishlist \.empty-action\s*\{[^}]*min-height:\s*44px/s, 'The first-wish action must meet the mobile touch-target minimum');
-assert.match(html, /html\[data-theme="light"\] \.app-view \.empty-wishlist/, 'The first-wish state must have a light-theme treatment');
+assert.match(html, /\.app-view \.empty-wishlist\s*\{[^}]*background:\s*var\(--ios-secondary-surface\)/, 'The first-wish state must have a light-theme treatment');
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.app-view \.empty-wishlist \.empty-action\s*\{[^}]*width:/s, 'The first-wish action must remain usable on narrow phones');
 
 assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s\S]*?min-height: 52px[\s\S]*?font-size: 16px[\s\S]*?touch-action: manipulation/, 'Mobile search must use a full-width 52px touch target and prevent iOS focus zoom');
@@ -411,7 +411,7 @@ assert.match(dashboardPhaseFour, /@media \(max-width: 380px\)[\s\S]*?\.add-wish-
 const iosVisualStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosVisualStart, -1, 'The iOS-inspired visual system must be present');
 const iosVisual = html.slice(iosVisualStart);
-assert.match(iosVisual, /--ios-background:\s*#17131b/, 'The iOS surface palette must define the deep-plum dark background');
+assert.match(iosVisual, /--ios-background:\s*#101014/, 'The iOS surface palette must define the neutral dark background');
 assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
 assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
 assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
@@ -513,10 +513,10 @@ assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?\.sidebar-back
 const iosThemeStart = html.lastIndexOf('/* OurWishlist — iOS-inspired visual system');
 assert.notEqual(iosThemeStart, -1, 'iOS visual token block must remain present');
 const iosTheme = html.slice(iosThemeStart);
-assert.match(iosTheme, /--ios-background:\s*#17131b/i, 'App background must use the deep-plum dark canvas');
-assert.match(iosTheme, /--ios-surface:\s*#241e29/i, 'Primary cards must use a dark plum surface');
-assert.match(iosTheme, /--ios-secondary-surface:\s*#302834/i, 'Secondary controls must use a raised dark surface');
-assert.match(iosTheme, /\.app-shell\s*\{[^}]*linear-gradient\(135deg,\s*#211b25 0%,\s*var\(--ios-background\) 54%,\s*#120f16 100%\)/s, 'Desktop and mobile app canvas must use the deep dark gradient');
+assert.match(iosTheme, /--ios-background:\s*#101014/i, 'App background must use the neutral dark canvas');
+assert.match(iosTheme, /--ios-surface:\s*#1c1c22/i, 'Primary cards must use the dark card token');
+assert.match(iosTheme, /--ios-secondary-surface:\s*#272730/i, 'Secondary controls must use a raised dark surface');
+assert.match(iosTheme, /\.app-shell\s*\{[^}]*background:\s*var\(--ios-background\)/s, 'Desktop and mobile app canvas must use the shared dark canvas token');
 assert.match(iosTheme, /body\s*\{[^}]*background:\s*var\(--ios-background\)/s, 'Outer page background must use the darker app token');
 
 
@@ -525,14 +525,14 @@ const darkThemeStart = html.lastIndexOf('/* OurWishlist — Dark theme:');
 assert.notEqual(darkThemeStart, -1, 'Full dark theme overrides must be present');
 const darkTheme = html.slice(darkThemeStart);
 assert.match(darkTheme, /color-scheme:\s*dark/i, 'Native controls must follow the dark color scheme');
-assert.match(darkTheme, /\.app-view \.panel\s*\{[^}]*background:\s*#241e29\s*!important/s, 'Main content cards must use dark surfaces');
+assert.match(darkTheme, /\.app-view \.panel\s*\{[^}]*background:\s*var\(--ios-surface\)\s*!important/s, 'Main content cards must use dark surfaces');
 assert.match(darkTheme, /\.app-sidebar\s*\{[^}]*background:\s*rgba\(32, 26, 37, \.97\)\s*!important/s, 'Sidebar must use the dark navigation surface');
 assert.match(darkTheme, /\.app-topbar\s*\{[^}]*background:\s*rgba\(31, 26, 36, \.9\)\s*!important/s, 'Topbar must use the dark navigation surface');
-assert.match(darkTheme, /\.wish-search input,[\s\S]*?background:\s*#302834\s*!important/s, 'Search, sort and edit fields must use dark input surfaces');
+assert.match(darkTheme, /\.wish-search input,[\s\S]*?background:\s*var\(--ios-secondary-surface\)\s*!important/s, 'Search, sort and edit fields must use dark input surfaces');
 assert.match(darkTheme, /\.wish-menu-popover\s*\{[^}]*background:\s*rgba\(43, 35, 48, \.98\)\s*!important/s, 'Context menus must use dark surfaces');
 assert.match(darkTheme, /data-state="connected"\]\s*\{[^}]*background:\s*#20392e\s*!important/s, 'Connected status must retain a readable dark-green state');
-assert.match(html, /telegram\.setHeaderColor\(isLight \? "#ffffff" : "#211b25"\)/, 'Telegram header color must follow the selected theme');
-assert.match(html, /telegram\.setBackgroundColor\(isLight \? "#f5f1f5" : "#17131b"\)/, 'Telegram background color must follow the selected theme');
+assert.match(html, /telegram\.setHeaderColor\(isLight \? "#fff5f8" : "#101014"\)/, 'Telegram header color must follow the selected theme');
+assert.match(html, /telegram\.setBackgroundColor\(isLight \? "#fff5f8" : "#101014"\)/, 'Telegram background color must follow the selected theme');
 
 
 assert.match(html, /color-scheme:\s*light/i, 'The app must include a light native-control color scheme');
@@ -549,18 +549,18 @@ assert.match(html, /localStorage\.getItem\("our-wishlist-theme-v1"\)/, 'Saved th
 assert.match(html, /localStorage\.setItem\(THEME_STORAGE_KEY, nextTheme\)/, 'Theme selection must persist across app restarts');
 assert.match(html, /themeToggle\.addEventListener\("click"/, 'Theme toggle must respond to a direct click or tap');
 assert.match(html, /window\.addEventListener\("storage"/, 'Theme selection must synchronize across open tabs');
-assert.match(html, /applyTelegramTheme\(\)[\s\S]*?setHeaderColor\(isLight \? "#ffffff" : "#211b25"\)/, 'Telegram header color must track the active theme');
-assert.match(html, /setBackgroundColor\(isLight \? "#f5f1f5" : "#17131b"\)/, 'Telegram background color must track the active theme');
+assert.match(html, /applyTelegramTheme\(\)[\s\S]*?setHeaderColor\(isLight \? "#fff5f8" : "#101014"\)/, 'Telegram header color must track the active theme');
+assert.match(html, /setBackgroundColor\(isLight \? "#fff5f8" : "#101014"\)/, 'Telegram background color must track the active theme');
 assert.match(html, /document\.documentElement\.dataset\.theme === "light"/, 'Theme-aware UI must read the active document theme');
 
 const themeStylesStart = html.lastIndexOf('/* Theme switch control');
 assert.notEqual(themeStylesStart, -1, 'Theme toggle and light theme styles must be present');
 const themeStyles = html.slice(themeStylesStart);
 assert.match(themeStyles, /\.theme-toggle\s*\{[^}]*min-width:\s*44px/s, 'Theme toggle must have a comfortable touch target');
-assert.match(themeStyles, /html\[data-theme="light"\]\s+body\s*\{[^}]*background:[\s\S]*?#f5f1f5/s, 'Light mode must restore a light page canvas');
+assert.match(themeStyles, /html\[data-theme="light"\]\s+body\s*\{[^}]*background:[^}]*var\(--ios-background\)/s, 'Light mode must restore a light page canvas');
 assert.match(themeStyles, /html\[data-theme="light"\]\s+\.app-view \.panel\s*\{[^}]*background:\s*#ffffff\s*!important/s, 'Light mode must restore white content cards');
 assert.match(themeStyles, /html\[data-theme="light"\]\s+\.app-sidebar\s*\{[^}]*background:\s*rgba\(255, 255, 255, \.97\)\s*!important/s, 'Light mode must restore a light navigation drawer');
-assert.match(themeStyles, /html\[data-theme="light"\]\s+\.wish-search input,[\s\S]*?background:\s*#f0edf2\s*!important/s, 'Light mode must restore light input surfaces');
+assert.match(themeStyles, /html\[data-theme="light"\]\s+\.wish-search input,[\s\S]*?background:\s*var\(--ios-secondary-surface\)\s*!important/s, 'Light mode must restore light input surfaces');
 assert.match(themeStyles, /@media \(max-width: 380px\)[\s\S]*?\.theme-toggle[\s\S]*?min-height:\s*42px/s, 'Theme toggle must remain usable on narrow mobile screens');
 
 
@@ -994,8 +994,8 @@ assert.match(html, /recentlyCompletedWishIds\.add\(id\)[\s\S]*?render\(\)[\s\S]*
 
 
 assert.doesNotMatch(html, /class="mobile-bottom-nav"/, "The extra mobile bottom navigation must stay removed");
-assert.match(html, /html\[data-theme="dark"\] \.premium-hero\s*\{/, "The welcome hero must have a dedicated dark-theme surface");
-assert.match(html, /html\[data-theme="dark"\] \.premium-hero h1\s*\{/, "The welcome hero title must adapt its text color in dark mode");
+assert.match(html, /\.premium-hero\s*\{[^}]*background:\s*var\(--ios-surface\)/, "The welcome hero must have the shared theme surface");
+assert.match(html, /\.premium-hero h1\s*\{[^}]*color:\s*var\(--ios-label\)/, "The welcome hero title must adapt its text color in dark mode");
 assert.match(html, /\.app-content\{padding:22px 13px max\(30px,env\(safe-area-inset-bottom,0px\)\)\}/, "Mobile content padding must not reserve space for a removed bottom bar");
 assert.match(html, /id="sidebarToggle"/, "The original mobile hamburger navigation control must remain available");
 assert.match(html, /class="sidebar-nav"/, "The mobile app must continue to use the original slide-out sidebar navigation");
