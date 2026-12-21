@@ -779,3 +779,68 @@ test("room creation remains usable when starter examples cannot be inserted", as
   }
 });
 
+test("light theme secondary labels maintain WCAG AA text contrast", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+
+    async function addWish(name, priority, description = "") {
+      await page.locator("#addWishToggle").click();
+      await page.locator("#wishInput").fill(name);
+      await page.locator("#wishDescriptionInput").fill(description);
+      await page.locator("#wishPriorityInput").selectOption(String(priority));
+      await page.locator('#addForm button[type="submit"]').click();
+      const card = page.locator("#wishList .wish").filter({ hasText: name });
+      await expect(card).toBeVisible();
+      return card;
+    }
+
+    const normalWish = await addWish("Желание с обычным приоритетом", 2, "Контраст описания");
+    const lowWish = await addWish("Желание на потом", 1);
+    await normalWish.locator(".check-button").click();
+    await expect(normalWish).toHaveClass(/done/);
+
+    const colors = await page.evaluate(() => {
+      const color = selector => {
+        const element = document.querySelector(selector);
+        return element ? getComputedStyle(element).color : null;
+      };
+      return {
+        mutedLabel: color("#viewWishes .tiny-label"),
+        sidebarLabel: color(".sidebar-label"),
+        description: color("#wishList .wish-description"),
+        normalPriority: color("#wishList .wish-priority-badge.normal"),
+        lowPriority: color("#wishList .wish-priority-badge.low"),
+        completedWish: color("#wishList .wish.done .wish-text"),
+        placeholder: color("#wishInput")
+      };
+    });
+
+    const luminance = value => {
+      const channels = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(channel => channel / 255);
+      const linear = channels.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const ratio = (foreground, background) => {
+      const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    };
+
+    for (const [name, foreground, background] of [
+      ["muted label", colors.mutedLabel, "rgb(255, 255, 255)"],
+      ["sidebar label", colors.sidebarLabel, "rgb(255, 255, 255)"],
+      ["wish description", colors.description, "rgb(255, 255, 255)"],
+      ["normal priority", colors.normalPriority, "rgb(248, 241, 244)"],
+      ["low priority", colors.lowPriority, "rgb(246, 245, 235)"],
+      ["completed wish", colors.completedWish, "rgb(255, 250, 253)"],
+      ["input placeholder", colors.placeholder, "rgb(240, 237, 242)"]
+    ]) {
+      expect(foreground, name + " must exist").toBeTruthy();
+      expect(ratio(foreground, background), name + " contrast ratio").toBeGreaterThanOrEqual(4.5);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
