@@ -15,6 +15,9 @@ from anon, authenticated;
 
 grant select on table public.wishlist_rooms to authenticated;
 grant select on table public.wishlist_members to authenticated;
+-- The verified Telegram Edge Function mirrors memberships across devices for one Telegram account.
+-- Browser sessions remain read-only for memberships; this grant is service-role only.
+grant select, insert on table public.wishlist_members to service_role;
 grant select, insert, update, delete on table public.wishlist_items to authenticated;
 
 -- The UNIQUE constraint already creates an index on telegram_id.
