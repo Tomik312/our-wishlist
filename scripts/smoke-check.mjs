@@ -1058,3 +1058,31 @@ assert.equal(compareWishPriority({ priority: 3 }, { priority: 2 }), -1, 'High pr
 assert.equal(compareWishPriority({ priority: 2 }, { priority: 1 }), -1, 'Normal priority must sort before low');
 assert.equal(compareWishPriority({ priority: 3 }, { priority: 3 }), 0, 'Equal priorities must preserve their secondary sort');
 assert.equal(compareWishPriority({ priority: undefined }, { priority: 2 }), 0, 'Legacy wishes without a stored priority must be treated as normal');
+
+// Telegram support forum routing must remain private and opt-in.
+const { resolveSupportForum, resolveSupportOwnerId } = await import('../supabase/functions/ourwishlist-api/support-forum.mjs');
+const forumId = "-1001234567890";
+const ownerId = 123456;
+assert.equal(resolveSupportOwnerId(undefined, ownerId), ownerId);
+assert.equal(resolveSupportOwnerId("567890", ownerId), 567890);
+assert.equal(resolveSupportOwnerId("@nickname", ownerId), ownerId);
+assert.equal(resolveSupportOwnerId("9007199254740992", ownerId), ownerId);
+
+const forumConfig = JSON.stringify({ chat_id: forumId, topics: { bug: 3, idea: 4, usability: 5 } });
+const verifiedForum = { id: Number(forumId), type: "supergroup", is_forum: true };
+function forumRequest({ chat = verifiedForum, members = 2, admins = [{ status: "creator", user: { id: ownerId } }] } = {}) {
+  const values = { getChat: chat, getChatMemberCount: members, getChatAdministrators: admins };
+  return async (method, chatId) => {
+    assert.equal(chatId, forumId);
+    return values[method];
+  };
+}
+assert.equal(await resolveSupportForum(undefined, "bug", ownerId, () => assert.fail("Unconfigured routing must not call Telegram")), null);
+for (const [topic, thread] of [["bug", 3], ["idea", 4], ["usability", 5]]) {
+  assert.deepEqual(await resolveSupportForum(forumConfig, topic, ownerId, forumRequest()), { chat_id: forumId, message_thread_id: thread });
+}
+assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, forumRequest({ members: 3 })), null);
+assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, forumRequest({ chat: { ...verifiedForum, username: "public_group" } })), null);
+assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, forumRequest({ admins: [{ status: "creator", user: { id: 7 } }] })), null);
+assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, async () => { throw new Error("offline"); }), null);
+assert.equal(await resolveSupportForum(JSON.stringify({ chat_id: forumId, topics: { bug: 3, idea: 3, usability: 5 } }), "bug", ownerId, forumRequest()), null);
