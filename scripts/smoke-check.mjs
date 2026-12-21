@@ -17,7 +17,7 @@ assert.match(apiSource, /deviceIdentity[\s\S]*?String\(deviceIdentity\.telegram_
 assert.match(apiSource, /authDate > now \+ 30 \|\| now - authDate > 86400/, 'Telegram initData must reject future timestamps and expired signatures');
 assert.match(apiSource, /\^\[0-9a-f\]\{64\}\$/i, 'Telegram initData must use a valid SHA-256 hexadecimal hash');
 assert.match(apiSource, /16 \* 1024/, 'The Edge Function must cap request body size');
-assert.match(apiSource, /Не удалось выполнить запрос\\. Попробуйте позже\./, 'Internal provider and database errors must not be exposed to clients');
+assert.match(apiSource, /Не удалось выполнить запрос\. Попробуйте позже\./, 'Internal provider and database errors must not be exposed to clients');
 assert.doesNotMatch(apiSource, /return json\(\{ error: detail \|\| "Internal error" \}, 400\)/, 'Internal diagnostics must stay in server logs');
 assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks must use a complete dollar-quote delimiter');
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
