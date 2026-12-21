@@ -954,7 +954,7 @@ assert.match(html, /data-theme="light"/, "The first-run visual default must be t
 // Wish description must be persisted and synchronized without changing room RLS.
 assert.match(html, /id="wishDescriptionInput"/, "The add form must expose an optional description field");
 assert.match(html, /async function addWish\(textValue, urlValue = "", descriptionValue = "", priorityValue = 2\)/, "Adding a wish must accept its description and priority");
-assert.match(html, /room_id: roomId, text: cleanText, done: false, url: cleanUrl \|\| null,\s*description: cleanDescription \|\| null, priority: cleanPriority/, "Wish descriptions and priority must be saved with the existing room item");
+assert.match(html, /room_id: targetRoomId, text: cleanText, done: false, url: cleanUrl \|\| null,\s*description: cleanDescription \|\| null, priority: cleanPriority/, "Wish descriptions and priority must be saved with the existing room item");
 assert.match(html, /select\("id, text, done, url, description, priority, created_at"\)/, "Wish descriptions and priority must load with the existing list");
 assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descriptions must be normalized");
 assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
@@ -1014,29 +1014,40 @@ assert.doesNotMatch(html, /mobile-bottom-nav/, "No bottom navigation markup or s
 
 const sparkleFunctionMatch = html.match(/function sparkleAt\(targetOrRect\) \{[\s\S]*?\n      \}/);
 assert.ok(sparkleFunctionMatch, "A dedicated completion particle function must exist");
-const particleNodes = [];
-const sparkleFunction = new Script(`(${sparkleFunctionMatch[0]})`).runInNewContext({
-  window: {
-    matchMedia: () => ({ matches: false }),
-    setTimeout: () => 0,
-  },
-  document: {
-    visibilityState: "visible",
-    createElement: () => ({
-      className: "",
-      textContent: "",
-      style: { setProperty() {} },
-      addEventListener() {},
-      remove() {},
-    }),
-  },
-  elements: {
-    sparkles: { appendChild(node) { particleNodes.push(node); } },
-  },
-});
-sparkleFunction({ left: 100, top: 200, width: 44, height: 44 });
-assert.equal(particleNodes.length, 7, "Completing a wish must create seven restrained floral particles");
-assert.ok(particleNodes.every(node => node.className === "celebration-particle"), "Every celebration particle must use the dedicated animation class");
+function emittedParticles({ compact = false, reduced = false, visibilityState = "visible" } = {}) {
+  const particleNodes = [];
+  const sparkleFunction = new Script(`(${sparkleFunctionMatch[0]})`).runInNewContext({
+    window: {
+      matchMedia: query => ({ matches: query.includes("reduced-motion") ? reduced : compact }),
+      setTimeout: () => 0,
+    },
+    document: {
+      visibilityState,
+      createDocumentFragment: () => ({
+        children: [],
+        appendChild(node) { this.children.push(node); },
+      }),
+      createElement: () => ({
+        className: "",
+        textContent: "",
+        style: { setProperty() {} },
+        addEventListener() {},
+        remove() {},
+      }),
+    },
+    elements: {
+      sparkles: { appendChild(fragment) { particleNodes.push(...fragment.children); } },
+    },
+  });
+  sparkleFunction({ left: 100, top: 200, width: 44, height: 44 });
+  return particleNodes;
+}
+const particleNodes = emittedParticles();
+assert.equal(particleNodes.length, 7, "Desktop completion can show the full floral effect");
+assert.ok(particleNodes.every(node => node.className === "celebration-particle"), "Particles must use the dedicated animation class");
+assert.equal(emittedParticles({ compact: true }).length, 4, "Touch screens should use fewer particles");
+assert.equal(emittedParticles({ reduced: true }).length, 0, "Reduced motion should not create particles");
+assert.equal(emittedParticles({ visibilityState: "hidden" }).length, 0, "Hidden tabs should not create particles");
 
 // Priority ordering unit checks.
 
