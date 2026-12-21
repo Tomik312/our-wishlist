@@ -415,9 +415,10 @@ assert.match(iosVisual, /--ios-background:\s*#101014/, 'The iOS surface palette 
 assert.match(iosVisual, /font-family:\s*-apple-system, BlinkMacSystemFont, "SF Pro Display"/, 'Page titles must use system-style typography');
 assert.match(iosVisual, /\.app-view \.wish-list\s*\{[^}]*gap:\s*0/s, 'Wish cards must form a grouped list rather than separate floating tiles');
 assert.match(iosVisual, /\.app-view \.wish\s*\{[^}]*border-bottom:\s*1px solid var\(--ios-separator\)/s, 'Grouped wish rows must use subtle separators');
-assert.match(html, /check\.textContent = wish\.done \? "♥" : "♡"/, 'Wish completion must use an outlined/filled heart glyph');
+assert.match(html, /checkMark\.textContent = "✓"/, 'Wish completion must use a checkmark');
+assert.match(html, /isSidebarSwipeEdge\(event\.clientX\)/, 'Wish swipes must not take over the drawer edge');
 assert.match(html, /#viewWishes \.wish \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Heart icon must remain inside a 44px touch target');
-assert.match(html, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must have a restrained glow');
+assert.match(html, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed checkmark must have a restrained glow');
 
 assert.match(html, /#viewWishes \.wishlist-tools-popover \.wish-tools-filter select[\s\S]*?border-radius:\s*12px/, "The tucked-away filter must use the compact rounded control style");
 assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
@@ -585,9 +586,9 @@ assert.match(edgeErrorHandler, /return json\(\{ error: "Не удалось вы
 assert.doesNotMatch(edgeErrorHandler, /return json\(\{ error: detail/, 'Raw internal error details must never be returned to the client');
 
 
-// Inline shared progress and heart-based completion control — mobile-first behavior.
-const inlineProgressStart = html.lastIndexOf('/* Inline shared-progress summary and compact heart completion controls. */');
-assert.notEqual(inlineProgressStart, -1, 'The final inline progress and heart-control styles must be present');
+// Inline shared progress and checkmark completion control — mobile-first behavior.
+const inlineProgressStart = html.lastIndexOf('/* Inline shared-progress summary and compact completion controls. */');
+assert.notEqual(inlineProgressStart, -1, 'The final inline progress and completion-control styles must be present');
 const inlineProgressStyles = html.slice(inlineProgressStart, html.lastIndexOf('</style>'));
 assert.match(homeMarkup, /Сбывается вместе/, 'The progress summary must use the selected new title');
 assert.match(homeMarkup, /aria-valuetext="0 из 0 желаний выполнено"/, 'The progress bar must expose a readable textual value');
@@ -597,8 +598,8 @@ assert.match(inlineProgressStyles, /\.wish-progress \.progress-track\s*\{[^}]*he
 assert.match(inlineProgressStyles, /html\[data-theme="light"\] #viewWishes \.wish-progress/, 'Inline progress must have light-theme colors');
 assert.match(inlineProgressStyles, /#viewWishes \.wish-progress \.progress-fill\s*\{[^}]*transition:\s*width/s, 'Progress fill must animate smoothly when its value changes');
 assert.match(inlineProgressStyles, /#viewWishes \.wish \.check-button\s*\{[^}]*flex:\s*0 0 44px/s, 'Heart control must preserve its 44px touch target');
-assert.match(inlineProgressStyles, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must use a subtle glow');
-assert.match(inlineProgressStyles, /@keyframes wish-heart-complete/, 'Completing a wish must have a restrained heart animation');
+assert.match(inlineProgressStyles, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed checkmark must use a subtle glow');
+assert.match(inlineProgressStyles, /@keyframes wish-check-complete/, 'Completing a wish must have a restrained checkmark animation');
 assert.match(inlineProgressStyles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?#viewWishes \.wish\.just-completed \.check-button\s*\{[^}]*animation:\s*none/s, 'Reduced-motion preferences must disable the completion animation');
 assert.match(html, /recentlyCompletedWishIds\.add\(id\)/, 'The subtle completion animation must be limited to a newly completed wish');
 assert.match(html, /recentlyCompletedWishIds\.delete\(id\)/, 'The completion animation state must be cleared after playing');
@@ -712,7 +713,7 @@ assert.doesNotMatch(html, /<h1>Главная<\/h1>|id="appTopbarTitle"|>Гла�
 assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure > \.add-wish-toggle\s*\{[^}]*align-items:\s*center[^}]*justify-content:\s*center/s, 'The bottom add-wish button contents must be centered both vertically and horizontally');
 assert.match(html, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must use the restored larger size');
 assert.match(html, /document\.addEventListener\("touchstart"[\s\S]*?document\.addEventListener\("touchmove"[\s\S]*?document\.addEventListener\("touchend"/, 'Mobile sidebar must support edge-swipe opening and swipe closing');
-assert.match(html, /touch\.clientX <= Math\.min\(64, window\.innerWidth \* 0\.18\)/, 'The drawer must accept a practical 64px left-edge swipe zone');
+assert.match(html, /function isSidebarSwipeEdge\(x\)\s*\{\s*return x <= Math\.min\(64, window\.innerWidth \* 0\.18\)/, 'The drawer must accept a practical 64px left-edge swipe zone');
 assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop \{ touch-action: pan-y pinch-zoom; \}/, 'App surfaces must preserve vertical pan and pinch zoom while avoiding horizontal page gestures');
 assert.match(html, /if \(!isHorizontalSwipe \|\| !isCorrectDirection\) return;/, 'Sidebar must ignore vertical gestures and horizontal swipes in the wrong direction');
 assert.match(html, /suppressSidebarClickTarget = start\.target \|\| null/, 'A swipe must suppress the synthetic click on its original touch target');
@@ -996,7 +997,7 @@ assert.match(html, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.garden-bl
 assert.match(html, /@keyframes wish-card-celebrate/, "A completed wish must receive a single soft card celebration");
 assert.match(html, /@keyframes wish-petal-burst/, "A completed wish must emit a short floral particle burst");
 assert.match(html, /sparkleAt\(completionOrigin\)/, "The floral celebration must run only after the completion change is saved");
-assert.match(html, /const completionOrigin = originButton[\s\S]*?getBoundingClientRect/, "Completion particles must originate from the tapped heart position");
+assert.match(html, /const completionOrigin = originButton[\s\S]*?getBoundingClientRect/, "Completion particles must originate from the completion button position");
 assert.match(html, /if \(window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \|\| document\.visibilityState === "hidden"\) return/, "Particles must be suppressed for reduced motion and hidden tabs");
 assert.match(html, /recentlyCompletedWishIds\.add\(id\)[\s\S]*?render\(\)[\s\S]*?sparkleAt\(completionOrigin\)/, "Visual completion effects must follow the persisted update and render");
 
