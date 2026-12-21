@@ -290,8 +290,13 @@ create table if not exists public.wishlist_profiles (
   display_name text not null,
   username text,
   photo_url text,
+  active_room_id uuid references public.wishlist_rooms(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+
+-- Keep existing installations aligned with the fresh-project schema.
+alter table public.wishlist_profiles
+  add column if not exists active_room_id uuid references public.wishlist_rooms(id) on delete set null;
 
 alter table public.wishlist_profiles enable row level security;
 revoke all on table public.wishlist_profiles from anon, authenticated;
