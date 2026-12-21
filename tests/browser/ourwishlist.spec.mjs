@@ -87,6 +87,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
     }
     const testState = {
       items: [],
+      wishReads: [],
       channels: [],
       roomId: null,
       nextWishId: 1,
@@ -173,6 +174,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
             rows.sort((a, b) => String(a[ordering.column] || "").localeCompare(String(b[ordering.column] || "")) * (ordering.ascending ? 1 : -1));
           }
           const kind = columns === "id" ? "id" : "full";
+          testState.wishReads.push(kind);
           if (testState.holdWishRead === kind) {
             testState.holdWishRead = null;
             await new Promise(resolve => { testState.releaseWishRead = resolve; });
@@ -215,9 +217,12 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
             testState.returnEmptyDeleteOnce = false;
             return { data: [], error: null };
           }
+          if (testState.holdDelete) {
+            await new Promise(resolve => { testState.releaseDelete = resolve; });
+          }
           const removed = testState.items.filter(matches);
           testState.items = testState.items.filter(row => !matches(row));
-          removed.forEach(row => emitDatabaseChange("DELETE", row));
+          if (!testState.missDeleteEvent) removed.forEach(row => emitDatabaseChange("DELETE", row));
           return { data: removed.map(row => projectColumns(row, columns)), error: null };
         }
         return { data: [], error: null };
@@ -1888,7 +1893,7 @@ test("Telegram toast clears bottom controls without exceeding the phone viewport
   } finally { await context.close(); }
 });
 
-test("third-party SDK downloads do not block parsing the React host", async ({ page }) => {
+test("slow SDK downloads show a loading message before the app starts", async ({ page }) => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   try {
@@ -1907,13 +1912,45 @@ test("third-party SDK downloads do not block parsing the React host", async ({ p
       ` });
     });
     await page.goto("/our-wishlist/?v=react-preview", { waitUntil: "commit" });
-    await expect(page.locator("#react-root")).toBeAttached({ timeout: 2500 });
+    await expect(page.getByRole("status").filter({ hasText: "Открываем ваш вишлист" })).toBeVisible({ timeout: 2500 });
   } finally {
     release();
   }
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+  await expect(page.getByText("Открываем ваш вишлист", { exact: false })).toHaveCount(0);
   expect(await page.evaluate(() => window.__sdkOrder)).toEqual(["Telegram", "Supabase", "Controller"]);
 });
+
+for (const failure of ["sdk", "room"]) {
+  test(`startup failure keeps Retry available on the first visit: ${failure}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.route("https://telegram.org/js/telegram-web-app.js", route =>
+      route.fulfill({ contentType: "application/javascript", body: "" }));
+    const sdk = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1";
+    if (failure === "sdk") {
+      await page.route(sdk, route => route.abort());
+    } else {
+      await page.addInitScript(() => localStorage.setItem("our-wishlist-room-v2",
+        JSON.stringify({ roomId: "test-room", inviteCode: "LOCAL" })));
+      await page.route(sdk, route => route.fulfill({ contentType: "application/javascript", body: `
+        window.supabase = { createClient: () => ({
+          auth: { getSession: async () => ({ data: { session: { user: { id: "local-test" } } } }) },
+          from() { throw new Error("Network request failed"); }
+        }) };
+      ` }));
+    }
+    await page.goto("/our-wishlist/?v=react-preview");
+    const retry = page.getByRole("button", { name: "Повторить загрузку" });
+    await expect(page.locator("#wishList .state-retry")).toBeAttached();
+    // Give scheduled first-run coach frames a chance to run before checking reachability.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.locator("#onboardingOverlay")).toBeHidden();
+    await expect(retry).toBeVisible();
+    await retry.focus();
+    await expect(retry).toBeFocused();
+    await Promise.all([page.waitForNavigation(), retry.press("Enter")]);
+  });
+}
 
 test("support textarea yields space in a short mobile viewport", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 320, 480);
@@ -1994,6 +2031,55 @@ test("replaying onboarding restores the previous screen, scroll and menu focus",
   } finally { await context.close(); }
 });
 
+
+test("a healthy ID scan recovers a missed insert and returns to compact polling", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.wishReads.length = 0;
+      state.addRemoteWish({ text: "Без события вставки" });
+      window.dispatchEvent(new Event("focus"));
+    });
+    const recovered = page.getByText("Без события вставки", { exact: true }).last();
+    await expect(recovered).toBeVisible({ timeout: 3000 });
+    expect(await page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(["id", "full"]);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(["id", "full", "id"]);
+  } finally { await context.close(); }
+});
+
+test("a confirmed delete is not resurrected by an older full response", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const first = page.locator("#wishList .wish").first();
+    const id = await first.getAttribute("data-wish-id");
+    const removed = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.holdDelete = true;
+      state.missDeleteEvent = true;
+    });
+    await removed.locator(".wish-more-button").click();
+    await removed.locator(".wish-menu-item.danger").click();
+    await expect(removed).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseDelete))).toBe(true);
+    await page.evaluate(() => { window.__ourWishlistTestState.holdWishRead = "full"; });
+    await first.locator(".check-button").click();
+    await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
+    await page.evaluate(() => window.__ourWishlistTestState.releaseDelete());
+    await expect(page.locator("#toast")).toContainText("Желание удалено");
+    await page.evaluate(async () => {
+      window.__ourWishlistTestState.releaseWishRead();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await expect(removed).toHaveCount(0);
+    await expect(page.locator("#wishList")).toHaveAttribute("aria-busy", "false");
+  } finally { await context.close(); }
+});
 
 test("a delayed ID reconciliation does not remove a newer Realtime wish", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);

@@ -350,6 +350,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       let shareBusy = false;
       let disconnectBusy = false;
       const pendingWishActions = new Set();
+      const pendingDeletes = new Map();
       const recentlyCompletedWishIds = new Set();
       let editingWishId = null;
       let editingBaseline = null;
@@ -1120,6 +1121,12 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         const session = roomSession;
         if (!requestedRoomId || (quiet && (editingWishId || pendingWishActions.size))) return false;
         const requestSequence = ++listLoadSequence;
+        // Deletes started after this point invalidate this request. A read started
+        // during a delete may still contain that row, even if its ACK arrives first.
+        const excludedIds = new Set();
+        for (const [id, generation] of pendingDeletes) {
+          if (generation === session) excludedIds.add(id);
+        }
         const syncVersion = fullSyncVersion;
         if (!quiet) elements.list.setAttribute("aria-busy", "true");
         try {
@@ -1131,7 +1138,10 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           if (error) throw error;
           if (requestSequence !== listLoadSequence || session !== roomSession
               || (quiet && (editingWishId || pendingWishActions.size))) return false;
-          const snapshot = (data || []).map(normalizeWishRow);
+          const snapshot = [];
+          for (const item of data || []) {
+            if (!excludedIds.has(item.id)) snapshot.push(normalizeWishRow(item));
+          }
           if (!wishSnapshotsEqual(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
             wishes = snapshot;
             if (editingWishId && !wishes.some(wish => wish.id === editingWishId)) editingWishId = null;
@@ -1195,7 +1205,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
       }
 
-      // Healthy Realtime only needs a compact deletion check. After a gap,
+      // Healthy Realtime only needs a compact ID check. After a gap,
       // keep requesting full snapshots until one current response is applied.
       async function syncDeletedWishes() {
         const requestedRoomId = roomId;
@@ -1217,12 +1227,18 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           if (error) throw error;
           if (session !== roomSession || observedSequence !== listLoadSequence || syncVersion !== fullSyncVersion) return false;
 
-          const existingIds = new Set((data || []).map(item => item.id));
-          const remainingWishes = wishes.filter(item => existingIds.has(item.id));
+          const unseenIds = new Set((data || []).map(item => item.id));
+          const remainingWishes = wishes.filter(item => unseenIds.delete(item.id));
           if (remainingWishes.length !== wishes.length) {
-            if (editingWishId && !existingIds.has(editingWishId)) editingWishId = null;
+            if (editingWishId && !remainingWishes.some(item => item.id === editingWishId)) editingWishId = null;
             wishes = remainingWishes;
             render();
+          }
+          for (const id of unseenIds) {
+            if (pendingDeletes.get(id) === session) continue;
+            // Keep the obligation if an edit, another event or a failed fetch intervenes.
+            requireFullSync();
+            return await loadRoomItems({ quiet: true });
           }
           return true;
         } catch (error) {
@@ -1888,10 +1904,12 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         if (pendingWishActions.has(id)) return;
 
         const targetRoomId = roomId;
+        const session = roomSession;
         const wishIndex = wishes.findIndex(item => item.id === id);
         if (wishIndex === -1) return;
         const [removedWish] = wishes.splice(wishIndex, 1);
         pendingWishActions.add(id);
+        pendingDeletes.set(id, session);
         listLoadSequence += 1;
         render();
         elements.list.setAttribute("aria-busy", "false");
@@ -1907,29 +1925,28 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           if (error) throw error;
           if (!deletedRow) throw new Error("Желание уже удалено или доступ к нему изменился.");
 
-          if (roomId === targetRoomId) {
-            wishes = wishes.filter(item => item.id !== id);
-            render();
-          }
+          if (session !== roomSession) return;
+          wishes = wishes.filter(item => item.id !== id);
           showToast("Желание удалено");
         } catch (error) {
           console.error(error);
-          if (roomId === targetRoomId && !wishes.some(item => item.id === id)) {
+          if (session !== roomSession) return;
+          pendingDeletes.delete(id); // The recovery read must be able to restore the row.
+          if (!wishes.some(item => item.id === id)) {
             wishes.splice(Math.min(wishIndex, wishes.length), 0, removedWish);
             render();
           }
           showToast("Не удалось удалить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
 
-          if (roomId === targetRoomId) {
-            try {
-              await loadRoomItems();
-            } catch (refreshError) {
-              console.warn("Не удалось проверить список после ошибки удаления:", refreshError);
-            }
+          try {
+            await loadRoomItems();
+          } catch (refreshError) {
+            console.warn("Не удалось проверить список после ошибки удаления:", refreshError);
           }
         } finally {
+          if (pendingDeletes.get(id) === session) pendingDeletes.delete(id);
           pendingWishActions.delete(id);
-          if (roomId === targetRoomId) render();
+          if (session === roomSession) render();
         }
       }
 
@@ -2108,6 +2125,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           dismissedRoomId,
           registration && registration.activeRoomId
         );
+        let roomRestoreFailed = false;
         if (restorableRoom) {
           try {
             await connectToRoom(restorableRoom.roomId, restorableRoom.inviteCode, {
@@ -2119,6 +2137,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
                 ? "Общий список восстановлен с другого устройства 💗"
                 : "Общий список восстановлен 💗");
           } catch (error) {
+            roomRestoreFailed = true;
             console.warn("Не удалось восстановить общий список:", error);
             roomId = null;
             inviteCode = null;
@@ -2137,7 +2156,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         }
         appReady = true;
         updateActionButtons();
-        maybeStartOnboarding();
+        if (!roomRestoreFailed) maybeStartOnboarding();
       }
 
       init().catch(error => {
@@ -2148,6 +2167,5 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         updateActionButtons();
         renderListError(friendlyMessage + " Данные не удалены. Можно попробовать ещё раз.");
         showToast("Ошибка запуска: " + friendlyMessage);
-        maybeStartOnboarding();
       });
     })();
