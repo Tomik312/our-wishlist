@@ -802,9 +802,9 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
     await expect(normalWish).toHaveClass(/done/);
 
     const colors = await page.evaluate(() => {
-      const color = selector => {
+      const color = (selector, pseudo = null) => {
         const element = document.querySelector(selector);
-        return element ? getComputedStyle(element).color : null;
+        return element ? getComputedStyle(element, pseudo).color : null;
       };
       return {
         mutedLabel: color("#viewWishes .tiny-label"),
@@ -813,12 +813,12 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
         normalPriority: color("#wishList .wish-priority-badge.normal"),
         lowPriority: color("#wishList .wish-priority-badge.low"),
         completedWish: color("#wishList .wish.done .wish-text"),
-        placeholder: color("#wishInput")
+        placeholder: color("#wishInput", "::placeholder")
       };
     });
 
     const luminance = value => {
-      const channels = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(channel => channel / 255);
+      const channels = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => channel / 255);
       const linear = channels.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
       return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
     };
