@@ -194,6 +194,8 @@ assert.match(html, /@media \(max-width: 430px\)[\s\S]*?\.wish-search input \{[\s
 assert.match(html, /\.wish-search input \{[\s\S]*?min-height: 44px/, 'Search field must have a comfortable control height');
 assert.match(html, /id="wishSort"[\s\S]*?value="newest"[\s\S]*?value="oldest"[\s\S]*?value="active-first"[\s\S]*?value="done-first"[\s\S]*?value="priority-first"/, 'Wishlist must provide all five sorting modes, including priority');
 assert.match(html, /id="wishPriorityInput"/, 'New wishes must allow a priority to be selected');
+assert.match(html, /elements\.input\.disabled = addBusy;[\s\S]*?elements\.wishUrlInput\.disabled = addBusy;[\s\S]*?elements\.priorityInput\.disabled = addBusy;/, 'Wish title, URL and priority must remain editable without a connected room');
+assert.match(html, /id="wishRoomHint"[^>]*role="status"/, 'The composer must explain when a shared room is required to save a wish');
 assert.match(html, /priority: cleanPriority/, 'The selected priority must be persisted when adding a wish');
 assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(item\.priority\)\) \? Number\(item\.priority\) : 2/, 'Older wishes without a priority must default to normal');
 assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(row\.priority\)\) \? Number\(row\.priority\) : 2/, 'Realtime changes must carry normalized priority to both participants');
@@ -221,6 +223,8 @@ assert.match(html, /if \(event\.key !== "Escape"\) return;[\s\S]{0,100}closeAppS
 const popoverPointerHandler = html.match(/document\.addEventListener\("pointerdown", event => \{([\s\S]*?)\n      \}, true\);/)?.[1] || "";
 assert.match(popoverPointerHandler, /#wishlistTools\[open\]/, 'Outside-tap handler must monitor open wishlist popovers');
 assert.match(popoverPointerHandler, /details\.open = false/, 'Outside taps must close open wishlist popovers');
+assert.match(html, /function syncWishlistToolsPopover\(\)[\s\S]*?wishlistToolsPopover\.hidden = !isOpen[\s\S]*?wishlistToolsToggle\.setAttribute\("aria-expanded", String\(isOpen\)\)/, 'The search popover visibility and expanded state must follow the native disclosure state');
+assert.match(html, /#wishlistTools > \.wishlist-tools-popover\[hidden\]\s*\{\s*display:\s*none !important/s, 'The hidden search popover must not override its hidden state with display:grid');
 
 assert.match(html, /menuDetails\.className = "wish-menu"/, 'Each wish must provide one contextual action menu');
 assert.match(html, /menuTrigger\.className = "wish-more-button"/, 'Wish actions must be grouped behind the ellipsis button');
@@ -494,6 +498,8 @@ assert.match(navigationShell, /\.sidebar-toggle,[\s\S]*?min-width:\s*44px/s, 'Na
 assert.match(navigationShell, /\.sidebar-toggle,\s*\.sidebar-close\s*\{[^}]*min-height:\s*44px/s, 'Drawer close action must retain a 44px touch target');
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-top, 0px\)/s, 'Mobile shell must respect the iOS top safe area');
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?env\(safe-area-inset-bottom, 0px\)/s, 'Mobile drawer and content must respect the iOS bottom safe area');
+assert.match(html, /--our-safe-area-bottom:\s*max\([\s\S]*?--tg-safe-area-inset-bottom[\s\S]*?--tg-content-safe-area-inset-bottom/s, 'Mobile layout must account for Telegram safe-area insets as well as browser insets');
+assert.match(html, /telegram\.disableVerticalSwipes\(\)/, 'Telegram vertical swipes must not compete with app content scrolling');
 assert.match(navigationShell, /\.app-sidebar\s*\{[^}]*overscroll-behavior:\s*contain/s, 'Mobile navigation drawer must contain its scroll area');
 assert.match(navigationShell, /@media \(max-width: 760px\)[\s\S]*?\.sidebar-backdrop\s*\{[^}]*backdrop-filter:\s*blur\(3px\)/s, 'Mobile drawer backdrop must match the glass surface treatment');
 

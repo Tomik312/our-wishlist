@@ -26,7 +26,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
   await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom }) => {
-    const telegramCalls = { ready: 0, expand: 0, headerColors: [], backgroundColors: [] };
+    const telegramCalls = { ready: 0, expand: 0, verticalSwipesDisabled: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     window.Telegram = {
       WebApp: {
@@ -44,7 +44,8 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         setHeaderColor(color) { telegramCalls.headerColors.push(color); },
         setBackgroundColor(color) { telegramCalls.backgroundColors.push(color); },
         openTelegramLink() {},
-        openLink() {}
+        openLink() {},
+        disableVerticalSwipes() { telegramCalls.verticalSwipesDisabled += 1; }
       }
     };
     const supabaseCalls = [];
@@ -757,6 +758,17 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
     await expect(tools).toHaveAttribute("open", "");
     await trigger.click();
     await expect(tools).not.toHaveAttribute("open", "");
+    await expect(tools.locator(".wishlist-tools-popover")).toBeHidden();
+    await expect(tools.locator(".wishlist-tools-popover")).toHaveAttribute("hidden", "");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    // Exercise the same close path with a real touch tap, not only a synthetic click.
+    await trigger.tap();
+    await expect(tools.locator(".wishlist-tools-popover")).toBeVisible();
+    await trigger.tap();
+    await expect(tools.locator(".wishlist-tools-popover")).toBeHidden();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
     const triggerFocusStyle = await trigger.evaluate(el => ({
       outlineStyle: getComputedStyle(el).outlineStyle,
       boxShadow: getComputedStyle(el).boxShadow
@@ -823,6 +835,54 @@ test("wish priority controls expose three levels and priority sorting on mobile"
     await screenshot(page, testInfo, "mobile-wish-priority-controls.png");
   } finally { await context.close(); }
 });
+
+test("wish composer stays editable before a shared room is connected", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.locator("#addWishToggle").tap();
+    await expect(page.locator("#wishRoomHint")).toBeVisible();
+
+    const title = page.locator("#wishInput");
+    const description = page.locator("#wishDescriptionInput");
+    const priority = page.locator("#wishPriorityInput");
+    const url = page.locator("#wishUrlInput");
+    await expect(title).toBeEnabled();
+    await expect(description).toBeEnabled();
+    await expect(priority).toBeEnabled();
+
+    await title.fill("Мечта до подключения");
+    await description.fill("Черновик можно подготовить заранее");
+    await priority.selectOption("3");
+    await page.locator("#wishUrlToggle").tap();
+    await expect(url).toBeEnabled();
+    await url.fill("https://example.com/dream");
+
+    await page.locator('#addForm button[type="submit"]').click();
+    await expect(page.locator("#toast")).toContainText("Сначала подключи общий список");
+    await expect(title).toHaveValue("Мечта до подключения");
+    await expect(description).toHaveValue("Черновик можно подготовить заранее");
+    await expect(priority).toHaveValue("3");
+    await expect(url).toHaveValue("https://example.com/dream");
+    await expect(page.locator("#addWishDisclosure")).toHaveAttribute("open", "");
+  } finally { await context.close(); }
+});
+
+test("Telegram content swipes do not collapse the mini app and mobile safe area is reserved", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await expect.poll(() => page.evaluate(() => window.__telegramMockCalls.verticalSwipesDisabled)).toBe(1);
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--tg-safe-area-inset-bottom", "34px");
+    });
+    const spacing = await page.locator(".app-content").evaluate(el => ({
+      paddingBottom: Number.parseFloat(getComputedStyle(el).paddingBottom),
+      urlScrollMargin: Number.parseFloat(getComputedStyle(document.querySelector("#wishUrlInput")).scrollMarginBottom)
+    }));
+    expect(spacing.paddingBottom).toBeGreaterThanOrEqual(78);
+    expect(spacing.urlScrollMargin).toBeGreaterThanOrEqual(78);
+  } finally { await context.close(); }
+});
+
 
 
 test("first-run onboarding guides the user, persists completion and can be replayed", async ({ page }, testInfo) => {
