@@ -13,6 +13,14 @@ assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence 
 
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
 const apiSource = readFileSync(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url), 'utf8');
+const telegramWebhookSource = readFileSync(new URL('../supabase/functions/ourwishlist-telegram/index.ts', import.meta.url), 'utf8');
+const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+assert.match(telegramWebhookSource, /x-telegram-bot-api-secret-token/, 'Telegram webhook must validate the secret header');
+assert.match(telegramWebhookSource, /constantTimeEqual/, 'Telegram webhook secret comparison must not use a direct string equality check');
+assert.match(telegramWebhookSource, /MAX_WEBHOOK_BODY_BYTES = 64 \* 1024/, 'Telegram webhook request bodies must have a finite size limit');
+assert.match(telegramWebhookSource, /AbortSignal\.timeout\(TELEGRAM_REQUEST_TIMEOUT_MS\)/, 'Telegram API calls must have finite timeouts');
+assert.match(telegramWebhookSource, /\?v=d5718e9d65e5f040d74a628dbb271485a9324b29/, 'The Telegram start button and menu must target the audited main release');
+assert.match(supabaseConfig, /\[functions\.ourwishlist-api\][\s\S]*?verify_jwt = false[\s\S]*?\[functions\.ourwishlist-telegram\][\s\S]*?verify_jwt = false/, 'Both Edge Functions must explicitly preserve their custom authentication contracts');
 assert.match(apiSource, /deviceIdentity[\s\S]*?String\(deviceIdentity\.telegram_id\) !== String\(telegramUser\.id\)/, 'Non-registration API actions must match Telegram initData to the session identity');
 assert.match(apiSource, /authDate > now \+ 30 \|\| now - authDate > 86400/, 'Telegram initData must reject future timestamps and expired signatures');
 assert.match(apiSource, /\^\[0-9a-f\]\{64\}\$/i, 'Telegram initData must use a valid SHA-256 hexadecimal hash');
