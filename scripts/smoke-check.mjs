@@ -209,7 +209,11 @@ assert.match(html, /realtimeSubscribed = status === "SUBSCRIBED"/, 'The client m
 assert.match(html, /channel === roomChannel && roomId === requestedRoomId/, 'Stale channel callbacks must not update a different room');
 assert.match(html, /if \(roomId !== requestedRoomId\) return/, 'Delayed participant profile responses must be scoped to the room that requested them');
 assert.match(html, /\.select\("id"\)\s*\.maybeSingle\(\)/, 'Wish updates must request the affected row from Supabase');
-assert.match(html, /if \(!updatedRow\) throw new Error\("Желание уже удалено или изменено/, 'A zero-row update must not be reported as a successful save');
+assert.match(html, /if \(!updatedRow\) throw new Error\("Желание уже удалено или изменено/
+assert.match(html, /if \(!deletedRow\) throw new Error\("Желание уже удалено/, 'Wish deletion must verify that the database returned an affected row');
+assert.ok(html.includes('void notifyRoom("new_wish", cleanText);'), 'Optional notifications must not block wish creation');
+assert.ok(html.includes('void notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);'), 'Optional notifications must not block completion changes');
+assert.ok(apiSource.includes('signal: AbortSignal.timeout(10_000)'), 'Telegram notification requests must have a finite timeout');, 'A zero-row update must not be reported as a successful save');
 assert.match(html, /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.120\.1/, 'The production Supabase JS dependency must be pinned to a verified version');
 assert.doesNotMatch(html, /\.innerHTML\s*=/, 'Application UI must not use innerHTML to inject dynamic interface content');
 assert.match(html, /setInterval\(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS\)/, 'Fallback sync must run periodically while the room is open');
