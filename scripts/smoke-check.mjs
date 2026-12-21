@@ -829,6 +829,10 @@ assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descri
 assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
 assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)/, "Editing a wish must persist its description");
 assert.match(html, /className = "wish-description"/, "Wish cards must render an optional description");
+assert.match(html, /className = "wish-priority-badge " \+ priorityMeta\.className/, "Wish cards must show a compact read-only priority badge");
+assert.match(html, /className = "wish-menu-priority"/, "Priority changes must live inside the wish overflow menu");
+assert.match(html, /wish-menu-priority-option/, "The overflow menu must offer all priority choices");
+assert.doesNotMatch(html, /className = "wish-priority-select"/, "Wish cards must not expose an inline priority editor");
 
 
 // The connection screen must expose the same live member list as the home presence block.
