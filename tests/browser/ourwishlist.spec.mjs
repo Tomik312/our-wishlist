@@ -1370,6 +1370,9 @@ test("Наше: empty mobile home opens the existing wish composer", async ({ br
     await expect(page.locator("#homeDoneCount")).toHaveText("0");
     await expect(page.locator("#homeHighlights")).toBeHidden();
     await noHorizontalOverflow(page);
+    await page.keyboard.press("Tab");
+    await page.locator("#homeWishAction").focus();
+    await expect(page.locator("#homeWishAction")).toHaveCSS("outline-color", "rgb(152, 61, 99)");
     await page.locator("#homeWishAction").tap();
     await expect(page.locator("#addWishToggle")).toBeHidden();
     await expect(page.locator("#wishInput")).toBeFocused();

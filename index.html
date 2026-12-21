@@ -7510,6 +7510,7 @@
     .home-control:focus-visible, #wishListTitle:focus-visible, #wishList .wish:focus-visible {
       outline: 2px solid var(--ios-accent-strong); outline-offset: 3px;
     }
+    html[data-theme] .premium-hero .home-control:focus-visible { outline-color: var(--ios-accent-strong) !important; }
     .home-control:disabled { opacity: 1; cursor: default; }
     .home-action { padding: 6px var(--ios-space-3); color: var(--ios-accent-strong); background: var(--ios-accent-tint); font-size: 13px; font-weight: 720; }
     .home-stats, .home-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ios-space-2); }
@@ -9942,10 +9943,10 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       homeAction.addEventListener("click", () => {
         if (wishes.length) {
           showWishes("all");
-        } else if (elements.addWishDisclosure.open) {
-          elements.input.focus();
         } else {
           elements.addWishDisclosure.open = true;
+          // Keep the focus inside the original tap so iOS can open its keyboard.
+          if (!elements.input.disabled) elements.input.focus();
         }
       });
       homeStats.forEach(([button, , filter]) => button.addEventListener("click", () => showWishes(filter)));
