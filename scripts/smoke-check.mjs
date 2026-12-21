@@ -608,7 +608,7 @@ assert.match(html, /#wishlistTools\[open\] > \.wishlist-tools-popover\s*\{\s*dis
 
 // Mobile-first visual and gesture refinements.
 assert.doesNotMatch(html, /id="sidebarClose"|class="sidebar-close"/, 'The sidebar brand row must not contain a close cross');
-assert.match(html, /data-view="wishes"[\s\S]*?<span>Желания<\/span>/, 'The sidebar home destination must use a neutral wishes label');
+assert.match(html, /data-view="wishes"[\s\S]*?<strong>Желания<\/strong>/, 'The sidebar home destination must use a neutral wishes label');
 assert.doesNotMatch(html, /<h1>Главная<\/h1>|id="appTopbarTitle"|>Главная<\//, 'The redundant Главная heading must be removed from the interface');
 assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure > \.add-wish-toggle\s*\{[^}]*align-items:\s*center[^}]*justify-content:\s*center/s, 'The bottom add-wish button contents must be centered both vertically and horizontally');
 assert.match(html, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must use the restored larger size');
