@@ -8353,6 +8353,391 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
     }
 
+
+    /* Mobile polish: a clear three-row wish composer and stable inline priority. */
+    #viewWishes .add-wish-composer {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      padding: 14px;
+    }
+    #viewWishes .add-wish-composer .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+    #viewWishes .add-form-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px 44px;
+      align-items: center;
+      gap: 7px;
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+    #viewWishes .add-form-main .wish-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      box-sizing: border-box;
+    }
+    #viewWishes .add-form-main .add-button,
+    #viewWishes .add-form-main .add-wish-close {
+      box-sizing: border-box;
+      flex: none;
+      width: 44px;
+      min-width: 44px;
+      max-width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+    }
+    #viewWishes .add-form-main .add-button { min-width: 44px; }
+    #viewWishes .wish-description-input {
+      grid-column: 1 / -1;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 74px;
+      max-height: 132px;
+      margin: 0;
+      resize: vertical;
+      border-radius: 13px;
+      line-height: 1.45;
+    }
+    #viewWishes .wish-priority-field {
+      display: flex;
+      grid-column: 1 / -1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 52px;
+      padding: 5px 10px 5px 12px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 13px;
+      color: var(--ios-secondary-label);
+      background: var(--ios-secondary-surface);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    #viewWishes .wish-priority-field > span { flex: 0 0 auto; }
+    #viewWishes .wish-priority-field select {
+      box-sizing: border-box;
+      width: min(66%, 220px);
+      min-width: 0;
+      min-height: 40px;
+      padding: 0 26px 0 10px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 10px;
+      color: var(--ios-label);
+      background: var(--ios-surface);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      color-scheme: inherit;
+    }
+
+    /* Progress count stays inside its capsule and clear of the floating tools button. */
+    #viewWishes .wish-progress .progress-top {
+      box-sizing: border-box;
+      padding-right: 48px;
+      gap: 8px;
+    }
+    #viewWishes .wish-progress .progress-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #wishProgress .progress-count {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-width: 54px;
+      height: 29px;
+      margin: 0;
+      padding: 0 9px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 999px;
+      color: var(--ios-accent-strong);
+      background: var(--ios-secondary-surface);
+      font-size: 11px;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: visible;
+    }
+    html[data-theme="light"] #wishProgress .progress-count {
+      border-color: rgba(201,101,134,.18);
+      color: #a64e70;
+      background: #fff0f5;
+    }
+
+    /* Wish action popovers sit above every neighbouring wish and stay readable. */
+    #viewWishes .wish-list { overflow: visible; }
+    #viewWishes .wish.menu-open {
+      position: relative;
+      z-index: 40 !important;
+      isolation: isolate;
+    }
+    #viewWishes .wish.menu-open .wish-menu {
+      position: relative;
+      z-index: 41;
+    }
+    #viewWishes .wish.menu-open .wish-menu-popover {
+      z-index: 42 !important;
+      box-sizing: border-box;
+      animation: wish-menu-in .22s cubic-bezier(.2,.8,.2,1) both;
+    }
+    html[data-theme="dark"] .wish-menu-priority {
+      border-bottom-color: rgba(244,224,240,.12);
+    }
+    html[data-theme="dark"] .wish-menu-caption {
+      color: #bdaabd !important;
+    }
+    html[data-theme="dark"] .wish-menu-priority-option {
+      color: #e4d7e3 !important;
+      background: transparent !important;
+    }
+    html[data-theme="dark"] .wish-menu-priority-option:hover {
+      color: #fff4f8 !important;
+      background: #3d3040 !important;
+    }
+    html[data-theme="dark"] .wish-menu-priority-option.is-selected {
+      border: 1px solid rgba(224,139,170,.2);
+      color: #ffe6ef !important;
+      background: #4a3041 !important;
+    }
+    html[data-theme="dark"] .wish-menu-priority-option.is-selected:hover {
+      color: #fff8fb !important;
+      background: #54364a !important;
+    }
+
+    /* Dark-mode disconnect confirmation uses the same dark surface and contrast as its parent. */
+    html[data-theme="dark"] #connectionExitConfirm {
+      border-color: rgba(244,224,240,.14);
+      color: #f5edf5;
+      background: #2a2330;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+    }
+    html[data-theme="dark"] #connectionExitConfirm > strong { color: #fff4f8; }
+    html[data-theme="dark"] #connectionExitConfirm .connection-exit-copy {
+      color: #c1b2c1;
+    }
+    html[data-theme="dark"] #connectionExitConfirm .connection-button.secondary {
+      border-color: rgba(244,224,240,.16);
+      color: #eee2ed;
+      background: #382e3b;
+    }
+    html[data-theme="dark"] #connectionExitConfirm .connection-button:not(.secondary) {
+      border-color: rgba(224,139,170,.24);
+      color: #fff6fa;
+      background: #9f5574;
+    }
+
+    /* Centered wordmark and useful controls in the drawer keep the top bar calm. */
+    .app-topbar {
+      position: sticky;
+      justify-content: center;
+      isolation: isolate;
+    }
+    .app-topbar-brand {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: calc(100% - 112px);
+      transform: translate(-50%, -50%);
+      color: var(--ios-label);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .app-topbar-brand strong {
+      color: inherit;
+      font-size: 15px;
+      font-weight: 780;
+      letter-spacing: -.45px;
+    }
+    .app-topbar-brand-mark {
+      display: grid;
+      flex: 0 0 28px;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(224,139,170,.26);
+      border-radius: 10px;
+      color: #f3a6c1;
+      background: linear-gradient(145deg,#4a3041,#332735);
+      box-shadow: 0 4px 12px rgba(0,0,0,.12);
+      font-size: 19px;
+      line-height: 1;
+      animation: brand-bloom 3.2s ease-in-out infinite;
+    }
+    .app-topbar-brand-heart {
+      color: #d987a6;
+      font-size: 16px;
+      line-height: 1;
+      transform: translateY(1px);
+    }
+    html[data-theme="light"] .app-topbar-brand { color: #44323d; }
+    html[data-theme="light"] .app-topbar-brand-mark {
+      border-color: rgba(201,101,134,.2);
+      color: #b95e7e;
+      background: linear-gradient(145deg,#fff,#ffeaf1);
+      box-shadow: 0 4px 12px rgba(170,103,132,.12);
+    }
+    html[data-theme="light"] .app-topbar-brand-heart { color: #c76d8e; }
+
+    @keyframes brand-bloom {
+      0%, 100% { transform: translateY(0) rotate(-5deg) scale(.96); }
+      50% { transform: translateY(-2px) rotate(6deg) scale(1.05); }
+    }
+
+    .sidebar-utilities {
+      display: grid;
+      gap: 9px;
+      min-width: 0;
+      margin-top: 1px;
+    }
+    .sidebar-utilities-heading {
+      margin: 0 9px 0;
+      color: var(--ios-secondary-label);
+      font-size: 9px;
+      font-weight: 780;
+      letter-spacing: 1.35px;
+    }
+    .sidebar-utilities-list { display: grid; gap: 6px; }
+    .sidebar-utility-button {
+      display: flex !important;
+      flex: 0 0 auto !important;
+      align-items: center;
+      gap: 10px;
+      width: 100% !important;
+      min-width: 0;
+      min-height: 52px !important;
+      height: auto !important;
+      padding: 7px 9px !important;
+      border: 1px solid var(--ios-separator) !important;
+      border-radius: 14px !important;
+      color: var(--ios-label) !important;
+      background: var(--ios-secondary-surface) !important;
+      box-shadow: none !important;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color .18s ease,background .18s ease,transform .18s ease;
+    }
+    .sidebar-utility-button:active { transform: scale(.985); }
+    .sidebar-utility-button:focus-visible {
+      outline: 3px solid rgba(201,101,134,.35);
+      outline-offset: 2px;
+    }
+    .sidebar-utility-icon {
+      display: grid;
+      flex: 0 0 34px;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(224,139,170,.14);
+      border-radius: 11px;
+      color: var(--ios-accent-strong);
+      background: var(--ios-accent-tint);
+      font-size: 18px;
+      line-height: 1;
+    }
+    .sidebar-utility-copy {
+      display: grid;
+      flex: 1 1 auto;
+      min-width: 0;
+      gap: 3px;
+    }
+    .sidebar-utility-copy strong {
+      color: var(--ios-label);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .sidebar-utility-copy small {
+      color: var(--ios-secondary-label);
+      font-size: 10px;
+      line-height: 1.25;
+    }
+    .sidebar-utility-chevron {
+      flex: 0 0 auto;
+      color: var(--ios-secondary-label);
+      font-size: 12px;
+    }
+    html[data-theme="light"] .sidebar-utilities-heading { color: #887b87; }
+    html[data-theme="light"] .sidebar-utility-button {
+      border-color: rgba(84,63,76,.12) !important;
+      color: #44323d !important;
+      background: rgba(255,255,255,.8) !important;
+    }
+    html[data-theme="light"] .sidebar-utility-icon {
+      border-color: rgba(201,101,134,.12);
+      color: #a64e70;
+      background: #fff0f5;
+    }
+    html[data-theme="light"] .sidebar-utility-copy strong { color: #44323d; }
+    html[data-theme="light"] .sidebar-utility-copy small { color: #887b87; }
+    html[data-theme="dark"] .sidebar-utility-button:hover {
+      border-color: rgba(224,139,170,.24) !important;
+      background: #332936 !important;
+    }
+    html[data-theme="light"] .sidebar-utility-button:hover {
+      border-color: rgba(201,101,134,.2) !important;
+      background: #fff7fa !important;
+    }
+
+    /* Composer reveal and menu motion are visible, short and restrained. */
+    #viewWishes #addWishDisclosure[open] > .add-wish-composer {
+      animation: composer-reveal .28s cubic-bezier(.2,.8,.2,1) both;
+      transform-origin: top center;
+    }
+    @keyframes composer-reveal {
+      from { opacity: 0; transform: translateY(-9px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes wish-menu-in {
+      from { opacity: 0; transform: translateY(7px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 760px) {
+      .app-sidebar { overflow-y: auto; overscroll-behavior: contain; }
+      .app-topbar-brand { gap: 7px; }
+      .app-topbar-brand strong { font-size: 14px; }
+      .app-topbar-brand-mark { width: 27px; height: 27px; flex-basis: 27px; }
+      .sidebar-utilities { margin-top: 0; }
+      #viewWishes .wish-progress .progress-top { padding-right: 46px; }
+    }
+
+    @media (max-width: 360px) {
+      #viewWishes .wish-progress .progress-top { padding-right: 44px; }
+      #viewWishes .wish-priority-field { gap: 6px; padding-inline: 9px; }
+      #viewWishes .wish-priority-field > span { font-size: 11px; }
+      #viewWishes .wish-priority-field select { width: 65%; font-size: 11px; padding-inline: 7px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-topbar-brand-mark,
+      #viewWishes #addWishDisclosure[open] > .add-wish-composer,
+      #viewWishes .wish-menu-popover {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
 </style>
 </head>
 <body>
@@ -8382,6 +8767,21 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           <span class="sidebar-link-arrow" aria-hidden="true">↗</span>
         </button>
       </nav>
+      <section class="sidebar-utilities" aria-label="Настройки приложения">
+        <p class="sidebar-utilities-heading">НАСТРОЙКИ</p>
+        <div class="sidebar-utilities-list">
+          <button class="sidebar-utility-button theme-toggle" id="themeToggle" type="button" aria-label="Включена тёмная тема. Переключить на светлую" aria-pressed="true" title="Переключить тему">
+            <span class="sidebar-utility-icon" id="themeToggleIcon" aria-hidden="true">☼</span>
+            <span class="sidebar-utility-copy"><strong>Тема оформления</strong><small>Светлая или тёмная</small></span>
+            <span class="sidebar-utility-chevron" aria-hidden="true">↗</span>
+          </button>
+          <button class="sidebar-utility-button onboarding-help" id="onboardingReplay" type="button" aria-label="Показать обучение" title="Как пользоваться">
+            <span class="sidebar-utility-icon" aria-hidden="true">?</span>
+            <span class="sidebar-utility-copy"><strong>Обучение</strong><small>Посмотреть подсказки ещё раз</small></span>
+            <span class="sidebar-utility-chevron" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
       <div class="sidebar-bottom" aria-label="Напоминание о совместных мечтах">
         <span class="sidebar-bottom-art" aria-hidden="true"><i>✿</i><b>♡</b><em>✦</em></span>
         <span class="sidebar-bottom-copy"><small>МАЛЕНЬКИЕ ШАГИ</small><strong>Большие воспоминания</strong><span>Пусть у каждой мечты будет свой счастливый момент.</span></span>
@@ -8393,12 +8793,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
     <div class="app-main">
       <header class="app-topbar">
         <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Открыть меню" aria-controls="appSidebar" aria-expanded="false">☰</button>
-        <div class="app-topbar-breadcrumb"><strong>OurWishlist</strong></div>
-        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включена тёмная тема. Переключить на светлую" aria-pressed="true" title="Переключить тему">
-          <span id="themeToggleIcon" aria-hidden="true">☼</span>
-        </button>
-        <button class="onboarding-help" id="onboardingReplay" type="button" aria-label="Показать обучение" title="Как пользоваться">?</button>
-        <span class="app-topbar-tag">ВМЕСТЕ ♡</span>
+        <div class="app-topbar-brand" aria-label="OurWishlist">
+          <span class="app-topbar-brand-mark" aria-hidden="true">✿</span>
+          <strong>OurWishlist</strong>
+          <span class="app-topbar-brand-heart" aria-hidden="true">♡</span>
+        </div>
       </header>
       <div class="network-status" id="networkStatus" role="status" aria-live="polite" hidden></div>
 
@@ -8785,8 +9184,32 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           syncSidebarAccessibility();
         });
       }
+      function closeTransientMenus(restoreFocus = false) {
+        const selector = "#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]";
+        const activeOwner = document.activeElement && document.activeElement.closest
+          ? document.activeElement.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure")
+          : null;
+        const openDetails = [...document.querySelectorAll(selector)];
+        openDetails.forEach(details => { details.open = false; });
+        if (restoreFocus && activeOwner) {
+          const summary = activeOwner.querySelector(":scope > summary");
+          if (summary) summary.focus({ preventScroll: true });
+        }
+      }
+
+      document.addEventListener("pointerdown", event => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        const interactedDetails = target.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure");
+        document.querySelectorAll("#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]").forEach(details => {
+          if (details !== interactedDetails) details.open = false;
+        });
+      }, true);
+
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape") closeAppSidebar();
+        if (event.key !== "Escape") return;
+        closeAppSidebar();
+        closeTransientMenus(true);
       });
 
 
@@ -9510,19 +9933,19 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
               2: { label: "В планах", icon: "♡", className: "normal" },
               1: { label: "Когда-нибудь", icon: "🌱", className: "low" }
             }[normalizedPriority];
-            const priorityBadge = document.createElement("span");
-            priorityBadge.className = "wish-priority-badge " + priorityMeta.className;
-            priorityBadge.dataset.priority = String(normalizedPriority);
-            priorityBadge.textContent = priorityMeta.icon + " " + priorityMeta.label;
-            priorityBadge.setAttribute("aria-label", "Приоритет: " + priorityMeta.label);
-            content.appendChild(priorityBadge);
-
             if (wish.description) {
               const description = document.createElement("p");
               description.className = "wish-description";
               description.textContent = wish.description;
               content.appendChild(description);
             }
+
+            const priorityBadge = document.createElement("span");
+            priorityBadge.className = "wish-priority-badge " + priorityMeta.className;
+            priorityBadge.dataset.priority = String(normalizedPriority);
+            priorityBadge.textContent = priorityMeta.icon + " " + priorityMeta.label;
+            priorityBadge.setAttribute("aria-label", "Приоритет: " + priorityMeta.label);
+            content.appendChild(priorityBadge);
 
             const safeWishUrl = normalizeWishUrl(wish.url);
             if (safeWishUrl) {
