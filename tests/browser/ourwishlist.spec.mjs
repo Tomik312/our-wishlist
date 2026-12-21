@@ -1455,12 +1455,13 @@ test("Наше: empty mobile home opens the existing wish composer", async ({ br
 });
 
 test("Наше: totals, important and recent wishes link to the current list", async ({ browser, browserName }) => {
-  const { context, page } = await newMobilePage(browser, browserName, 390);
+  const { context, page } = await newMobilePage(browser, browserName, 320);
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await createConnectedRoom(page);
     await expect(page.locator("#homeActiveCount")).toHaveText("6");
-    const title = "Первое важное желание";
+    const title = "Важное желание: выбрать уютное место за городом и встретить там закат вместе";
+    const recentTitle = "Добавлено позже: " + "сверхдлинноеназвание".repeat(4);
     await page.locator("#addWishToggle").click();
     await page.locator("#wishInput").fill(title);
     await page.locator("#wishPriorityInput").selectOption("3");
@@ -1472,12 +1473,21 @@ test("Наше: totals, important and recent wishes link to the current list", a
     await expect(page.locator("#wishListTitle")).toBeFocused();
     await expect(page.locator("#homeRecentList button").first()).toHaveText(title);
     await page.locator("#addWishToggle").click();
-    await page.locator("#wishInput").fill("Добавлено позже, обычный приоритет");
+    await page.locator("#wishInput").fill(recentTitle);
     await page.locator('#addForm button[type="submit"]').click();
-    await expect(page.locator("#homeRecentList button").first()).toHaveText("Добавлено позже, обычный приоритет");
+    await expect(page.locator("#homeRecentList button").first()).toHaveText(recentTitle);
     await expect(page.locator("#wishList .wish").first()).toContainText(title);
     const important = page.locator("#homePriorityWish");
     await expect(important).toHaveText(title);
+    const recent = page.locator("#homeRecentList button").first();
+    const [importantBox, recentBox] = await Promise.all([important.boundingBox(), recent.boundingBox()]);
+    expect(recentBox.y).toBeGreaterThan(importantBox.y + importantBox.height);
+    expect(recentBox.x).toBeCloseTo(importantBox.x, 0);
+    expect(recentBox.width).toBeCloseTo(importantBox.width, 0);
+    for (const preview of [important, recent]) {
+      await expect(preview).toHaveCSS("white-space", "normal");
+      expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+    }
     await important.click();
     await expect(card).toBeFocused();
     await card.locator(".check-button").click();
