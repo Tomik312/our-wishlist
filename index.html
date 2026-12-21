@@ -4911,6 +4911,11 @@
       color: #f4eaf3 !important;
     }
 
+    /* Wish descriptions need their own readable dark-theme treatment in cards and editors. */
+    .app-view .wish-description {
+      color: #b8aab9 !important;
+    }
+
     .app-view .done .wish-text {
       color: #b3a4b2 !important;
       text-decoration-color: #ca88a4 !important;
@@ -4975,6 +4980,8 @@
     .wish-sort select,
     .app-view .wish-input,
     .app-view .wish-edit-input,
+    .app-view .wish-edit-description-input,
+    .app-view .wish-description-input,
     .add-wish-composer .wish-input,
     #viewConnection .join-row .wish-input {
       border-color: #493d4d !important;
@@ -4987,6 +4994,8 @@
     .wish-search input::placeholder,
     .app-view .wish-input::placeholder,
     .app-view .wish-edit-input::placeholder,
+    .app-view .wish-edit-description-input::placeholder,
+    .app-view .wish-description-input::placeholder,
     #viewConnection .join-row .wish-input::placeholder {
       color: #a99ba9 !important;
     }
@@ -4994,7 +5003,9 @@
     .wish-search input:focus,
     .wish-sort select:focus,
     .app-view .wish-input:focus,
-    .app-view .wish-edit-input:focus {
+    .app-view .wish-edit-input:focus,
+    .app-view .wish-edit-description-input:focus,
+    .app-view .wish-description-input:focus {
       border-color: rgba(224, 139, 170, .65) !important;
       outline: 3px solid rgba(224, 139, 170, .17) !important;
       outline-offset: 1px !important;
