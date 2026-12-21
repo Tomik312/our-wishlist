@@ -8823,7 +8823,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
     .support-control::placeholder { color: #786575; opacity: 1; }
     .support-control:focus-visible { outline: 2px solid #b65b80; outline-offset: 3px; }
     .support-help, .support-status { margin: 0; color: var(--ios-secondary-label); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-    .support-help a { color: inherit; text-underline-offset: 3px; }
+    .support-help a, .support-status a { color: inherit; text-underline-offset: 3px; }
     .support-actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .support-actions .connection-button { min-height: 48px; flex: 1 1 190px; white-space: normal; }
     .support-status:empty { display: none; }
@@ -9297,7 +9297,12 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         if (!message) return;
         try {
           await navigator.clipboard.writeText(message);
-          supportStatus.textContent = "Обращение скопировано. Вставьте его в чат @meowwow812.";
+          const contact = document.createElement("a");
+          contact.href = "https://t.me/xx77ff";
+          contact.target = "_blank";
+          contact.rel = "noopener noreferrer";
+          contact.textContent = "@xx77ff";
+          supportStatus.replaceChildren("Обращение скопировано. Вставьте его в чат ", contact, ".");
         } catch (_) {
           supportMessage.focus();
           supportMessage.select();

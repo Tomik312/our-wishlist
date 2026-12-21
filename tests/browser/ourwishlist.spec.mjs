@@ -456,6 +456,8 @@ test("support handles delivery failure and clipboard errors without losing the d
     });
     await page.locator("#supportCopy").click();
     await expect(page.locator("#supportStatus")).toContainText("Обращение скопировано");
+    await expect(page.locator("#supportStatus").getByRole("link", { name: "@xx77ff" }))
+      .toHaveAttribute("href", "https://t.me/xx77ff");
     expect(await page.evaluate(() => window.__copiedSupportMessage)).toBe("OurWishlist — Рассказать о неудобстве\n\nНеудобно выбирать приоритет");
   } finally { await context.close(); }
 });
