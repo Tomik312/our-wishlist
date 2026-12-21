@@ -15,7 +15,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -48,6 +48,16 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
       }
     };
     const supabaseCalls = [];
+    const authState = {
+      userId: simulateTelegramAccountSwitch ? "previous-telegram-session" : null,
+      anonymousSignIns: 0,
+      signOutScopes: []
+    };
+    window.__authMockState = authState;
+    if (simulateTelegramAccountSwitch) {
+      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({ roomId: "previous-account-room", inviteCode: "OLDROOM123" }));
+      localStorage.setItem("our-wishlist-dismissed-room-v1", "previous-dismissed-room");
+    }
     const testState = {
       items: [],
       channels: [],
@@ -178,15 +188,43 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
         supabaseCalls.push({ type: "createClient", url, key });
         return {
           auth: {
-            async getSession() { return { data: { session: null }, error: null }; },
+            async getSession() {
+              return {
+                data: { session: authState.userId ? { user: { id: authState.userId } } : null },
+                error: null
+              };
+            },
             async signInAnonymously() {
-              return { data: { session: { user: { id: "ourwishlist-playwright-user" } } }, error: null };
+              authState.anonymousSignIns += 1;
+              authState.userId = simulateTelegramAccountSwitch
+                ? "fresh-telegram-session-" + authState.anonymousSignIns
+                : "ourwishlist-playwright-user";
+              return { data: { session: { user: { id: authState.userId } } }, error: null };
+            },
+            async signOut(options = {}) {
+              authState.signOutScopes.push(options.scope || "default");
+              authState.userId = null;
+              return { error: null };
             }
           },
           functions: {
             async invoke(name, options) {
-              supabaseCalls.push({ type: "invoke", name, options });
+              supabaseCalls.push({ type: "invoke", name, options, userId: authState.userId });
               const action = options?.body?.action;
+              if (action === "register") {
+                if (simulateTelegramAccountSwitch && authState.userId === "previous-telegram-session") {
+                  return {
+                    data: null,
+                    error: {
+                      name: "FunctionsHttpError",
+                      context: new Response(JSON.stringify({
+                        error: "Эта сессия уже привязана к другому Telegram-аккаунту. Открой приложение в отдельном профиле браузера."
+                      }), { status: 409, headers: { "content-type": "application/json" } })
+                    }
+                  };
+                }
+                return { data: { canonicalUserId: authState.userId, rooms: [] }, error: null };
+              }
               if (action === "profiles") {
                 return {
                   data: { profiles: [{ user_id: "ourwishlist-playwright-user", display_name: "Test" }] },
@@ -455,6 +493,28 @@ test("Telegram Mini App bootstrap uses the WebApp API mock and no live backend",
   expect(registration.name).toBe("ourwishlist-api");
   expect(registration.options.body.action).toBe("register");
   expect(registration.options.body.initData).toContain("playwright-test");
+});
+
+test("switching Telegram accounts rotates only the local Supabase session and retries profile linking", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, { simulateTelegramAccountSwitch: true });
+
+  const result = await page.evaluate(() => ({
+    auth: window.__authMockState,
+    registrations: window.__supabaseMockCalls
+      .filter(call => call.type === "invoke" && call.options?.body?.action === "register")
+      .map(call => call.userId),
+    savedRoom: localStorage.getItem("our-wishlist-room-v2"),
+    dismissedRoom: localStorage.getItem("our-wishlist-dismissed-room-v1")
+  }));
+
+  expect(result.auth.signOutScopes).toEqual(["local"]);
+  expect(result.auth.anonymousSignIns).toBe(1);
+  expect(result.auth.userId).toBe("fresh-telegram-session-1");
+  expect(result.registrations).toEqual(["previous-telegram-session", "fresh-telegram-session-1"]);
+  expect(result.savedRoom).toBeNull();
+  expect(result.dismissedRoom).toBeNull();
+  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
 });
 
 test("floral background motion stays subtle and respects reduced-motion settings", async ({ browser, browserName }, testInfo) => {
