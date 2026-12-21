@@ -7983,6 +7983,69 @@ html[data-theme="dark"] .sidebar-bottom-copy strong{color:#e0bdcb}
 html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 @media(max-width:760px){.app-sidebar{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}}
 
+
+    /* Dark theme: compact wishlist filter control */
+    html[data-theme="dark"] #viewWishes .wish-filter-control label {
+      color: #c5b8c5 !important;
+    }
+    html[data-theme="dark"] #viewWishes .wish-filter-control select {
+      border-color: #514252 !important;
+      color: #f7eff6 !important;
+      background-color: #302834 !important;
+      color-scheme: dark;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
+    }
+    html[data-theme="dark"] #viewWishes .wish-filter-control select option {
+      color: #f7eff6;
+      background: #302834;
+    }
+    html[data-theme="dark"] #viewWishes .wish-filter-control select:focus-visible {
+      border-color: rgba(224,139,170,.72) !important;
+      outline: 3px solid rgba(224,139,170,.2) !important;
+      outline-offset: 2px;
+    }
+
+    /* Give the highest-priority wish a distinct floral signature. */
+    .wish-priority-badge.high {
+      position: relative;
+      gap: 5px;
+      padding-inline: 9px;
+      border-color: #e9a9c0;
+      color: #963d63;
+      background:
+        radial-gradient(circle at 12% 50%, rgba(255,255,255,.95) 0 2px, transparent 3px),
+        linear-gradient(110deg, #ffe5ef 0%, #fff0f5 48%, #ffe0eb 100%);
+      box-shadow: 0 3px 10px rgba(190,91,128,.13), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    .wish-priority-badge.high::before,
+    .wish-priority-badge.high::after {
+      display: inline-block;
+      color: #d4779a;
+      font-size: 12px;
+      line-height: 1;
+      text-shadow: 0 1px 0 rgba(255,255,255,.8);
+      pointer-events: none;
+    }
+    .wish-priority-badge.high::before { content: "✿"; }
+    .wish-priority-badge.high::after { content: "✽"; color: #e2a0b5; font-size: 10px; }
+    html[data-theme="dark"] .wish-priority-badge.high {
+      border-color: rgba(230,151,181,.55);
+      color: #ffe2ed;
+      background: linear-gradient(110deg, #593047 0%, #4b2d40 52%, #63354d 100%);
+      box-shadow: 0 4px 13px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,225,238,.1);
+    }
+    html[data-theme="dark"] .wish-priority-badge.high::before { color: #f2a6c2; text-shadow: 0 1px 5px rgba(242,166,194,.22); }
+    html[data-theme="dark"] .wish-priority-badge.high::after { color: #d88aaa; }
+    html[data-theme="dark"] .app-view .wish[data-priority="3"] {
+      border-color: rgba(222,139,171,.38);
+      box-shadow: 0 7px 23px rgba(0,0,0,.14), inset 0 0 0 1px rgba(222,139,171,.045);
+    }
+    html[data-theme="dark"] .app-view .wish[data-priority="3"]::after {
+      color: rgba(239,160,190,.58);
+      font-size: 16px;
+      text-shadow: 0 1px 9px rgba(239,160,190,.16);
+    }
+
 </style>
 </head>
 <body>
