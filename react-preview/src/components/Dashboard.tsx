@@ -43,13 +43,13 @@ export function Dashboard() {
       <button className="home-control home-stat" id="homeDoneFilter" type="button" disabled={!completed}
         onClick={() => dashboardActions.filter("done")}><strong id="homeDoneCount" ref={completedRef}>{completed}</strong><span>Выполнено</span></button>
     </div>
-    <div className="home-highlights" id="homeHighlights" hidden={!total}>
+    <div className={"home-highlights" + (!priority || !recent.length ? " home-highlights-single" : "")} id="homeHighlights" hidden={!total}>
       <div className="home-highlight" id="homePriorityGroup" hidden={!priority}>
         <h2>В приоритете</h2>
         <button className="home-control home-preview" id="homePriorityWish" type="button" hidden={!priority} data-wish-id={priority?.id}
           onClick={() => dashboardActions.openWish(priority)}>{priority?.text}</button>
       </div>
-      <div className="home-highlight">
+      <div className="home-highlight" hidden={!recent.length}>
         <h2>Недавние</h2>
         <div id="homeRecentList">
           {recent.map(wish => <button key={wish.id} className="home-control home-preview" type="button" data-wish-id={wish.id}

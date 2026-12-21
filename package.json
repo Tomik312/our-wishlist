@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/smoke-check.mjs && playwright test",
+    "test": "node scripts/smoke-check.mjs && npm run test:unit && playwright test",
     "test:smoke": "node scripts/smoke-check.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/unit/*.test.mjs",
     "test:browser": "playwright test",
     "stage:pages": "npm run build:react && node scripts/pages-build.mjs --write",
     "verify:pages": "npm run build:react && node scripts/pages-build.mjs",

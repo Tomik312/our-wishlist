@@ -7512,7 +7512,7 @@
     .home-highlights[hidden], .home-highlight[hidden], .home-preview[hidden] { display: none; }
     .home-highlight { min-width: 0; }
     .home-highlight h2 { margin: 0 0 3px; padding-inline: 5px; font-size: 12px; font-weight: 700; color: var(--ios-secondary-label); }
-    #homePriorityGroup[hidden] + .home-highlight { grid-column: 1 / -1; }
+    .home-highlights.home-highlights-single { grid-template-columns: minmax(0, 1fr); }
     .home-preview {
       display: block; position: relative; width: 100%;
       padding-block: 10px; padding-inline: var(--ios-space-3) 28px;
@@ -8682,7 +8682,9 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       color: var(--ios-secondary-label);
       font-size: 12px;
     }
-    html[data-theme="light"] .sidebar-utilities-heading { color: #887b87; }
+    html[data-theme="light"] .sidebar-utilities-heading,
+    html[data-theme="light"] .sidebar-bottom-copy small,
+    html[data-theme="light"] .sidebar-bottom-copy > span { color: var(--ios-secondary-label); }
     html[data-theme="light"] .sidebar-utility-button {
       border-color: rgba(84,63,76,.12) !important;
       color: #44323d !important;
@@ -8694,7 +8696,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       background: #fff0f5;
     }
     html[data-theme="light"] .sidebar-utility-copy strong { color: #44323d; }
-    html[data-theme="light"] .sidebar-utility-copy small { color: #887b87; }
+    html[data-theme="light"] .sidebar-utility-copy small { color: var(--ios-secondary-label); }
     html[data-theme="dark"] .sidebar-utility-button:hover {
       border-color: rgba(224,139,170,.24) !important;
       background: #332936 !important;
@@ -8821,6 +8823,20 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
     }
 
+
+    @media (max-width: 430px) {
+      #connectionParticipantList { grid-template-columns: minmax(0, 1fr); }
+      #connectionParticipantList .home-participant-name {
+        font-size: 14px;
+        line-height: 1.3;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      #connectionParticipantList .home-participant-state { font-size: 12px; }
+    }
+    html[data-theme="light"] #connectionParticipantList .home-participant-state { color: #796673; }
+    html[data-theme="light"] #connectionParticipantList .home-participant-state.online { color: #2f7250; }
+
     /* Support uses a standalone form so feedback is available before room setup. */
     .support-card { padding: clamp(18px, 3vw, 28px); }
     .support-form { display: grid; gap: 18px; }
@@ -8832,6 +8848,9 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       scroll-margin-block: 100px;
     }
     textarea.support-control { min-height: 180px; resize: vertical; }
+    @media (max-width: 600px) {
+      textarea.support-control { min-height: clamp(96px, 25dvh, 180px); }
+    }
     .support-control::placeholder { color: #786575; opacity: 1; }
     .support-control:focus-visible { outline: 2px solid #b65b80; outline-offset: 3px; }
     .support-help, .support-status { margin: 0; color: var(--ios-secondary-label); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
