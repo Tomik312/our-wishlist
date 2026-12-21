@@ -1,0 +1,2012 @@
+import { paintWishList } from "./components/WishList";
+import { paintParticipants } from "./components/Participants";
+import { selectScreen, bindScreenNavigation } from "./navigation";
+import { bindSupportTransport } from "./support-transport";
+import { bindDashboard, updateDashboard } from "./dashboard";
+import { bindWishComposer } from "./composer-transport";
+import { updateRoomUi, bindRoomActions } from "./room-ui";
+import { bindExperience, updateExperience, updateCoach } from "./experience";
+
+    (() => {
+      "use strict";
+
+      // Настройки проекта Supabase. Publishable key предназначен для клиентского приложения.
+      const SUPABASE_URL = "https://ehfwenpvztiqcvojkzun.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zlLdPsKQbJONYgvPWFK1hg_1q6IUP3v";
+      const ROOM_STORAGE_KEY = "our-wishlist-room-v2";
+      const DISMISSED_ROOM_STORAGE_KEY = "our-wishlist-dismissed-room-v1";
+      const STARTER_WISHES = [
+        "Устроить пикник вдвоём 🧺",
+        "Сходить на романтический ужин 🍝",
+        "Посмотреть любимый фильм вместе 🎬",
+        "Встретить красивый закат 🌅",
+        "Сделать совместные фотографии 📸",
+        "Приготовить или купить любимый десерт 🍰"
+      ];
+
+      const $ = id => document.getElementById(id);
+      const elements = {
+        list: $("wishList"), count: $("progressCount"), fill: $("progressFill"),
+        track: $("progressTrack"), note: $("progressNote"), form: $("addForm"),
+        input: $("wishInput"), descriptionInput: $("wishDescriptionInput"), priorityInput: $("wishPriorityInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
+        sparkles: $("sparkleLayer"), toast: $("toast"), networkStatus: $("networkStatus"),
+        status: $("connectionStatus"), help: $("connectionHelp"),
+        actions: $("connectionActions"), create: $("createRoomButton"),
+        join: $("joinRoomButton"), inviteInput: $("inviteInput"),
+        inviteWrap: $("inviteCodeWrap"), inviteText: $("inviteCodeText"),
+        copyInvite: $("copyInviteButton"),
+        shareInvite: $("shareInviteButton"),
+        connectionExitActions: $("connectionExitActions"),
+        exitRoom: $("exitRoomButton"),
+        connectionExitConfirm: $("connectionExitConfirm"),
+        cancelExitRoom: $("cancelExitRoomButton"),
+        confirmExitRoom: $("confirmExitRoomButton"),
+        addWishToggle: $("addWishToggle"),
+        addWishComposer: $("addWishComposer"),
+        addWishDisclosure: $("addWishDisclosure"),
+        closeAddWish: $("closeAddWishComposer"),
+        sidebarWishCount: $("sidebarWishCount"),
+        filterSelect: $("wishFilter"),
+        sortSelect: $("wishSort"),
+        searchInput: $("wishSearch"),
+        searchClear: $("wishSearchClear"),
+        wishRoomHint: $("wishRoomHint")
+      };
+      elements.submit = elements.form.querySelector('button[type="submit"]');
+
+      const appShell = document.querySelector(".app-shell");
+      const appSidebar = $("appSidebar");
+      const sidebarToggle = $("sidebarToggle");
+      const sidebarBackdrop = $("sidebarBackdrop");
+      const sidebarBreakpoint = window.matchMedia("(max-width: 760px)");
+      function syncSidebarAccessibility() {
+        if (!appSidebar || !appShell) return;
+        const hiddenOnMobile = sidebarBreakpoint.matches && !appShell.classList.contains("sidebar-open");
+        appSidebar.inert = hiddenOnMobile;
+        if (hiddenOnMobile) appSidebar.setAttribute("aria-hidden", "true");
+        else appSidebar.removeAttribute("aria-hidden");
+      }
+      const appViews = {
+        wishes: $("viewWishes"),
+        connection: $("viewConnection"),
+        support: $("viewSupport")
+      };
+      const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
+      function closeAppSidebar() {
+        if (!appShell) return;
+        const focusWasInSidebar = appSidebar && appSidebar.contains(document.activeElement);
+        appShell.classList.remove("sidebar-open");
+        if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
+        syncSidebarAccessibility();
+        if (focusWasInSidebar && sidebarBreakpoint.matches && sidebarToggle) sidebarToggle.focus();
+      }
+
+      function openAppSidebar() {
+        if (!appShell) return;
+        appShell.classList.add("sidebar-open");
+        if (sidebarBackdrop) sidebarBackdrop.hidden = false;
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "true");
+        syncSidebarAccessibility();
+        const firstLink = appSidebar && appSidebar.querySelector(".sidebar-link");
+        if (firstLink) firstLink.focus();
+      }
+
+      const ambientGarden = $("ambientGarden");
+      function syncAmbientMotion() {
+        ambientGarden.toggleAttribute("data-paused", document.hidden || appViews.wishes.hidden);
+      }
+
+      function setAppView(viewName) {
+        if (!appViews[viewName]) return;
+        selectScreen(viewName);
+        closeAppSidebar();
+        syncAmbientMotion();
+        window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+
+      bindScreenNavigation(setAppView);
+      bindSupportTransport(async (topic, message) => {
+        await ensureSignedIn();
+        await registerTelegramProfile();
+        const result = await apiCall("support", { topic, message });
+        if (!result?.sent) throw new Error("Delivery not confirmed");
+      });
+
+      if (sidebarToggle) sidebarToggle.addEventListener("click", () => {
+        if (appShell && appShell.classList.contains("sidebar-open")) closeAppSidebar();
+        else openAppSidebar();
+      });
+      if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeAppSidebar);
+
+      // Mobile edge-swipe gestures: swipe right from the left edge to open,
+      // swipe left from the drawer or its backdrop to close.
+      function isSidebarSwipeEdge(x) {
+        return x <= Math.min(64, window.innerWidth * 0.18);
+      }
+      let sidebarSwipeStart = null;
+      let suppressSidebarClick = false;
+      let suppressSidebarClickTarget = null;
+      let suppressSidebarClickTimer = 0;
+
+      document.addEventListener("touchstart", event => {
+        if (!sidebarBreakpoint.matches || !event.touches || event.touches.length !== 1) {
+          sidebarSwipeStart = null;
+          return;
+        }
+        const touch = event.touches[0];
+        const isOpen = appShell && appShell.classList.contains("sidebar-open");
+        const startedInSidebar = appSidebar && appSidebar.contains(event.target);
+        const startedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(event.target);
+        const mode = isOpen && (startedInSidebar || startedOnBackdrop)
+          ? "close"
+          : (!isOpen && isSidebarSwipeEdge(touch.clientX) ? "open" : null);
+        sidebarSwipeStart = mode ? { x: touch.clientX, y: touch.clientY, mode, target: event.target } : null;
+      }, { passive: true });
+
+      document.addEventListener("touchmove", event => {
+        if (!sidebarSwipeStart || !event.touches || event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        const deltaX = touch.clientX - sidebarSwipeStart.x;
+        const deltaY = touch.clientY - sidebarSwipeStart.y;
+        const intendedDirection = sidebarSwipeStart.mode === "open" ? deltaX > 0 : deltaX < 0;
+        if (intendedDirection && Math.abs(deltaX) > 12 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15 && event.cancelable) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("touchend", event => {
+        if (!sidebarSwipeStart || !event.changedTouches || event.changedTouches.length !== 1) {
+          sidebarSwipeStart = null;
+          return;
+        }
+        const start = sidebarSwipeStart;
+        sidebarSwipeStart = null;
+        if (!sidebarBreakpoint.matches) return;
+        const touch = event.changedTouches[0];
+        const deltaX = touch.clientX - start.x;
+        const deltaY = touch.clientY - start.y;
+        const isHorizontalSwipe = Math.abs(deltaX) >= 64 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15;
+        const isCorrectDirection = start.mode === "open" ? deltaX > 0 : deltaX < 0;
+        if (!isHorizontalSwipe || !isCorrectDirection) return;
+        if (event.cancelable) event.preventDefault();
+        suppressSidebarClick = true;
+        suppressSidebarClickTarget = start.target || null;
+        window.clearTimeout(suppressSidebarClickTimer);
+        suppressSidebarClickTimer = window.setTimeout(() => {
+          suppressSidebarClick = false;
+          suppressSidebarClickTarget = null;
+        }, 500);
+        if (start.mode === "open") openAppSidebar();
+        else closeAppSidebar();
+      }, { passive: false });
+
+      document.addEventListener("touchcancel", () => {
+        sidebarSwipeStart = null;
+      }, { passive: true });
+
+      document.addEventListener("click", event => {
+        if (!suppressSidebarClick) return;
+        const target = event.target;
+        const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+        const originatedInSidebar = appSidebar && appSidebar.contains(target);
+        const originatedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(target);
+        const originatedOnSwipeTarget = suppressSidebarClickTarget
+          && (target === suppressSidebarClickTarget || path.includes(suppressSidebarClickTarget));
+        if (originatedInSidebar || originatedOnBackdrop || originatedOnSwipeTarget) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+        }
+        suppressSidebarClick = false;
+        suppressSidebarClickTarget = null;
+        window.clearTimeout(suppressSidebarClickTimer);
+      }, true);
+
+      syncSidebarAccessibility();
+      if (sidebarBreakpoint.addEventListener) {
+        sidebarBreakpoint.addEventListener("change", () => {
+          closeAppSidebar();
+          syncSidebarAccessibility();
+        });
+      }
+      const wishlistTools = $("wishlistTools");
+      const wishlistToolsToggle = wishlistTools ? wishlistTools.querySelector(":scope > summary") : null;
+      const wishlistToolsPopover = wishlistTools ? wishlistTools.querySelector(":scope > .wishlist-tools-popover") : null;
+      function syncWishlistToolsPopover() {
+        if (!wishlistTools || !wishlistToolsPopover) return;
+        const isOpen = wishlistTools.open;
+        wishlistToolsPopover.hidden = !isOpen;
+        if (wishlistToolsToggle) wishlistToolsToggle.setAttribute("aria-expanded", String(isOpen));
+      }
+      if (wishlistTools) wishlistTools.addEventListener("toggle", syncWishlistToolsPopover);
+      syncWishlistToolsPopover();
+
+      function closeTransientMenus(restoreFocus = false) {
+        const selector = "#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]";
+        const activeOwner = document.activeElement && document.activeElement.closest
+          ? document.activeElement.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure")
+          : null;
+        const openDetails = [...document.querySelectorAll(selector)];
+        openDetails.forEach(details => {
+          details.open = false;
+          if (details.id === "wishlistTools") syncWishlistToolsPopover();
+        });
+        if (restoreFocus && activeOwner) {
+          const summary = activeOwner.querySelector(":scope > summary");
+          if (summary) summary.focus({ preventScroll: true });
+        }
+      }
+
+      document.addEventListener("pointerdown", event => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        const interactedDetails = target.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure");
+        document.querySelectorAll("#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]").forEach(details => {
+          if (details === interactedDetails) return;
+
+          // A select or search field inside the closing popover can otherwise
+          // retain focus after the whole details panel becomes display:none.
+          const activeElement = document.activeElement;
+          if (activeElement && details.contains(activeElement) && typeof activeElement.blur === "function") {
+            activeElement.blur();
+          }
+          details.open = false;
+          if (details.id === "wishlistTools") syncWishlistToolsPopover();
+        });
+      }, true);
+
+      document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        closeAppSidebar();
+        closeTransientMenus(true);
+      });
+
+
+
+      const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      function getCurrentTelegramId() {
+        const telegramId = telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.user
+          ? telegram.initDataUnsafe.user.id
+          : null;
+        return telegramId === null || telegramId === undefined ? null : String(telegramId);
+      }
+
+      const THEME_STORAGE_KEY = "our-wishlist-theme-v1";
+      const themeToggle = $("themeToggle");
+      const themeToggleIcon = $("themeToggleIcon");
+
+      function applyTelegramTheme() {
+        if (!telegram) return;
+        const isLight = document.documentElement.dataset.theme === "light";
+        try {
+          if (typeof telegram.setHeaderColor === "function") {
+            telegram.setHeaderColor(isLight ? "#fff5f8" : "#101014");
+          }
+          if (typeof telegram.setBackgroundColor === "function") {
+            telegram.setBackgroundColor(isLight ? "#fff5f8" : "#101014");
+          }
+        } catch (error) {
+          console.warn("Не удалось обновить цвета Telegram:", error);
+        }
+      }
+
+      function applyTheme(theme, options = {}) {
+        const nextTheme = theme === "light" ? "light" : "dark";
+        const isDark = nextTheme === "dark";
+        document.documentElement.dataset.theme = nextTheme;
+
+        updateExperience({ dark: isDark });
+
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.content = isDark ? "#101014" : "#fff5f8";
+        applyTelegramTheme();
+
+        if (options.persist !== false) {
+          try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+          } catch (error) {
+            console.warn("Не удалось сохранить тему приложения:", error);
+          }
+        }
+      }
+
+      bindExperience("theme", () => {
+          const currentTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+          applyTheme(currentTheme === "dark" ? "light" : "dark");
+      });
+
+      window.addEventListener("storage", event => {
+        if (event.key !== THEME_STORAGE_KEY) return;
+        applyTheme(event.newValue === "light" ? "light" : "dark", { persist: false });
+      });
+
+      applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark", { persist: false });
+
+      let supabaseClient = null;
+      let wishes = [];
+      let activeWishFilter = "all";
+      let activeWishSort = elements.sortSelect.value;
+      let activeWishSearch = "";
+      let roomId = null;
+      let inviteCode = null;
+      let channel = null;
+      let realtimeSubscribed = false;
+      let toastTimer = null;
+      let busy = false;
+      let busyAction = null;
+      let appReady = false;
+      let addBusy = false;
+      let copyBusy = false;
+      let shareBusy = false;
+      let disconnectBusy = false;
+      const pendingWishActions = new Set();
+      const recentlyCompletedWishIds = new Set();
+      let editingWishId = null;
+      let currentUserId = null;
+      let presenceUserId = null;
+      let roomProfiles = [];
+      let presenceUsers = new Set();
+      let listLoadSequence = 0;
+      let deletionSyncTimer = null;
+      let deletionSyncBusy = false;
+      const DELETE_SYNC_INTERVAL_MS = 15000;
+
+      const ONBOARDING_STORAGE_KEY = "our-wishlist-onboarding-v1";
+      const onboarding = {
+        root: $("onboardingOverlay"),
+        spotlight: $("onboardingSpotlight"),
+        replay: $("onboardingReplay"),
+        icon: $("onboardingIcon"),
+        kicker: $("onboardingKicker"),
+        counter: $("onboardingCounter"),
+        progress: $("onboardingProgress"),
+        title: $("onboardingTitle"),
+        description: $("onboardingDescription"),
+        back: $("onboardingBack"),
+        next: $("onboardingNext"),
+        skip: $("onboardingSkip"),
+        close: $("onboardingClose")
+      };
+      const onboardingSteps = [
+        {
+          icon: "✿", kicker: "РАДЫ ВАС ВИДЕТЬ", title: "Мечты становятся ближе вместе",
+          description: "OurWishlist — место для идей, планов и маленьких радостей. За минуту покажем, как собрать желания, следить за ними и делиться ими.",
+          view: "wishes", target: null
+        },
+        {
+          icon: "♡", kicker: "ШАГ 1 · ОБЩИЙ СПИСОК", title: "Начните с общего пространства",
+          description: "Создайте новый список или введите код приглашения. После подключения желания и изменения будут синхронизироваться у обоих участников.",
+          view: "connection", target: "connection"
+        },
+        {
+          icon: "✧", kicker: "ШАГ 2 · ДОБАВЛЯЙТЕ МЕЧТЫ", title: "Записывайте всё, чего хочется",
+          description: "Нажмите «Добавить мечту», укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
+          view: "wishes", target: "#addWishToggle"
+        },
+        {
+          icon: "✿", kicker: "ШАГ 3 · ВАЖНОЕ В ПЕРВУЮ ОЧЕРЕДЬ", title: "Выделяйте самые желанные идеи",
+          description: "В меню ⋯ на карточке можно изменить приоритет, отредактировать или удалить желание. Поиск и сортировка помогут быстро найти нужное.",
+          view: "wishes", target: "priority"
+        },
+        {
+          icon: "❀", kicker: "ШАГ 4 · ОТМЕЧАЙТЕ МОМЕНТЫ", title: "Смотрите, как мечты сбываются",
+          description: "Когда желание исполнится, нажмите круглую галочку слева от карточки. Полоса прогресса покажет, сколько уже получилось.",
+          view: "wishes", target: "#wishProgress"
+        }
+      ];
+      let onboardingStepIndex = 0;
+      let onboardingPreviousView = "wishes";
+      let onboardingHasOpened = false;
+      let onboardingFocusBeforeOpen = null;
+
+      function getCurrentAppViewName() {
+        return Object.entries(appViews).find(([, node]) => !node.hidden)?.[0] || "wishes";
+      }
+
+      function resolveOnboardingTarget(step) {
+        if (step.target === "connection") {
+          if (roomId && !elements.inviteWrap.hidden) return elements.inviteWrap;
+          if (roomId) return document.querySelector("#viewConnection .connection-members") || elements.status;
+          return elements.create;
+        }
+        if (step.target === "priority") {
+          const menuTrigger = elements.list.querySelector(".wish-more-button");
+          if (menuTrigger) return menuTrigger.closest(".wish") || menuTrigger;
+          return elements.addWishToggle;
+        }
+        return step.target ? document.querySelector(step.target) : null;
+      }
+
+      function positionOnboardingCard(target) {
+        if (!target || !sidebarBreakpoint.matches) {
+          onboarding.root.removeAttribute("data-card-position");
+          return;
+        }
+        const rect = target.getBoundingClientRect();
+        onboarding.root.dataset.cardPosition = rect.top + rect.height / 2 > window.innerHeight * .52 ? "top" : "bottom";
+      }
+
+      function updateOnboardingSpotlight(target) {
+        if (!target || onboarding.root.hidden) return;
+        const rect = target.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+          onboarding.root.classList.add("is-intro");
+          onboarding.spotlight.style.display = "none";
+          onboarding.root.removeAttribute("data-card-position");
+          return;
+        }
+        const inset = 6;
+        onboarding.root.classList.remove("is-intro");
+        onboarding.spotlight.style.top = Math.max(4, rect.top - inset) + "px";
+        onboarding.spotlight.style.left = Math.max(4, rect.left - inset) + "px";
+        onboarding.spotlight.style.width = Math.min(window.innerWidth - 8, rect.width + inset * 2) + "px";
+        onboarding.spotlight.style.height = Math.min(window.innerHeight - 8, rect.height + inset * 2) + "px";
+        positionOnboardingCard(target);
+      }
+
+      function renderOnboardingStep() {
+        const step = onboardingSteps[onboardingStepIndex];
+        if (!step) return;
+        if (getCurrentAppViewName() !== step.view) setAppView(step.view);
+        let description = step.description;
+        if (onboardingStepIndex === 1 && roomId) {
+          description = "Общий список уже подключён. Здесь можно посмотреть участников и скопировать или отправить код приглашения. Все изменения видны обоим.";
+        }
+        if (onboardingStepIndex === 2 && !roomId) {
+          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить мечту», укажите название и при желании добавьте описание, ссылку или приоритет.";
+        }
+        if (onboardingStepIndex === 3 && !elements.list.querySelector(".wish-more-button")) {
+          description = "После подключения списка добавьте желание. В меню ⋯ на его карточке можно выбрать приоритет, отредактировать или удалить запись. Поиск и сортировка помогут найти нужное.";
+        }
+        updateCoach({ index: onboardingStepIndex, total: onboardingSteps.length, icon: step.icon, kicker: step.kicker, title: step.title, description });
+
+        const target = resolveOnboardingTarget(step);
+        if (!target) {
+          onboarding.root.classList.add("is-intro");
+          onboarding.spotlight.style.display = "none";
+          onboarding.root.removeAttribute("data-card-position");
+          return;
+        }
+        target.scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+        });
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => updateOnboardingSpotlight(target)));
+      }
+
+      function finishOnboarding() {
+        try {
+          window.localStorage.setItem(ONBOARDING_STORAGE_KEY, "completed");
+        } catch (error) {
+          console.warn("Не удалось сохранить статус обучения:", error);
+        }
+        updateCoach({ open: false });
+        onboarding.root.classList.add("is-intro");
+        onboarding.spotlight.removeAttribute("style");
+        onboarding.root.removeAttribute("data-card-position");
+        document.body.classList.remove("onboarding-active");
+        setAppView(onboardingPreviousView);
+        if (onboarding.replay) onboarding.replay.focus();
+      }
+
+      function openOnboarding() {
+        if (onboarding.root.hidden === false) return;
+        onboardingPreviousView = getCurrentAppViewName();
+        onboardingFocusBeforeOpen = document.activeElement;
+        onboardingStepIndex = 0;
+        onboardingHasOpened = true;
+        document.body.classList.add("onboarding-active");
+        updateCoach({ open: true });
+        renderOnboardingStep();
+        onboarding.next.focus();
+      }
+
+      function maybeStartOnboarding() {
+        if (onboardingHasOpened) return;
+        try {
+          if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === "completed") return;
+        } catch (_) {}
+        onboardingHasOpened = true;
+        window.requestAnimationFrame(() => openOnboarding());
+      }
+
+      bindExperience("replay", openOnboarding);
+      bindExperience("next", () => {
+        if (onboardingStepIndex >= onboardingSteps.length - 1) {
+          finishOnboarding();
+          return;
+        }
+        onboardingStepIndex += 1;
+        renderOnboardingStep();
+      });
+      bindExperience("back", () => {
+        if (onboardingStepIndex === 0) return;
+        onboardingStepIndex -= 1;
+        renderOnboardingStep();
+      });
+      bindExperience("finish", finishOnboarding);
+      onboarding.root.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finishOnboarding();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const focusable = [...onboarding.root.querySelectorAll("button:not([hidden]):not(:disabled)")];
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+      window.addEventListener("resize", () => {
+        if (onboarding.root.hidden) return;
+        window.requestAnimationFrame(() => updateOnboardingSpotlight(resolveOnboardingTarget(onboardingSteps[onboardingStepIndex])));
+      });
+
+      function createId() {
+        return window.crypto && crypto.randomUUID
+          ? crypto.randomUUID()
+          : "wish-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      }
+
+      function makeStarterWishes() {
+        return STARTER_WISHES.map(text => ({ id: createId(), text, done: false, priority: 2 }));
+      }
+
+      function showToast(message) {
+        updateExperience({ toast: message, toastVisible: true });
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => updateExperience({ toastVisible: false }), 2200);
+      }
+
+      function updateActionButtons() {
+        const disabled = !appReady || busy || disconnectBusy;
+        const exitDisabled = disabled || addBusy || copyBusy || shareBusy || pendingWishActions.size > 0;
+        updateRoomUi({ disabled, exitDisabled, disconnectBusy, creating: busy && busyAction === "create",
+          joining: busy && busyAction === "join", copying: copyBusy, sharing: shareBusy });
+        // Keep the composer editable even before a shared room is connected.
+        // This lets users prepare a wish first; saving still requires roomId.
+        elements.submit.disabled = addBusy || disabled;
+        elements.input.disabled = addBusy;
+        elements.wishUrlInput.disabled = addBusy;
+        elements.descriptionInput.disabled = addBusy;
+        elements.priorityInput.disabled = addBusy;
+        if (elements.wishRoomHint) {
+          elements.wishRoomHint.hidden = !appReady || Boolean(roomId) || busy || disconnectBusy;
+        }
+        const submitGlyph = elements.submit.querySelector("span");
+        if (submitGlyph) {
+          submitGlyph.textContent = addBusy ? "…" : "✓";
+        } else {
+          elements.submit.textContent = addBusy ? "…" : "✓";
+        }
+        elements.submit.setAttribute("aria-label", addBusy ? "Добавляем желание" : "Добавить желание");
+      }
+
+      function setBusy(value, action = null) {
+        busy = value;
+        busyAction = value ? action : null;
+        updateActionButtons();
+      }
+
+      function setAddBusy(value) {
+        addBusy = value;
+        elements.form.setAttribute("aria-busy", String(value));
+        updateActionButtons();
+      }
+
+      function getFriendlyError(error, fallback) {
+        const message = String(error && error.message ? error.message : "").trim();
+        const code = String(error && error.code ? error.code : "");
+        const normalized = (message + " " + code).toLowerCase();
+        if (normalized.includes("already has two") || message.includes("уже два участника")) {
+          return "В списке уже два участника.";
+        }
+        if (normalized.includes("invalid") && normalized.includes("session")) {
+          return "Сессия устарела. Закрой и снова открой приложение в Telegram.";
+        }
+        if (normalized.includes("permission denied") || normalized.includes("row-level security") || code === "42501") {
+          return "Не хватает прав для этого действия. Попробуй открыть приложение заново.";
+        }
+        if (normalized.includes("failed to fetch") || normalized.includes("network") || normalized.includes("load failed")) {
+          return "Нет связи с сервером. Проверь интернет и повтори попытку.";
+        }
+        if (message.includes("Не удалось привязать текущий Telegram-аккаунт") || message.includes("новую сессию") || message.includes("сессию приложения")) return message;
+        if (message.includes("Неверный код приглашения")) return "Код приглашения не найден. Проверь его и попробуй снова.";
+        // Do not surface raw PostgREST/PostgreSQL diagnostics to end users.
+        return fallback;
+      }
+
+      function renderListLoading(message = "Загружаем ваши желания…") {
+        paintWishList(elements.list, { kind: "loading", message });
+        elements.list.setAttribute("aria-busy", "true");
+      }
+
+      function renderListError(message = "Проверь подключение и попробуй открыть приложение снова.") {
+        paintWishList(elements.list, { kind: "error", message });
+        elements.list.setAttribute("aria-busy", "false");
+      }
+
+      function updateConnectionUI(connected) {
+        updateRoomUi({
+          status: connected ? "Подключено 💗" : "Не подключено",
+          phase: connected ? "connected" : "idle",
+          hint: connected
+            ? "Это общий список. Изменения будут видны обоим участникам."
+            : "Создай общий список и отправь код приглашения второму человеку.",
+          connected, code: connected ? inviteCode || "" : "", exitOpen: false
+        });
+        updateActionButtons();
+      }
+
+      function focusWishTarget(target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({
+          block: "start",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+        });
+      }
+
+      function showWishes(filter, wishId) {
+        if (activeWishFilter !== filter || activeWishSearch) {
+          activeWishSearch = "";
+          elements.searchInput.value = "";
+          setWishFilter(filter);
+        }
+        const target = wishId && Array.from(elements.list.children).find(row => row.dataset.wishId === wishId);
+        focusWishTarget(target || $("wishListTitle"));
+      }
+
+      bindDashboard(showWishes, () => {
+        elements.addWishDisclosure.open = true;
+        if (!elements.input.disabled) elements.input.focus();
+      });
+
+      function wishCreatedTime(wish) {
+        return Date.parse(wish.created_at || "") || 0;
+      }
+
+      function updateProgress() {
+        let priority;
+        let completed = 0;
+        const latest = [];
+        for (const wish of wishes) {
+          if (wish.done) completed++;
+          const time = wishCreatedTime(wish);
+          const first = latest[0];
+          if (!first || time >= wishCreatedTime(first)) latest.unshift(wish);
+          else if (!latest[1] || time >= wishCreatedTime(latest[1])) latest[1] = wish;
+          if (latest.length > 2) latest.length = 2;
+          const rank = priority ? compareWishPriority(wish, priority) : -1;
+          if (!wish.done && (!priority || rank < 0 || (rank === 0 && time >= wishCreatedTime(priority)))) priority = wish;
+        }
+        updateDashboard({ total: wishes.length, completed, priority, recent: latest });
+      }
+
+      function sparkleAt(targetOrRect) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.visibilityState === "hidden") return;
+        const rect = targetOrRect && typeof targetOrRect.getBoundingClientRect === "function"
+          ? targetOrRect.getBoundingClientRect()
+          : targetOrRect;
+        if (!rect || !rect.width || !rect.height) return;
+        const compact = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+        const symbols = compact ? ["✿", "✧", "♡", "❀"] : ["✿", "✧", "♡", "✽", "❀", "✦", "·"];
+        const radii = [38, 48, 42, 52, 36, 47, 40];
+        const burst = document.createDocumentFragment();
+        const particles = [];
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        symbols.forEach((symbol, index) => {
+          const angle = (Math.PI * 2 * index / symbols.length) - Math.PI / 2;
+          const particle = document.createElement("span");
+          particle.className = "celebration-particle";
+          particle.textContent = symbol;
+          particle.style.left = centerX + "px";
+          particle.style.top = centerY + "px";
+          particle.style.setProperty("--burst-x", (Math.cos(angle) * radii[index]) + "px");
+          particle.style.setProperty("--burst-y", (Math.sin(angle) * radii[index]) + "px");
+          particle.style.setProperty("--burst-rotation", ((index % 2 ? 1 : -1) * (22 + index * 7)) + "deg");
+          burst.appendChild(particle);
+          particles.push(particle);
+          particle.addEventListener("animationend", () => particle.remove(), { once: true });
+        });
+        elements.sparkles.appendChild(burst);
+        window.setTimeout(() => particles.forEach(particle => particle.remove()), 780);
+      }
+
+      function updateFilterControls() {
+        elements.filterSelect.value = activeWishFilter;
+      }
+
+      function setWishFilter(filter) {
+        if (!["all", "active", "done"].includes(filter)) return;
+        activeWishFilter = filter;
+        render();
+      }
+
+      function setWishSort(sort) {
+        if (!["newest", "oldest", "active-first", "done-first", "priority-first"].includes(sort)) return;
+        activeWishSort = sort;
+        render();
+      }
+
+      function compareWishPriority(a, b) {
+        const priorityA = [1, 2, 3].includes(Number(a.priority)) ? Number(a.priority) : 2;
+        const priorityB = [1, 2, 3].includes(Number(b.priority)) ? Number(b.priority) : 2;
+        return priorityB - priorityA;
+      }
+
+      function getSortedWishes(items) {
+        const sorted = items.slice();
+        const getTime = wish => {
+          const value = Date.parse(wish.created_at || "");
+          return Number.isFinite(value) ? value : 0;
+        };
+
+        sorted.sort((a, b) => {
+          if (activeWishSort === "newest") return getTime(b) - getTime(a);
+          if (activeWishSort === "oldest") return getTime(a) - getTime(b);
+          if (activeWishSort === "active-first" && a.done !== b.done) {
+            return Number(a.done) - Number(b.done);
+          }
+          if (activeWishSort === "done-first" && a.done !== b.done) {
+            return Number(b.done) - Number(a.done);
+          }
+          if (activeWishSort === "priority-first") {
+            if (a.done !== b.done) return Number(a.done) - Number(b.done);
+            const priorityDifference = compareWishPriority(a, b);
+            if (priorityDifference) return priorityDifference;
+            return getTime(b) - getTime(a);
+          }
+          return getTime(a) - getTime(b);
+        });
+        return sorted;
+      }
+
+      function normalizeWishUrl(value) {
+        const raw = String(value || "").trim();
+        if (!raw) return "";
+        if (raw.length > 2048) return null;
+
+        const candidate = /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : "https://" + raw;
+        try {
+          const parsed = new URL(candidate);
+          if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) return null;
+          if (parsed.username || parsed.password) return null;
+          return parsed.href;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function updateSearchClearButton() {
+        if (elements.searchClear) {
+          elements.searchClear.hidden = !elements.searchInput.value;
+        }
+      }
+
+      function render() {
+        updateSearchClearButton();
+        if (elements.sidebarWishCount) elements.sidebarWishCount.textContent = String(wishes.length);
+        updateFilterControls();
+        if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
+        const searchTerm = activeWishSearch.trim().toLocaleLowerCase();
+        if (!wishes.length) {
+          paintWishList(elements.list, {
+            kind: "empty", initial: true, icon: "🌷", title: "Пока пусто…",
+            message: "Добавьте желание, которое хотите исполнить вместе."
+          });
+          updateProgress();
+          return;
+        }
+        const visibleWishes = getSortedWishes(wishes.filter(wish => {
+          const matchesFilter = activeWishFilter === "all" ||
+            (activeWishFilter === "active" && !wish.done) ||
+            (activeWishFilter === "done" && wish.done);
+          return matchesFilter && (!searchTerm ||
+            (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm));
+        }));
+        if (!visibleWishes.length) {
+          paintWishList(elements.list, {
+            kind: "empty", initial: false,
+            icon: searchTerm ? "🔎" : (activeWishFilter === "active" ? "🎉" : "🌱"),
+            title: searchTerm ? "Ничего не найдено"
+              : (activeWishFilter === "active" ? "Все желания уже выполнены!" : "Пока нет выполненных желаний"),
+            message: searchTerm ? "Попробуй изменить запрос или переключить фильтр."
+              : (activeWishFilter === "active" ? "Можно добавить новую мечту или посмотреть выполненные."
+                : "Отмечайте желания галочкой, когда они исполнятся.")
+          });
+          updateProgress();
+          return;
+        }
+        paintWishList(elements.list, {
+          kind: "rows",
+          rows: visibleWishes.map(wish => ({
+            wish,
+            editing: editingWishId === wish.id,
+            pending: pendingWishActions.has(wish.id),
+            completed: recentlyCompletedWishIds.has(wish.id),
+            url: normalizeWishUrl(wish.url) || ""
+          })),
+          actions: {
+            toggle: toggleWish, edit: startEditingWish, save: saveWishEdit, cancel: cancelEditingWish,
+            remove: deleteWish, prioritize: updateWishPriority, openLink: openReactWishLink
+          }
+        });
+        updateProgress();
+      }
+
+      function openReactWishLink(event, url) {
+        if (!telegram) return;
+        const host = new URL(url).hostname.toLowerCase();
+        const open = ["t.me", "telegram.me", "telegram.dog"].includes(host)
+          ? telegram.openTelegramLink : telegram.openLink;
+        if (typeof open !== "function") return;
+        event.preventDefault();
+        try { open.call(telegram, url); } catch (error) {
+          console.warn("Не удалось открыть ссылку через Telegram:", error);
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      }
+
+      async function ensureSignedIn() {
+        const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (sessionData.session) return sessionData.session;
+        const { data, error } = await supabaseClient.auth.signInAnonymously();
+        if (error) throw error;
+        return data.session;
+      }
+
+      async function apiCall(action, extra = {}) {
+        const initData = telegram && telegram.initData ? telegram.initData : "";
+        if (!initData) throw new Error("Открой приложение через Telegram, чтобы включить профили и уведомления.");
+        const { data, error } = await supabaseClient.functions.invoke("ourwishlist-api", {
+          body: { action, initData, ...extra }
+        });
+        if (error) throw error;
+        if (data && data.error) throw new Error(data.error);
+        return data;
+      }
+
+      async function registerTelegramProfile() {
+        if (!telegram || !telegram.initData) return null;
+
+        // A phone may already have the selected room locally. Share that
+        // preference with the server only when the saved room is tagged to
+        // the currently verified Telegram account.
+        let savedActiveRoomId = null;
+        try {
+          const savedRoom = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null");
+          const telegramId = getCurrentTelegramId();
+          if (savedRoom && savedRoom.roomId && telegramId &&
+              String(savedRoom.telegramId || "") === telegramId) {
+            savedActiveRoomId = String(savedRoom.roomId);
+          }
+        } catch (_) {}
+        const registrationExtra = savedActiveRoomId ? { activeRoomId: savedActiveRoomId } : {};
+
+        try {
+          return await apiCall("register", registrationExtra);
+        } catch (error) {
+          // A WebView can be reused after the user switches Telegram accounts.
+          // Retry only the exact, server-verified identity conflict.
+          const response = error && error.context;
+          const status = Number((response && response.status) || (error && error.status) || 0);
+          let payload = null;
+          if (response && typeof response.clone === "function") {
+            try {
+              payload = await response.clone().json();
+            } catch (_) {}
+          }
+          const serverMessage = payload && typeof payload.error === "string" ? payload.error : "";
+          const isTelegramAccountConflict =
+            status === 409 &&
+            serverMessage.includes("Эта сессия уже привязана к другому Telegram-аккаунту");
+
+          if (!isTelegramAccountConflict) throw error;
+
+          console.info("Обнаружена смена Telegram-аккаунта. Создаём отдельную сессию для этого устройства.");
+          const { error: signOutError } = await supabaseClient.auth.signOut({ scope: "local" });
+          if (signOutError) {
+            throw new Error("Не удалось безопасно сменить сессию приложения. Закрой и снова открой OurWishlist.");
+          }
+
+          let nextSession;
+          try {
+            const { data, error: signInError } = await supabaseClient.auth.signInAnonymously();
+            if (signInError) throw signInError;
+            nextSession = data && data.session;
+          } catch (signInError) {
+            console.error("Не удалось создать новую сессию после смены Telegram-аккаунта:", signInError);
+            throw new Error("Не удалось создать новую сессию для этого Telegram-аккаунта. Повтори открытие приложения.");
+          }
+
+          if (!nextSession || !nextSession.user || !nextSession.user.id) {
+            throw new Error("Сервер не вернул новую сессию. Закрой и снова открой OurWishlist.");
+          }
+          currentUserId = nextSession.user.id;
+
+          // Room selection is device-local. Do not carry the previous Telegram
+          // account's active room or dismissal state into the new account.
+          try {
+            localStorage.removeItem(ROOM_STORAGE_KEY);
+            localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
+          } catch (storageError) {
+            console.warn("Не удалось очистить локальный выбор общего списка:", storageError);
+          }
+
+          try {
+            return await apiCall("register");
+          } catch (retryError) {
+            console.error("Не удалось зарегистрировать новый Telegram-сеанс:", retryError);
+            throw new Error("Не удалось привязать текущий Telegram-аккаунт. Закрой и снова открой приложение.");
+          }
+        }
+      }
+
+      async function refreshRoomProfiles() {
+        const requestedRoomId = roomId;
+        if (!requestedRoomId || !telegram || !telegram.initData) {
+          renderParticipants();
+          return;
+        }
+        try {
+          const result = await apiCall("profiles", { roomId: requestedRoomId });
+          if (roomId !== requestedRoomId) return;
+          roomProfiles = Array.isArray(result.profiles) ? result.profiles : [];
+          renderParticipants();
+        } catch (error) {
+          if (roomId !== requestedRoomId) return;
+          console.warn("Не удалось загрузить профили участников:", error);
+          renderParticipants();
+        }
+      }
+
+      function renderParticipants() {
+        const profiles = roomProfiles.slice();
+        for (const id of ["homeParticipantsCount", "connectionParticipantsCount"]) {
+          const node = $(id);
+          if (node) node.textContent = profiles.length + " из 2";
+        }
+        for (const id of ["homeParticipantList", "connectionParticipantList"]) {
+          const node = $(id);
+          if (node) paintParticipants(node, profiles, presenceUsers);
+        }
+      }
+
+      async function notifyRoom(event, wishText) {
+        if (!roomId || !telegram || !telegram.initData) return;
+        try {
+          const result = await apiCall("notify", { roomId, event, wishText });
+          if (result && result.reason === "recipient_not_linked") {
+            console.info("У второго участника пока не подключены уведомления.");
+          }
+        } catch (error) {
+          console.warn("Не удалось отправить уведомление:", error);
+        }
+      }
+
+      function normalizeWishRow(item) {
+        return {
+          id: item.id,
+          text: item.text,
+          done: Boolean(item.done),
+          url: item.url || null,
+          description: item.description || "",
+          priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
+          created_at: item.created_at || null
+        };
+      }
+
+      function wishSnapshotsEqual(first, second) {
+        return first.length === second.length && first.every((wish, index) => {
+          const other = second[index];
+          return other &&
+            wish.id === other.id &&
+            wish.text === other.text &&
+            Boolean(wish.done) === Boolean(other.done) &&
+            (wish.url || null) === (other.url || null) &&
+            (wish.description || "") === (other.description || "") &&
+            Number(wish.priority || 2) === Number(other.priority || 2) &&
+            (wish.created_at || null) === (other.created_at || null);
+        });
+      }
+
+      async function loadRoomItems() {
+        const requestedRoomId = roomId;
+        if (!requestedRoomId) return;
+        const requestSequence = ++listLoadSequence;
+        elements.list.setAttribute("aria-busy", "true");
+        try {
+          const { data, error } = await supabaseClient
+            .from("wishlist_items")
+            .select("id, text, done, url, description, priority, created_at")
+            .eq("room_id", requestedRoomId)
+            .order("created_at", { ascending: true });
+          if (error) throw error;
+          if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
+          wishes = (data || []).map(normalizeWishRow);
+          render();
+        } finally {
+          if (requestSequence === listLoadSequence && requestedRoomId === roomId) {
+            elements.list.setAttribute("aria-busy", "false");
+          }
+        }
+      }
+
+      function applyRealtimeChange(payload) {
+        const eventType = payload && payload.eventType;
+        const row = payload && payload.new ? payload.new : null;
+
+        if (eventType === "DELETE") {
+          const deletedId = payload.old && payload.old.id;
+          if (!deletedId) {
+            loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+            return;
+          }
+          listLoadSequence += 1;
+          if (editingWishId === deletedId) editingWishId = null;
+          const nextWishes = wishes.filter(item => item.id !== deletedId);
+          if (nextWishes.length !== wishes.length) {
+            wishes = nextWishes;
+            render();
+          }
+          elements.list.setAttribute("aria-busy", "false");
+          return;
+        }
+
+        if ((eventType === "INSERT" || eventType === "UPDATE") && row && row.id) {
+          listLoadSequence += 1;
+          const index = wishes.findIndex(item => item.id === row.id);
+          if (index === -1 && eventType === "UPDATE") {
+            loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+            return;
+          }
+          const updatedWish = {
+            id: row.id,
+            text: row.text,
+            done: Boolean(row.done),
+            url: row.url || null,
+            description: row.description || "",
+            priority: [1, 2, 3].includes(Number(row.priority)) ? Number(row.priority) : 2,
+            created_at: row.created_at || (index !== -1 ? wishes[index].created_at : null)
+          };
+          if (index === -1) wishes.push(updatedWish);
+          else wishes[index] = updatedWish;
+          render();
+          elements.list.setAttribute("aria-busy", "false");
+          return;
+        }
+
+        loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
+      }
+
+      // Realtime is the primary sync path. While its channel is unavailable,
+      // reconcile the complete server snapshot so INSERT and UPDATE events are
+      // recovered too, not only missed DELETE events.
+      async function syncDeletedWishes() {
+        const requestedRoomId = roomId;
+        if (!requestedRoomId || document.hidden || deletionSyncBusy) return;
+        if (!realtimeSubscribed && (editingWishId || pendingWishActions.size > 0)) return;
+        deletionSyncBusy = true;
+        try {
+          const useFullSnapshot = !realtimeSubscribed;
+          const { data, error } = await supabaseClient
+            .from("wishlist_items")
+            .select(useFullSnapshot
+              ? "id, text, done, url, description, priority, created_at"
+              : "id")
+            .eq("room_id", requestedRoomId)
+            .order("created_at", { ascending: true });
+          if (error) throw error;
+          if (roomId !== requestedRoomId) return;
+
+          if (useFullSnapshot) {
+            const serverWishes = (data || []).map(normalizeWishRow);
+            if (!wishSnapshotsEqual(wishes, serverWishes)) {
+              wishes = serverWishes;
+              if (editingWishId && !wishes.some(item => item.id === editingWishId)) editingWishId = null;
+              render();
+            }
+            return;
+          }
+
+          const existingIds = new Set((data || []).map(item => item.id));
+          const remainingWishes = wishes.filter(item => existingIds.has(item.id));
+          if (remainingWishes.length !== wishes.length) {
+            if (editingWishId && !existingIds.has(editingWishId)) editingWishId = null;
+            wishes = remainingWishes;
+            render();
+          }
+        } catch (error) {
+          console.warn("Не удалось выполнить фоновую сверку списка:", error);
+        } finally {
+          deletionSyncBusy = false;
+        }
+      }
+
+      function startDeletionSync() {
+        if (deletionSyncTimer !== null) clearInterval(deletionSyncTimer);
+        deletionSyncTimer = setInterval(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS);
+        syncDeletedWishes();
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        syncAmbientMotion();
+        if (!document.hidden) syncDeletedWishes();
+      });
+      window.addEventListener("focus", syncDeletedWishes);
+      window.addEventListener("online", syncDeletedWishes);
+
+      async function subscribeToRoom() {
+        const requestedRoomId = roomId;
+        const previousChannel = channel;
+        channel = null;
+        realtimeSubscribed = false;
+        if (previousChannel) await supabaseClient.removeChannel(previousChannel);
+        if (!requestedRoomId || roomId !== requestedRoomId) return;
+
+        presenceUsers = new Set();
+        const roomChannel = supabaseClient
+          .channel("wishlist-room-" + requestedRoomId, {
+            config: { presence: { key: presenceUserId || currentUserId || "guest" } }
+          });
+        channel = roomChannel;
+        const isCurrentChannel = () => channel === roomChannel && roomId === requestedRoomId;
+
+        roomChannel
+          .on("postgres_changes", {
+            event: "INSERT", schema: "public", table: "wishlist_items",
+            filter: "room_id=eq." + requestedRoomId
+          }, payload => {
+            if (isCurrentChannel()) applyRealtimeChange(payload);
+          })
+          .on("postgres_changes", {
+            event: "UPDATE", schema: "public", table: "wishlist_items",
+            filter: "room_id=eq." + requestedRoomId
+          }, payload => {
+            if (isCurrentChannel()) applyRealtimeChange(payload);
+          })
+          .on("postgres_changes", {
+            event: "DELETE", schema: "public", table: "wishlist_items"
+          }, payload => {
+            if (isCurrentChannel()) applyRealtimeChange(payload);
+          })
+          .on("presence", { event: "sync" }, () => {
+            if (!isCurrentChannel()) return;
+            const state = roomChannel.presenceState();
+            const ids = Object.values(state).flat().map(meta => meta.user_id).filter(Boolean);
+            presenceUsers = new Set(ids);
+            renderParticipants();
+            refreshRoomProfiles();
+          })
+          .subscribe(async status => {
+            if (!isCurrentChannel()) return;
+            const wasSubscribed = realtimeSubscribed;
+            realtimeSubscribed = status === "SUBSCRIBED";
+
+            if (realtimeSubscribed && !wasSubscribed) {
+              try {
+                await loadRoomItems();
+                await refreshRoomProfiles();
+              } catch (error) {
+                console.warn("Не удалось восстановить список после подключения Realtime:", error);
+              }
+            } else if (!realtimeSubscribed && ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+              console.warn("Realtime временно недоступен; включена полная фоновая сверка списка.");
+            }
+
+            if (realtimeSubscribed && currentUserId) {
+              try {
+                const profile = roomProfiles.find(item => item.user_id === (presenceUserId || currentUserId));
+                await roomChannel.track({
+                  user_id: presenceUserId || currentUserId,
+                  display_name: profile ? profile.display_name : "Участник",
+                  online_at: new Date().toISOString()
+                });
+              } catch (error) {
+                console.warn("Не удалось обновить онлайн-статус:", error);
+              }
+            }
+          });
+      }
+
+      async function connectToRoom(id, code) {
+        roomId = id;
+        inviteCode = code || null;
+        localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
+        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode, telegramId: getCurrentTelegramId() }));
+        renderListLoading();
+        try {
+          await loadRoomItems();
+          await refreshRoomProfiles();
+          if (telegram && telegram.initData) {
+            try {
+              await apiCall("set_active_room", { roomId: id });
+            } catch (preferenceError) {
+              // Keep the current device usable if account-level preference
+              // syncing is temporarily unavailable.
+              console.warn("Не удалось синхронизировать выбранный общий список между устройствами:", preferenceError);
+            }
+          }
+          await subscribeToRoom();
+          startDeletionSync();
+          updateConnectionUI(true);
+        } catch (error) {
+          roomId = null;
+          inviteCode = null;
+          updateConnectionUI(false);
+          renderListError("Данные не удалены. Проверь интернет и повтори подключение.");
+          throw error;
+        }
+      }
+
+      function getRestorableRoom(saved, registeredRooms, dismissedRoomId, activeRoomId) {
+        const registeredRoomIds = new Set(
+          Array.isArray(registeredRooms)
+            ? registeredRooms.map(room => room && room.room_id ? String(room.room_id) : null).filter(Boolean)
+            : []
+        );
+        const preferredRoomId = activeRoomId ? String(activeRoomId) : null;
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
+        if (preferredRoomId && preferredRoomId !== dismissedRoomId && registeredRoomIds.has(preferredRoomId)) {
+          // The caller has already checked that the saved room belongs to this Telegram account.
+          const savedCode = savedRoomId === preferredRoomId ? saved.inviteCode || null : null;
+          return { roomId: preferredRoomId, inviteCode: savedCode, source: "account" };
+        }
+
+        if (savedRoomId && savedRoomId !== dismissedRoomId) {
+          return {
+            roomId: savedRoomId,
+            inviteCode: saved.inviteCode || null,
+            source: "saved"
+          };
+        }
+
+        if (Array.isArray(registeredRooms) && registeredRooms.length === 1 && registeredRooms[0].room_id) {
+          const registeredRoomId = String(registeredRooms[0].room_id);
+          if (registeredRoomId !== dismissedRoomId) {
+            return { roomId: registeredRoomId, inviteCode: null, source: "registered" };
+          }
+        }
+        return null;
+      }
+
+      async function disconnectFromRoom() {
+        if (!roomId || !appReady || busy || disconnectBusy || addBusy || copyBusy || shareBusy || pendingWishActions.size > 0) {
+          return false;
+        }
+
+        const disconnectedRoomId = roomId;
+        disconnectBusy = true;
+        updateActionButtons();
+
+        try {
+          // This is a device-local disconnect. No room, membership or wish rows are changed.
+          localStorage.setItem(DISMISSED_ROOM_STORAGE_KEY, disconnectedRoomId);
+          localStorage.removeItem(ROOM_STORAGE_KEY);
+        } catch (error) {
+          console.error("Не удалось сохранить отключение от общего списка:", error);
+          disconnectBusy = false;
+          updateActionButtons();
+          showToast("Не удалось сохранить выход на этом устройстве. Попробуй ещё раз.");
+          return false;
+        }
+
+        // Invalidate pending reads before detaching the current realtime channel.
+        listLoadSequence += 1;
+        roomId = null;
+        inviteCode = null;
+        wishes = [];
+        roomProfiles = [];
+        presenceUsers = new Set();
+        editingWishId = null;
+
+        if (deletionSyncTimer !== null) {
+          clearInterval(deletionSyncTimer);
+          deletionSyncTimer = null;
+        }
+
+        const previousChannel = channel;
+        channel = null;
+        realtimeSubscribed = false;
+        if (previousChannel && supabaseClient) {
+          try {
+            await supabaseClient.removeChannel(previousChannel);
+          } catch (error) {
+            // Local disconnection is still complete even if the transport is offline.
+            console.warn("Не удалось сразу закрыть канал общего списка:", error);
+          }
+        }
+
+        updateConnectionUI(false);
+        render();
+        updateRoomUi({ hint: "Ты вышел из общего режима на этом устройстве. Сам список и желания сохранены — можно создать новый список или подключиться к другому." });
+        disconnectBusy = false;
+        updateActionButtons();
+        elements.create.focus();
+        showToast("Ты вышел из общего режима. Список сохранён.");
+        return true;
+      }
+
+      async function createRoom() {
+        if (!appReady || busy || disconnectBusy) return;
+        setBusy(true, "create");
+        try {
+          await ensureSignedIn();
+          const { data, error } = await supabaseClient.rpc("create_wishlist_room");
+          if (error) throw error;
+          const result = Array.isArray(data) ? data[0] : data;
+          if (!result || !result.room_id || !result.invite_code) {
+            throw new Error("Supabase вернул неожиданный ответ при создании списка.");
+          }
+          roomId = result.room_id;
+          inviteCode = result.invite_code;
+          const starterRows = makeStarterWishes().map(w => ({
+            room_id: roomId, text: w.text, done: false, priority: w.priority || 2
+          }));
+          const { error: insertError } = await supabaseClient.from("wishlist_items").insert(starterRows);
+          if (insertError) {
+            // The room RPC has already committed. Keep the newly created room usable
+            // even if optional starter examples fail to insert.
+            console.error("Не удалось добавить стартовые желания:", insertError);
+          }
+          await connectToRoom(roomId, inviteCode);
+          showToast(insertError
+            ? "Список создан, но примеры желаний не добавились. Можно сразу записать своё первое желание."
+            : "Общий список создан! Отправь код второму человеку 💌");
+        } catch (error) {
+          console.error(error);
+          showToast("Не получилось создать список: " + getFriendlyError(error, "Проверь подключение и попробуй снова."));
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function joinRoom() {
+        if (!appReady || busy || disconnectBusy) return;
+        const code = elements.inviteInput.value.trim().toUpperCase();
+        if (!code) {
+          showToast("Введи код приглашения");
+          return;
+        }
+        setBusy(true, "join");
+        try {
+          await ensureSignedIn();
+          const { data, error } = await supabaseClient.rpc("join_wishlist_room", {
+            p_invite_code: code
+          });
+          if (error) throw error;
+          const id = typeof data === "string" ? data : (Array.isArray(data) ? data[0] : data);
+          const resolvedId = id && typeof id === "object" ? (id.room_id || id.join_wishlist_room) : id;
+          if (!resolvedId) throw new Error("Код не найден или список уже заполнен.");
+          await connectToRoom(resolvedId, code);
+          showToast("Ты подключён(а) к общему списку 💗");
+        } catch (error) {
+          console.error(error);
+          showToast("Не удалось войти: " + getFriendlyError(error, "Проверь код и подключение."));
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function animateWishArrival(id) {
+        if (id == null || document.hidden || appViews.wishes.hidden ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const row = Array.from(elements.list.children).find(node => node.dataset.wishId === String(id));
+        const content = row?.querySelector(".wish-content");
+        if (!content) return;
+        content.classList.add("wish-arriving");
+        const clear = () => content.classList.remove("wish-arriving");
+        content.addEventListener("animationend", clear, { once: true });
+        window.setTimeout(clear, 350);
+      }
+
+      async function addWish(textValue, urlValue = "", descriptionValue = "", priorityValue = 2) {
+        const cleanText = String(textValue || "").trim().slice(0, 500);
+        const cleanDescription = String(descriptionValue || "").trim().slice(0, 1200);
+        const cleanPriority = [1, 2, 3].includes(Number(priorityValue)) ? Number(priorityValue) : 2;
+        if (!cleanText) {
+          showToast("Напишите желание 💗");
+          return false;
+        }
+        const cleanUrl = normalizeWishUrl(urlValue);
+        if (cleanUrl === null) {
+          showToast("Введите корректную ссылку, начинающуюся с http:// или https://");
+          elements.wishUrlInput.focus();
+          return false;
+        }
+        if (!roomId) {
+          showToast("Сначала подключи общий список");
+          return false;
+        }
+        if (addBusy) return false;
+        setAddBusy(true);
+        try {
+          const targetRoomId = roomId;
+          const { data: inserted, error } = await supabaseClient.from("wishlist_items").insert({
+            room_id: targetRoomId, text: cleanText, done: false, url: cleanUrl || null,
+            description: cleanDescription || null, priority: cleanPriority
+          }).select("id").maybeSingle();
+          if (error) throw error;
+
+          let refreshFailed = false;
+          try {
+            await loadRoomItems();
+            if (roomId === targetRoomId) animateWishArrival(inserted?.id);
+          } catch (refreshError) {
+            refreshFailed = true;
+            console.error("Желание сохранено, но список не удалось обновить:", refreshError);
+          }
+          showToast(refreshFailed
+            ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
+            : "Желание добавлено ✨");
+          void notifyRoom("new_wish", cleanText);
+          return true;
+        } catch (error) {
+          console.error(error);
+          showToast("Не удалось добавить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+          return false;
+        } finally {
+          setAddBusy(false);
+        }
+      }
+
+      async function updateWishPriority(id, priorityValue) {
+        if (!roomId) return;
+        const nextPriority = Number(priorityValue);
+        if (![1, 2, 3].includes(nextPriority)) return;
+        const wish = wishes.find(item => item.id === id);
+        if (!wish || pendingWishActions.has(id)) return;
+        const previousPriority = [1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2;
+        if (previousPriority === nextPriority) return;
+
+        const targetRoomId = roomId;
+        pendingWishActions.add(id);
+        wish.priority = nextPriority;
+        render();
+
+        try {
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ priority: nextPriority })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
+          if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
+          showToast("Приоритет изменён");
+        } catch (error) {
+          console.error(error);
+          if (roomId === targetRoomId) {
+            const currentWish = wishes.find(item => item.id === id);
+            if (currentWish && Number(currentWish.priority) === nextPriority) {
+              currentWish.priority = previousPriority;
+              render();
+            }
+            showToast("Не удалось изменить приоритет: " + getFriendlyError(error, "Попробуй ещё раз."));
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось обновить приоритет после ошибки:", refreshError);
+            }
+          }
+        } finally {
+          pendingWishActions.delete(id);
+          if (roomId === targetRoomId) render();
+        }
+      }
+
+      // Complete from a rightward touch on card content; a tap on the check also reopens.
+      let wishSwipe = null;
+      function clearWishSwipe() {
+        if (!wishSwipe) return;
+        wishSwipe.row.classList.remove("is-swiping", "is-swipe-ready");
+        wishSwipe.row.style.removeProperty("--wish-swipe-shift");
+        wishSwipe = null;
+      }
+      document.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch") return;
+        clearWishSwipe();
+        if (!event.isPrimary || isSidebarSwipeEdge(event.clientX) ||
+          appShell.classList.contains("sidebar-open") || appViews.wishes.hidden) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const row = target?.closest("#wishList .wish:not(.done):not(.is-editing)");
+        if (!row || target.closest("a, button, input, textarea, select, summary, [contenteditable], .wish-actions") ||
+          row.querySelector(".check-button")?.disabled) return;
+        wishSwipe = {
+          row, id: event.pointerId, x: event.clientX, y: event.clientY,
+          threshold: Math.max(56, Math.min(86, row.clientWidth * .24)),
+          reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          moved: false
+        };
+      }, { passive: true });
+
+      document.addEventListener("pointermove", event => {
+        if (event.pointerId !== wishSwipe?.id) return;
+        const { row, x, y, threshold, reduce } = wishSwipe;
+        const dx = event.clientX - x;
+        const dy = Math.abs(event.clientY - y);
+        if (!row.isConnected || dx < -12 || (dy > 12 && dy >= dx * .7)) {
+          clearWishSwipe();
+          return;
+        }
+        if (dx <= 12) return;
+        wishSwipe.moved = true;
+        row.classList.toggle("is-swipe-ready", dx >= threshold && dx > 1.6 * dy);
+        if (!reduce) {
+          row.classList.add("is-swiping");
+          row.style.setProperty("--wish-swipe-shift", Math.min(16, dx * .16) + "px");
+        }
+      }, { passive: true });
+
+      document.addEventListener("pointerup", event => {
+        if (event.pointerId !== wishSwipe?.id) return;
+        const { row, x, y, threshold, moved } = wishSwipe;
+        const dx = event.clientX - x;
+        const dy = Math.abs(event.clientY - y);
+        clearWishSwipe();
+        if (!moved || dx < threshold || dx <= 1.6 * dy || !row.isConnected ||
+          appViews.wishes.hidden || appShell.classList.contains("sidebar-open") ||
+          row.querySelector(".check-button")?.disabled) return;
+        const wish = wishes.find(item => String(item.id) === row.dataset.wishId);
+        if (wish && !wish.done && editingWishId !== wish.id) void toggleWish(wish.id);
+      }, { passive: true });
+
+      document.addEventListener("pointercancel", event => {
+        if (event.pointerId === wishSwipe?.id) clearWishSwipe();
+      }, { passive: true });
+      window.addEventListener("blur", clearWishSwipe);
+
+      async function toggleWish(id) {
+        if (!roomId) {
+          showToast("Сначала подключи общий список");
+          return;
+        }
+        const wish = wishes.find(item => item.id === id);
+        if (!wish || pendingWishActions.has(id)) return;
+        const targetRoomId = roomId;
+        const nextDone = !wish.done;
+        const originButton = nextDone
+          ? Array.from(elements.list.querySelectorAll(".wish"))
+              .find(row => row.dataset.wishId === String(id))?.querySelector(".check-button")
+          : null;
+        const completionOrigin = originButton ? (() => {
+          const rect = originButton.getBoundingClientRect();
+          return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+        })() : null;
+        let changeSaved = false;
+        pendingWishActions.add(id);
+        render();
+        try {
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ done: nextDone })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
+          if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
+          changeSaved = true;
+
+          let refreshFailed = false;
+          try {
+            await loadRoomItems();
+          } catch (refreshError) {
+            refreshFailed = true;
+            console.error("Изменение сохранено, но список не удалось обновить:", refreshError);
+          }
+          void notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
+          showToast(refreshFailed
+            ? "Изменение сохранено. Список обновится при следующем открытии."
+            : (nextDone ? "Желание отмечено выполненным 💗" : "Отметка снята"));
+        } catch (error) {
+          console.error(error);
+          if (roomId === targetRoomId) {
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось сверить желание после ошибки изменения:", refreshError);
+            }
+          }
+          showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+        } finally {
+          pendingWishActions.delete(id);
+          if (changeSaved && nextDone) {
+            const updatedWish = wishes.find(item => item.id === id);
+            if (updatedWish) updatedWish.done = true;
+            recentlyCompletedWishIds.add(id);
+          }
+          render();
+          if (changeSaved && nextDone) {
+            sparkleAt(completionOrigin);
+            try { telegram?.HapticFeedback?.notificationOccurred?.("success"); } catch (_) {
+              // Unsupported Telegram versions must never affect saved changes.
+            }
+            window.setTimeout(() => {
+              recentlyCompletedWishIds.delete(id);
+              const animatedRow = Array.from(elements.list.querySelectorAll(".wish.just-completed"))
+                .find(row => row.dataset.wishId === String(id));
+              if (animatedRow) animatedRow.classList.remove("just-completed");
+            }, 920);
+          }
+        }
+      }
+
+      function startEditingWish(id) {
+        if (pendingWishActions.has(id)) return;
+        const wish = wishes.find(item => item.id === id);
+        if (!wish) return;
+        editingWishId = id;
+        render();
+        const editor = elements.list.querySelector(".wish-edit-input");
+        if (editor) {
+          editor.focus();
+          editor.select();
+        }
+      }
+
+      function cancelEditingWish(id) {
+        if (pendingWishActions.has(id) || editingWishId !== id) return;
+        editingWishId = null;
+        render();
+      }
+
+      async function saveWishEdit(id, textValue, urlValue = "", descriptionValue = "") {
+        if (!roomId || pendingWishActions.has(id)) return;
+        const wish = wishes.find(item => item.id === id);
+        if (!wish || editingWishId !== id) return;
+
+        const cleanText = String(textValue || "").trim().slice(0, 500);
+        if (!cleanText) {
+          showToast("Текст желания не может быть пустым");
+          const editor = elements.list.querySelector(".wish-edit-input");
+          if (editor) editor.focus();
+          return;
+        }
+        const cleanUrl = normalizeWishUrl(urlValue);
+        const nextDescription = String(descriptionValue || "").trim().slice(0, 1200);
+        if (cleanUrl === null) {
+          showToast("Введите корректную ссылку, начинающуюся с http:// или https://");
+          const urlEditor = elements.list.querySelector(".wish-edit-url-input");
+          if (urlEditor) urlEditor.focus();
+          return;
+        }
+        const nextUrl = cleanUrl || null;
+        const previousUrl = wish.url || null;
+        const previousDescription = wish.description || "";
+        const urlChanged = nextUrl !== previousUrl;
+        const descriptionChanged = nextDescription !== previousDescription;
+
+        if (cleanText === wish.text && !urlChanged && !descriptionChanged) {
+          editingWishId = null;
+          render();
+          showToast("Изменений нет");
+          return;
+        }
+
+        const targetRoomId = roomId;
+        const previousText = wish.text;
+        editingWishId = null;
+        pendingWishActions.add(id);
+        wish.text = cleanText;
+        wish.url = nextUrl;
+        wish.description = nextDescription;
+        listLoadSequence += 1;
+        render();
+
+        try {
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ text: cleanText, url: nextUrl, description: nextDescription || null })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
+          if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
+          showToast("Желание изменено ✨");
+        } catch (error) {
+          console.error(error);
+          if (roomId === targetRoomId) {
+            const currentWish = wishes.find(item => item.id === id);
+            if (currentWish && currentWish.text === cleanText && (currentWish.url || null) === nextUrl && (currentWish.description || "") === nextDescription) {
+              currentWish.text = previousText;
+              currentWish.url = previousUrl;
+              currentWish.description = previousDescription;
+              render();
+            }
+            showToast("Не удалось сохранить изменение: " + getFriendlyError(error, "Попробуй ещё раз."));
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось проверить желание после ошибки изменения:", refreshError);
+            }
+          }
+        } finally {
+          pendingWishActions.delete(id);
+          if (roomId === targetRoomId) render();
+        }
+      }
+
+      async function deleteWish(id) {
+        if (!roomId) {
+          showToast("Сначала подключи общий список");
+          return;
+        }
+        if (pendingWishActions.has(id)) return;
+
+        const targetRoomId = roomId;
+        const wishIndex = wishes.findIndex(item => item.id === id);
+        if (wishIndex === -1) return;
+        const [removedWish] = wishes.splice(wishIndex, 1);
+        pendingWishActions.add(id);
+        listLoadSequence += 1;
+        render();
+        elements.list.setAttribute("aria-busy", "false");
+
+        try {
+          const { data: deletedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .delete()
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
+          if (error) throw error;
+          if (!deletedRow) throw new Error("Желание уже удалено или доступ к нему изменился.");
+
+          if (roomId === targetRoomId) {
+            wishes = wishes.filter(item => item.id !== id);
+            render();
+          }
+          showToast("Желание удалено");
+        } catch (error) {
+          console.error(error);
+          if (roomId === targetRoomId && !wishes.some(item => item.id === id)) {
+            wishes.splice(Math.min(wishIndex, wishes.length), 0, removedWish);
+            render();
+          }
+          showToast("Не удалось удалить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+
+          if (roomId === targetRoomId) {
+            try {
+              await loadRoomItems();
+            } catch (refreshError) {
+              console.warn("Не удалось проверить список после ошибки удаления:", refreshError);
+            }
+          }
+        } finally {
+          pendingWishActions.delete(id);
+          if (roomId === targetRoomId) render();
+        }
+      }
+
+      elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
+      elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
+      elements.searchInput.addEventListener("input", () => {
+        activeWishSearch = elements.searchInput.value;
+        updateSearchClearButton();
+        render();
+      });
+      elements.searchClear.addEventListener("click", () => {
+        elements.searchInput.value = "";
+        activeWishSearch = "";
+        updateSearchClearButton();
+        render();
+        elements.searchInput.focus();
+      });
+      bindWishComposer(addWish);
+
+      bindRoomActions({
+        create: createRoom, join: joinRoom, copy: copyInvite, share: shareInvite,
+        requestExit() {
+          if (!roomId || disconnectBusy || busy) return;
+          updateRoomUi({ exitOpen: true });
+          elements.confirmExitRoom.focus();
+        },
+        cancelExit() {
+          if (disconnectBusy) return;
+          updateRoomUi({ exitOpen: false });
+          elements.exitRoom.focus();
+        },
+        exit: disconnectFromRoom
+      });
+
+      function buildInviteMessage(code) {
+        return [
+          "Давай вести общий список желаний вместе в OurWishlist 💗",
+          "",
+          "Открой Telegram-бота и нажми «Открыть наш вишлист»:",
+          "https://t.me/OurWishlist812Bot",
+          "",
+          "Код приглашения:",
+          code,
+          "",
+          "Введи его в приложении, чтобы присоединиться. Будем вместе добавлять желания и отмечать исполненные."
+        ].join("\n");
+      }
+
+      async function shareInvite() {
+        if (!appReady || busy || copyBusy || shareBusy || !inviteCode) return;
+        shareBusy = true;
+        updateActionButtons();
+        const inviteMessage = buildInviteMessage(inviteCode);
+        try {
+          if (typeof navigator.share === "function") {
+            await navigator.share({ title: "Приглашение в OurWishlist 💗", text: inviteMessage });
+            showToast("Приглашение готово к отправке 💌");
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(inviteMessage);
+            showToast("Текст приглашения скопирован");
+          } else {
+            showToast("Код приглашения: " + inviteCode);
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          try {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) throw error;
+            await navigator.clipboard.writeText(inviteMessage);
+            showToast("Приглашение скопировано");
+          } catch (_) {
+            showToast("Не удалось поделиться. Код: " + inviteCode);
+          }
+        } finally {
+          shareBusy = false;
+          updateActionButtons();
+        }
+      }
+
+      async function copyInvite() {
+        if (!appReady || busy || copyBusy || !inviteCode) return;
+        copyBusy = true;
+        updateActionButtons();
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+          await navigator.clipboard.writeText(inviteCode);
+          showToast("Код скопирован");
+        } catch (_) {
+          showToast("Не удалось скопировать. Код: " + inviteCode);
+        } finally {
+          copyBusy = false;
+          updateActionButtons();
+        }
+      }
+
+      function updateNetworkStatus() {
+        updateExperience({ offline: navigator.onLine === false });
+      }
+
+      window.addEventListener("offline", () => {
+        updateNetworkStatus();
+        showToast("Нет подключения. Проверь интернет.");
+      });
+
+      window.addEventListener("online", async () => {
+        updateNetworkStatus();
+        if (!roomId) return;
+        showToast("Соединение восстановлено. Обновляем список…");
+        try {
+          await loadRoomItems();
+          await refreshRoomProfiles();
+          showToast("Список синхронизирован");
+        } catch (error) {
+          console.warn("Не удалось обновить список после восстановления соединения:", error);
+          showToast("Не удалось обновить список. Попробуй ещё раз.");
+        }
+      });
+
+      async function init() {
+        updateNetworkStatus();
+        updateRoomUi({ status: "Подключаемся…", phase: "loading", hint: "Проверяем подключение и загружаем общий список.", connected: false });
+        updateActionButtons();
+        renderListLoading("Подключаемся к общему списку…");
+        if (telegram) {
+          try {
+            telegram.ready();
+            telegram.expand();
+            // The Telegram bottom-sheet swipe competes with vertical page scrolling.
+            // Keep the app expanded while allowing users to close it from Telegram's header.
+            if (typeof telegram.disableVerticalSwipes === "function") {
+              telegram.disableVerticalSwipes();
+            }
+            applyTelegramTheme();
+          } catch (error) {
+            console.warn("Telegram WebApp init:", error);
+          }
+        }
+        if (!window.supabase || !window.supabase.createClient) {
+          throw new Error("Не загрузилась библиотека Supabase.");
+        }
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        wishes = [];
+        renderListLoading("Подключаемся к общему списку…");
+
+        const session = await ensureSignedIn();
+        currentUserId = session && session.user ? session.user.id : null;
+        const registration = await registerTelegramProfile();
+        presenceUserId = (registration && registration.canonicalUserId) || currentUserId;
+        if (!registration && telegram && telegram.initData) {
+          console.warn("Telegram-профиль не удалось сохранить; остальные функции продолжают работать.");
+        }
+        let saved = null;
+        let dismissedRoomId = null;
+        try {
+          saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null");
+          dismissedRoomId = localStorage.getItem(DISMISSED_ROOM_STORAGE_KEY);
+        } catch (_) {}
+
+        const currentTelegramId = getCurrentTelegramId();
+        const savedTelegramId = saved && saved.telegramId != null ? String(saved.telegramId) : null;
+        if (saved && currentTelegramId && savedTelegramId !== currentTelegramId) {
+          // A saved room belongs to the Telegram account that selected it.
+          // Older untagged entries are discarded and can be restored from the
+          // verified account's server memberships below.
+          try {
+            localStorage.removeItem(ROOM_STORAGE_KEY);
+            localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
+          } catch (storageError) {
+            console.warn("Не удалось очистить выбор комнаты другого Telegram-аккаунта:", storageError);
+          }
+          saved = null;
+          dismissedRoomId = null;
+        }
+
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
+        const restorableRoom = getRestorableRoom(
+          saved,
+          registration && registration.rooms,
+          dismissedRoomId,
+          registration && registration.activeRoomId
+        );
+        if (restorableRoom) {
+          try {
+            await connectToRoom(restorableRoom.roomId, restorableRoom.inviteCode);
+            showToast(restorableRoom.source === "saved"
+              ? "Общий список загружен"
+              : restorableRoom.source === "account"
+                ? "Общий список восстановлен с другого устройства 💗"
+                : "Общий список восстановлен 💗");
+          } catch (error) {
+            console.warn("Не удалось восстановить общий список:", error);
+            roomId = null;
+            inviteCode = null;
+            updateConnectionUI(false);
+            updateRoomUi({ hint: "Не получилось открыть сохранённый список. Данные не удалены: проверь интернет или введи код приглашения." });
+            renderListError("Сохранённый список не удалён. Повтори открытие приложения после проверки интернета.");
+            showToast("Не удалось загрузить список. Попробуй снова позже.");
+          }
+        } else {
+          if (savedRoomId && savedRoomId === dismissedRoomId) {
+            try { localStorage.removeItem(ROOM_STORAGE_KEY); } catch (_) {}
+          }
+          updateConnectionUI(false);
+          render();
+        }
+        appReady = true;
+        updateActionButtons();
+        maybeStartOnboarding();
+      }
+
+      init().catch(error => {
+        console.error("Ошибка запуска:", error);
+        appReady = false;
+        const friendlyMessage = getFriendlyError(error, "Проверь подключение и открой приложение снова.");
+        updateRoomUi({ status: "Ошибка подключения", phase: "error", hint: friendlyMessage, connected: false });
+        updateActionButtons();
+        renderListError(friendlyMessage + " Данные не удалены. Можно попробовать ещё раз.");
+        showToast("Ошибка запуска: " + friendlyMessage);
+        maybeStartOnboarding();
+      });
+    })();

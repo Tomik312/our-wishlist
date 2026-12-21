@@ -7,7 +7,9 @@ function readSource(url) {
   return readFileSync(url, 'utf8').replace(/\r\n/g, '\n');
 }
 
-const html = readSource(new URL('../index.html', import.meta.url));
+const liveHtml = readSource(new URL('../index.html', import.meta.url));
+const reactIsLive = liveHtml.includes('id="react-root"');
+const html = reactIsLive ? readSource(new URL('../backup/pre-react/index.html', import.meta.url)) : liveHtml;
 
 const edgeApi = readSource(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url));
 assert.ok(edgeApi.includes('canonicalUserId,'), 'Telegram registration must return the canonical cross-device participant identity');

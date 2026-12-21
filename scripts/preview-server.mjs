@@ -21,7 +21,8 @@ const server = createServer(async (req, res) => {
   }
   try {
     const url = new URL(req.url || "/", "http://127.0.0.1");
-    const rel = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+    const pathname = url.pathname.replace(/^\/our-wishlist(?=\/)/, "");
+    const rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
     const path = resolve(root, rel);
     if (path !== resolve(root, "index.html") && !path.startsWith(root + sep)) {
       res.writeHead(403);

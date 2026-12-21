@@ -340,7 +340,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
     };
   }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom });
 
-  await page.goto("/");
+  await page.goto(process.env.OWL_TEST_REACT === "1" ? "/our-wishlist/?v=react-preview" : "/");
   await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
   await expect(page.locator("#premiumHeroTitle")).toBeVisible();
   if (dismissOnboarding) {
@@ -394,8 +394,14 @@ test("support sends through the bot and keeps the message when changing sections
     const supportShortcut = page.locator('#appSidebar [data-view="support"]');
     const order = await supportShortcut.evaluate(button => {
       const drawer = button.closest("#appSidebar");
+      const decorative = drawer.querySelector(".sidebar-bottom");
+      if (drawer.closest("#react-root")) {
+        return drawer.lastElementChild === decorative &&
+          Boolean(button.compareDocumentPosition(decorative) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+          Boolean(drawer.querySelector(".sidebar-utilities").compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }
       return drawer.lastElementChild.contains(button) &&
-        Boolean(drawer.querySelector(".sidebar-bottom").compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+        Boolean(decorative.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     expect(order).toBe(true);
     await supportShortcut.tap();
@@ -1555,5 +1561,37 @@ test("swipe right completes a wish without intercepting scroll, drawer or card a
     await expect.poll(done).toBe(false);
     await expect(check).toHaveAttribute("aria-pressed", "false");
     await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
+
+test("React shows a recoverable error when its controller asset fails to load", async ({ page }) => {
+  test.skip(process.env.OWL_TEST_REACT !== "1", "React startup behavior");
+  await page.route("https://telegram.org/js/telegram-web-app.js", route => route.fulfill({ contentType: "application/javascript", body: "" }));
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1", route => route.fulfill({ contentType: "application/javascript", body: "" }));
+  await page.route("**/react-assets/app-controller-*.js", route => route.abort());
+  await page.goto("/our-wishlist/?v=react-preview");
+  await expect(page.getByRole("alert")).toContainText("Не удалось загрузить OurWishlist");
+  await expect(page.getByRole("button", { name: "Повторить загрузку" })).toBeVisible();
+});
+
+test("remote completion dismisses the updated card menu", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    const id = await page.locator("#wishList .wish").first().getAttribute("data-wish-id");
+    const card = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    await card.locator(".wish-more-button").click();
+    await expect(card).toHaveClass(/menu-open/);
+    await page.evaluate(wishId => {
+      const state = window.__ourWishlistTestState;
+      state.setRealtimeStatus("CHANNEL_ERROR");
+      state.items.find(wish => wish.id === wishId).done = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, id);
+    await expect(card).toHaveClass(/done/);
+    await expect(card.locator(".wish-menu")).not.toHaveAttribute("open", "");
+    await expect(card).not.toHaveClass(/menu-open/);
   } finally { await context.close(); }
 });

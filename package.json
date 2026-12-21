@@ -1,11 +1,27 @@
 {
-  "name":"ourwishlist-browser-tests",
-  "private":true,
-  "type":"module",
-  "scripts":{
-    "test":"node scripts/smoke-check.mjs && playwright test",
-    "test:smoke":"node scripts/smoke-check.mjs",
-    "test:browser":"playwright test"
+  "name": "ourwishlist-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/smoke-check.mjs && playwright test",
+    "test:smoke": "node scripts/smoke-check.mjs",
+    "test:browser": "playwright test",
+    "stage:pages": "npm run build:react && node scripts/pages-build.mjs --write",
+    "verify:pages": "npm run build:react && node scripts/pages-build.mjs",
+    "dev:react": "vite --config react-preview/vite.config.ts",
+    "build:react": "tsc -p react-preview/tsconfig.json && vite build --config react-preview/vite.config.ts",
+    "test:react": "npm run build:react && playwright test -c react-preview/playwright.config.mjs",
+    "serve:react": "vite preview --config react-preview/vite.config.ts"
   },
-  "devDependencies":{"@playwright/test":"1.66.1"}
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
 }
