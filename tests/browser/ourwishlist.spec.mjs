@@ -681,10 +681,14 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
 
     await wish.locator(".wish-more-button").click();
     await wish.locator(".wish-menu-item").filter({ hasText: "Изменить" }).click();
-    await wish.locator(".wish-edit-input").fill("Изменённое желание");
-    await wish.locator(".wish-edit-description-input").fill("Обновлённое описание");
-    await wish.locator(".wish-edit-url-input").fill("https://example.com/updated");
-    await wish.locator(".wish-edit-action.save").click();
+    // Editing replaces visible wish text with input values; locate the editing card
+    // by its state class rather than a hasText filter that can no longer match.
+    const editingWish = page.locator("#wishList .wish.is-editing");
+    await expect(editingWish).toHaveCount(1);
+    await editingWish.locator(".wish-edit-input").fill("Изменённое желание");
+    await editingWish.locator(".wish-edit-description-input").fill("Обновлённое описание");
+    await editingWish.locator(".wish-edit-url-input").fill("https://example.com/updated");
+    await editingWish.locator(".wish-edit-action.save").click();
 
     wish = page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" });
     await expect(wish).toBeVisible();
