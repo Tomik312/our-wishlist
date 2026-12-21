@@ -4582,6 +4582,10 @@
       }
 
       .sidebar-toggle {
+        position: absolute;
+        top: calc(env(safe-area-inset-top, 0px) + 7px);
+        left: max(13px, env(safe-area-inset-left, 0px));
+        z-index: 2;
         display: grid;
         flex: 0 0 44px;
         width: 44px;
