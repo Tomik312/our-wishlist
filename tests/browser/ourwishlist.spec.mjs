@@ -2069,9 +2069,15 @@ test("a full invitation can be pasted into the room code field", async ({ page }
   await page.locator('.sidebar-link[data-view="connection"]').click();
   const code = page.locator("#inviteInput");
   await code.evaluate(input => {
-    const data = new DataTransfer();
-    data.setData("text/plain", "Открой наш список\nКод приглашения:\nabcdef1234\nВведи его в приложении.");
-    input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+    // Inject the clipboard interface rather than an OS clipboard. Firefox drops
+    // clipboardData on constructed ClipboardEvent instances in this fixture.
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: {
+      getData: type => type === "text/plain" || type === "text"
+        ? "Открой наш список\nКод приглашения:\nabcdef1234\nВведи его в приложении."
+        : ""
+    } });
+    input.dispatchEvent(paste);
   });
   await expect(code).toHaveValue("ABCDEF1234");
 });
