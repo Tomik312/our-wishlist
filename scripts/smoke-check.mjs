@@ -137,7 +137,7 @@ assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(item\.priority\)\) 
 assert.match(html, /priority: \[1, 2, 3\]\.includes\(Number\(row\.priority\)\) \? Number\(row\.priority\) : 2/, 'Realtime changes must carry normalized priority to both participants');
 assert.match(html, /function updateWishPriority\(id, priorityValue\)/, 'Priority must be editable directly from a wish card');
 assert.match(html, /\.update\(\{ priority: nextPriority \}\)[\s\S]*?\.eq\("id", id\)[\s\S]*?\.eq\("room_id", targetRoomId\)/, 'Priority updates must target the selected wish inside the active room');
-assert.match(html, /prioritySelect\.addEventListener\("change", \(\) => updateWishPriority\(wish\.id, prioritySelect\.value\)\)/, 'Each card must expose a working priority selector');
+assert.match(html, /optionButton\.addEventListener\("click", \(\) => \{[\s\S]*?updateWishPriority\(wish\.id, optionData\.value\)/, "Priority choices in the overflow menu must persist the selected value");
 assert.match(html, /async function addWish\(textValue, urlValue = "", descriptionValue = "", priorityValue = 2\)/, 'New wishes must default to normal priority');
 assert.match(html, /\.select\("id, text, done, url, description, priority, created_at"\)/, 'Wish URL, priority and creation timestamps must be loaded for list rendering and sorting');
 assert.match(html, /created_at: item\.created_at \|\| null/, 'Loaded wishes must retain their creation timestamps');
