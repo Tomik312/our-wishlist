@@ -4,11 +4,12 @@
 **Репозиторий:** https://github.com/Tomik312/our-wishlist  
 **Рабочая версия:** https://tomik312.github.io/our-wishlist/  
 **Базовый commit до аудита:** `4cc20de93371e51b3dd422c7cd16dd24faee330d`  
-**PR с основной реализацией:** https://github.com/Tomik312/our-wishlist/pull/92 (слит)  
-**Merge commit:** `d5718e9d65e5f040d74a628dbb271485a9324b29`  
-**Финальная ветка согласования production-документов:** `audit/finalize-production-deployment`
+**Основной PR:** https://github.com/Tomik312/our-wishlist/pull/92 (слит)  
+**Финальный deployment PR:** https://github.com/Tomik312/our-wishlist/pull/93 (слит)  
+**Merge commits:** `d5718e9d65e5f040d74a628dbb271485a9324b29`, `dd0d8892fed95828ef8944dc2dd8013c2f235fdd`  
+**Актуальный main commit:** `dd0d8892fed95828ef8944dc2dd8013c2f235fdd`
 
-> Основные исправления уже в `main`, CI PR прошёл, GitHub Pages обновлён. Миграция прав применена к production и проверена SQL-запросами. `ourwishlist-api` развернута как version 7 и её live source совпадает с GitHub. Post-merge CI основной ветки также прошёл успешно: run `50707529940`. Остаётся только обновить и проверить production Telegram webhook.
+> Основные исправления находятся в `main`. PR #92 и PR #93 прошли CI и слиты. Миграция прав применена и проверена. Обе Edge Functions активны: `ourwishlist-api` version 7, `ourwishlist-telegram` version 24; их live source совпадает с `main`. GitHub Pages после PR #93 успешно развёрнут (run `50708256947`). Post-merge CI для текущего `main` выполняется (run `50708258063` на момент обновления отчёта).
 
 ## 1. Краткое резюме
 
@@ -16,7 +17,7 @@ OurWishlist — мобильное приложение и Telegram Mini App, п
 
 Аудит обнаружил риски в привилегиях PostgreSQL, рассинхронизации кода API и реально развернутой Edge Function, обработке ответов Supabase при нулевом количестве изменённых строк, восстановлении списка после потери Realtime, а также контрастности части текста светлой темы.
 
-Основные исправления реализованы и слиты в PR #92. Существующие функции, таблицы и RLS-политики сохранены; миграция прав применена к production и проверена. Новые браузерные тесты используют in-memory Supabase-мок и не создают тестовые данные в production.
+Основные исправления реализованы и слиты через PR #92 и #93. Существующие функции, таблицы и RLS-политики сохранены; миграция прав применена к production и проверена. Новые браузерные тесты используют in-memory Supabase-мок и не создают тестовые данные в production.
 
 ## 2. Состояние проекта до аудита
 
@@ -69,6 +70,14 @@ RLS включён на всех пяти таблицах приложения:
 
 Функция присоединения блокирует строку комнаты на время проверки лимита участников, что защищает от параллельного занятия последнего места.
 
+### Результаты Supabase Advisors
+
+- **RLS Enabled No Policy (INFO):** относится к `wishlist_profiles` и `wishlist_device_identities`. Прямого клиентского доступа к ним нет; Edge Function использует серверный `service_role`. Не добавляли клиентские политики ради устранения предупреждения.
+- **SECURITY DEFINER executable by authenticated (WARN):** относится к `create_wishlist_room()` и `join_wishlist_room(text)`. Это необходимые RPC создания/присоединения; обе функции проверяют `auth.uid()`, используют пустой `search_path`, а `anon` не может их вызывать.
+- **Anonymous Access Policies (WARN):** связано с использованием Supabase Anonymous Auth. Клиентские сессии получают роль `authenticated`; политики дополнительно проверяют членство в комнате и собственный `auth.uid()`.
+- **Leaked Password Protection Disabled (WARN):** функция паролей не является текущим способом входа в OurWishlist, но при добавлении парольной авторизации настройку следует включить.
+- **Unused Index (INFO):** `wishlist_rooms_created_by_idx` оставлен без изменений; одной статистики низкой нагрузки недостаточно, чтобы безопасно удалить индекс.
+
 ### Обнаруженная проблема привилегий — высокий приоритет
 
 До миграции у роли `anon` имелись лишние привилегии `TRUNCATE`, `REFERENCES`, `TRIGGER` и `MAINTAIN` для таблиц комнат, участников и желаний. У `authenticated` помимо нужных CRUD/SELECT были те же специальные права.
@@ -88,7 +97,7 @@ Default privileges для новых таблиц также ограничив�
 
 ### Индексы
 
-На `wishlist_profiles.telegram_id` существовали уникальный индекс ограничения и отдельный неуникальный индекс с тем же ключом. Подготовленная миграция удаляет только дублирующий неуникальный индекс; уникальное ограничение остаётся.
+На `wishlist_profiles.telegram_id` существовали уникальный индекс ограничения и отдельный неуникальный индекс с тем же ключом. Применённая миграция удалила только дублирующий неуникальный индекс; уникальное ограничение осталось.
 
 Индекс `wishlist_rooms_created_by_idx` отмечался Advisor как неиспользуемый, но не удалялся: маленький объём данных и статистика использования сами по себе не доказывают, что индекс не нужен для будущего сценария или внешнего ключа.
 
@@ -100,10 +109,10 @@ SQL этих миграций не восстанавливался догадк
 
 ## 4. Обнаруженные проблемы и исправления
 
-| Приоритет | Обнаруженная проблема | Подготовленное исправление |
+| Приоритет | Обнаруженная проблема | Выполненное исправление |
 | --- | --- | --- |
 | Высокий | Лишние специальные права PostgreSQL у `anon` и `authenticated` | Отдельная миграция минимальных прав и корректировка default privileges |
-| Высокий | Развернутая `ourwishlist-api` отличалась от версии в GitHub и не содержала проверки привязки Telegram ID к текущей Supabase-сессии | Версия API в PR содержит проверку привязки, строгую валидацию initData и общий ответ на внутреннюю ошибку |
+| Высокий | Развернутая `ourwishlist-api` отличалась от версии в GitHub и не содержала проверки привязки Telegram ID к текущей Supabase-сессии | Развёрнутая version 7 проверяет привязку, строго валидирует initData и скрывает внутренние ошибки от клиента |
 | Высокий | Серверные ошибки PostgreSQL/Telegram могли попадать в ответ клиенту | Внутренние детали остаются в серверных логах; клиент получает общий текст ошибки |
 | Средний | UPDATE/DELETE мог вернуть ноль строк без ошибки, но UI мог считать действие успешным | Все ключевые изменения запрашивают затронутую строку через `select(...).maybeSingle()` |
 | Средний | При потере Realtime резервная сверка обнаруживала только удаления | При недоступном Realtime сверяется полный снимок: добавления, изменения и удаления |
@@ -114,7 +123,7 @@ SQL этих миграций не восстанавливался догадк
 | Средний | Часть второстепенного текста светлой темы имела контраст ниже 4.5:1 | Затемнены служебные подписи, описания и placeholder; добавлен тест контрастности |
 | Низкий | Onboarding вставлял динамический текст через `innerHTML` | Заменено на DOM text node и `replaceChildren` |
 | Низкий | Версия Supabase JS подключалась по плавающему major-тегу | Закреплена проверенная версия `2.120.1` |
-| Низкий | Telegram webhook не был представлен в GitHub | Исходник добавлен в репозиторий с проверкой секрета, лимитом тела запроса и таймаутами |
+| Низкий | Telegram webhook не был представлен в GitHub | Исходник добавлен в репозиторий и развёрнут как version 24 с проверкой секрета, лимитом тела запроса и таймаутами |
 | Низкий | Лишние CI-прогоны могли продолжаться после появления нового коммита той же ветки | Добавлена GitHub Actions concurrency-группа с отменой устаревших прогонов |
 
 ## 5. Изменения в приложении
@@ -156,17 +165,18 @@ PR #92 вносит изменения в следующие компонент�
 - **Smoke checks:** статические проверки структуры кода, SQL-миграции и ключевых безопасных условий.
 - **Playwright:** Chromium, Firefox и WebKit.
 - **In-memory Supabase:** CRUD, RPC, Realtime, нулевые ответы UPDATE/DELETE, частичное создание комнаты и задержанные уведомления. Эти тесты не обращаются к production базе.
-- **Production Supabase:** read-only проверка RLS, политик, прав, функций, индексов и миграционной истории; безопасная миграция после слияния.
+- **Production Supabase:** read-only проверка RLS, политик, прав, функций, индексов и миграционной истории; отдельная миграция минимальных прав применена и повторно проверена.
 - **Telegram:** проверка кода и эмулируемого SDK; реальный физический клиент не эмулируется.
 
 ### Результаты CI
 
-- PR #92: run [50707251248](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248) завершился успешно.
-- Playwright: **69/69 passed** — 23 сценария в Chromium, 23 в Firefox, 23 в WebKit.
-- Smoke validation на том же workflow прошла.
-- Артефакт [ourwishlist-browser-evidence](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248/artifacts/17398956629) сохранён GitHub Actions (скриншоты, трассировки и HTML-отчёт).
-- GitHub Pages после merge PR #92: run [50707527701](https://github.com/Tomik312/our-wishlist/actions/runs/50707527701) — build и Deploy to GitHub Pages завершились успешно.
-- Post-merge `Validate OurWishlist` run [50707529940](https://github.com/Tomik312/our-wishlist/actions/runs/50707529940) завершился успешно.
+- PR #92: run [50707251248](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248) завершился успешно; Playwright **69/69 passed** (23 Chromium, 23 Firefox, 23 WebKit). Артефакт: [browser evidence #17398956629](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248/artifacts/17398956629).
+- PR #93: run [50707930391](https://github.com/Tomik312/our-wishlist/actions/runs/50707930391) завершился успешно; Playwright **69/69 passed** (23 Chromium, 23 Firefox, 23 WebKit). Артефакт: [browser evidence #17398673671](https://github.com/Tomik312/our-wishlist/actions/runs/50707930391/artifacts/17398673671).
+- Smoke validation прошла в обоих workflow.
+- GitHub Pages после PR #92: run [50707527701](https://github.com/Tomik312/our-wishlist/actions/runs/50707527701) — build и Deploy to GitHub Pages успешны.
+- GitHub Pages после PR #93: run [50708256947](https://github.com/Tomik312/our-wishlist/actions/runs/50708256947) — build и Deploy to GitHub Pages успешны.
+- Post-merge CI после PR #92: run [50707529940](https://github.com/Tomik312/our-wishlist/actions/runs/50707529940) завершился успешно.
+- Post-merge CI после PR #93: run [50708258063](https://github.com/Tomik312/our-wishlist/actions/runs/50708258063) завершился успешно.
 
 ## 8. Производительность
 
@@ -184,8 +194,8 @@ PR #92 вносит изменения в следующие компонент�
 
 1. **SQL migration:** applied as `20261221012703_harden_wishlist_table_grants`; the migration history contains eight versions. Privileges, RLS status, policies and Telegram profile indexes were verified after application.
 2. **API Edge Function:** deployed as active version 7 with `verify_jwt = false`. Retrieved live source matched the GitHub `main` source byte-for-byte.
-3. **GitHub Pages:** run 50707527701 built and deployed the main commit `d5718e9` successfully.
-4. **Telegram webhook:** production version 23 was still running the older implementation during the previous check. A hardened source is present in the finalization branch and points to the audited main release URL with cache-buster `?v=d5718e9d65e5f040d74a628dbb271485a9324b29`. It must be deployed and verified after PR #93 merges.
+3. **GitHub Pages:** run 50708256947 built and deployed the main commit `dd0d889` successfully.
+4. **Telegram webhook:** deployed as active version 24 with `verify_jwt = false`. Retrieved live source matches `main` byte-for-byte; the Mini App URL is `?v=d5718e9d65e5f040d74a628dbb271485a9324b29`. GET health-check of the public function endpoint returned `OurWishlist Telegram webhook is running`.
 
 ## 10. Известные ограничения и непроверенные области
 
@@ -194,8 +204,12 @@ PR #92 вносит изменения в следующие компонент�
 - In-memory Supabase не заменяет тест реальной конкурентной работы PostgreSQL на staging.
 - Не выполнялась проверка на физическом устройстве с настоящим Telegram WebView.
 - Не проводилось измерение Core Web Vitals/Lighthouse на реальном мобильном устройстве.
-- Проверка API-ошибок и Telegram initData в CI является статической и/или mock-based; production Edge Functions должны быть проверены после деплоя.
-- Финальный вывод о безопасности зависит от успешного применения миграции и повторной проверки реальных grants.
+- Проверка Telegram initData и API-ошибок в CI является статической и/или mock-based; production Edge Function API version 7 и webhook version 24 были развёрнуты и их исходники сверены с `main`.
+- GET health-check webhook выполнен. Реальный POST Telegram `/start` и доставка сообщения не проверялись, чтобы не отправлять тестовое сообщение без выделенного тестового чата.
+- Webhook secrets не читались и не выводились; их фактическое наличие подтверждается только контролируемой проверкой `/start`.
+- Supabase Advisors выдал ожидаемые предупреждения о RLS без политик на серверных таблицах `wishlist_profiles` и `wishlist_device_identities`, а также об `SECURITY DEFINER` RPC и доступе через Supabase Anonymous Auth. Эти механизмы сохранены намеренно: функции проверяют `auth.uid()`, используют пустой `search_path`, а строки ограничиваются членством.
+- Advisor также сообщает, что Leaked Password Protection выключена. Приложение использует Supabase Anonymous Auth; если в будущем появится парольная авторизация, эту настройку нужно включить.
+- Финальные выводы по production grants основаны на read-only SQL-проверках после применения миграции.
 
 ## 11. Итоговый статус
 
@@ -203,13 +217,13 @@ PR #92 вносит изменения в следующие компонент�
 | --- | --- |
 | Инвентаризация GitHub и истории | Выполнена |
 | Read-only аудит Supabase/RLS | Выполнен |
-| Исправления кода и SQL подготовлены | PR #92 |
-| Playwright Chromium/Firefox/WebKit | Ожидается финальный run |
+| Исправления кода и SQL | PR #92 и #93 слиты |
+| Playwright Chromium/Firefox/WebKit | PR #92 и #93: по 69/69 тестов пройдено в каждом workflow |
 | Применение миграции production | Выполнено; версия 20261221012703, права и RLS проверены |
 | `ourwishlist-api` | Развёрнута version 7, live source совпадает с main |
-| `ourwishlist-telegram` | Hardened source подготовлен и проверяется PR #93; production deployment ещё не подтверждён |
-| GitHub Pages после PR #92 | Deployment run 50707527701 завершён успешно |
+| `ourwishlist-telegram` | Version 24 ACTIVE; verify_jwt=false; live source совпадает с main |
+| GitHub Pages после PR #93 | Deployment run 50708256947 завершён успешно |
 | Физическая проверка Telegram | Не выполнена |
 | Lighthouse/Core Web Vitals | Не измерялись |
 
-**Этот отчёт намеренно отличает подготовленные исправления от уже применённых production-изменений. После слияния и развёртывания статус должен быть обновлён фактическими run ID, SHA и результатами SQL-проверки.**
+**Подтверждённое состояние:** код PR #92 и #93 слит в `main`; миграция применена; обе Edge Functions обновлены и сверены с `main`; GitHub Pages после PR #93 развернут; post-merge CI run 50708258063 завершился успешно. Не выполнены только физическая проверка Telegram WebView, реальная отправка `/start` в контролируемый чат и измерение Core Web Vitals.

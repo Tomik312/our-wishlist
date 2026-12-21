@@ -4,7 +4,7 @@
 
 ## 2026-12-21 — комплексный аудит и укрепление качества
 
-> Основной набор исправлений слит в `main` через PR #92 (merge commit `d5718e9`). GitHub Pages deployment завершился успешно. SQL migration applied and verified; `ourwishlist-api` deployed as version 7. Telegram webhook hardened source is being finalized separately and still requires production deployment.
+> Комплексный аудит и hardening слиты в `main` через PR #92 и #93 (последний merge commit `dd0d889`). SQL migration applied and verified; `ourwishlist-api` active version 7, `ourwishlist-telegram` active version 24; обе live-функции совпадают с GitHub `main`. GitHub Pages после PR #93 развёрнут успешно.
 
 ### Безопасность и Supabase
 - Ограничены привилегии Data API для таблиц комнат, участников и желаний: оставлены только операции, необходимые клиенту.
@@ -37,11 +37,14 @@
 - Добавлена отмена устаревших CI-прогонов одной и той же ветки.
 - Обновлены инструкции браузерного тестирования и документация архитектуры Supabase.
 - Добавлен SQL-файл миграции least-privilege grants; применённая версия в Supabase — `20261221012703`, имя файла синхронизировано с версией миграции.
-- `ourwishlist-api` развёрнута в production как version 7; live source совпадает с GitHub `main`.
-- GitHub Pages build/deploy run `50707527701` завершился успешно.
-- Playwright run `50707251248`: 69/69 успешных тестов (23 Chromium, 23 Firefox, 23 WebKit); артефакты приложены к Actions run.
+- `ourwishlist-api` развёрнута в production как version 7, а `ourwishlist-telegram` — как version 24; обе функции active, `verify_jwt = false`, live source совпадает с GitHub `main`.
+- GET health-check Telegram webhook вернул `OurWishlist Telegram webhook is running`.
+- GitHub Pages build/deploy run `50708256947` после PR #93 завершился успешно.
+- Playwright run `50707251248` (PR #92) и `50707930391` (PR #93): по 69/69 успешных тестов в каждом запуске — 23 Chromium, 23 Firefox, 23 WebKit. Артефакты приложены к соответствующим Actions runs.
 
 ### Ограничения на момент подготовки записи
+- Реальная команда Telegram `/start` и доставка приветственного сообщения не тестировались, чтобы не отправлять сообщения без выделенного тестового чата.
 - Проверка физического Telegram WebView требует реального устройства и отдельного тестового аккаунта.
+- Post-merge `Validate OurWishlist` для commit `dd0d889` run [50708258063](https://github.com/Tomik312/our-wishlist/actions/runs/50708258063) завершился успешно.
 - Playwright использует изолированную реализацию Supabase в памяти; он не заменяет тест на staging Supabase.
 - Три ранних SQL-миграции отсутствуют в текущем дереве репозитория и не были восстановлены из истории GitHub. Это отдельно отражено в техническом аудите.
