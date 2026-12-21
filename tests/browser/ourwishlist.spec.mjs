@@ -269,3 +269,25 @@ test("search stays reachable when a mobile keyboard reduces the viewport", async
     await screenshot(page, testInfo, "mobile-search-keyboard-viewport.png");
   } finally { await context.close(); }
 });
+
+
+test("wish priority controls expose three levels and priority sorting on mobile", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.locator("#addWishDisclosure").evaluate(el => { el.open = true; });
+    const priority = page.locator("#wishPriorityInput");
+    await expect(priority).toBeVisible();
+    await expect(priority.locator("option")).toHaveCount(3);
+    await expect(priority).toHaveValue("2");
+    await expect(priority.locator('option[value="3"]')).toHaveText("Высокий — очень хочется");
+    await expect(priority.locator('option[value="2"]')).toHaveText("Обычный — в планах");
+    await expect(priority.locator('option[value="1"]')).toHaveText("Низкий — когда-нибудь");
+
+    await page.locator("#wishlistTools").evaluate(el => { el.open = true; });
+    const sort = page.locator("#wishSort");
+    await expect(sort.locator('option[value="priority-first"]')).toHaveText("Сначала важные");
+    await expect(sort).toBeVisible();
+    await expect(priority).toHaveCSS("min-height", "48px");
+    await screenshot(page, testInfo, "mobile-wish-priority-controls.png");
+  } finally { await context.close(); }
+});
