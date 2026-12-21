@@ -771,6 +771,7 @@ assert.match(html, /elements\.create\.focus\(\)[\s\S]*?Ты вышел из об
 assert.match(html, /localStorage\.setItem\(DISMISSED_ROOM_STORAGE_KEY, disconnectedRoomId\)[\s\S]*?localStorage\.removeItem\(ROOM_STORAGE_KEY\)/, 'The exited room must be remembered locally so it does not auto-restore');
 assert.match(html, /localStorage\.removeItem\(DISMISSED_ROOM_STORAGE_KEY\)[\s\S]*?localStorage\.setItem\(ROOM_STORAGE_KEY/, 'Connecting to a room again must clear its local dismissal marker');
 assert.match(html, /registration && registration\.activeRoomId/, 'Startup must restore the room selected by the same Telegram account on another device');
+assert.match(html, /preferredRoomId && preferredRoomId !== dismissedRoomId[\s\S]*?return \{ roomId: preferredRoomId/, 'The account-level room selection must take precedence over a stale local room pointer');
 assert.match(html, /apiCall\("set_active_room", \{ roomId: id \}\)/, 'Selecting a room must persist the active room across devices');
 assert.match(html, /clearInterval\(deletionSyncTimer\)[\s\S]*?deletionSyncTimer = null/, 'Leaving must stop the background deletion-check timer');
 assert.match(html, /const previousChannel = channel;\s*channel = null;[\s\S]*?supabaseClient\.removeChannel\(previousChannel\)/, 'Leaving must detach the local realtime and presence channel');
@@ -787,6 +788,14 @@ const getRestorableRoom = new Script(`(${restorableMatch[0]})`).runInNewContext(
 assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], null))), {
   roomId: "room-A", inviteCode: "CODE-A", source: "saved"
 }, 'An ordinary saved room must still be restored');
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(
+  { roomId: "room-A", inviteCode: "CODE-A" },
+  [{ room_id: "room-A" }, { room_id: "room-B" }],
+  null,
+  "room-B"
+))), {
+  roomId: "room-B", inviteCode: null, source: "account"
+}, 'The latest account-level selection must override a stale room saved on this device');
 assert.equal(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], "room-A"), null,
   'The room explicitly left by the user must not be auto-restored from saved state or registration');
 assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(null, [{ room_id: "room-B" }], "room-A"))), {
