@@ -254,6 +254,41 @@ test("Telegram Mini App bootstrap uses the WebApp API mock and no live backend",
   expect(registration.options.body.initData).toContain("playwright-test");
 });
 
+test("wishlist filter is discreetly tucked into the tools popover", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 320);
+  try {
+    const tools = page.locator("#wishlistTools");
+    const trigger = tools.locator(":scope > summary");
+    const filter = page.locator("#wishFilter");
+
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-label", "Фильтр, поиск и сортировка желаний");
+    await expect(tools).not.toHaveAttribute("open", "");
+    await expect(filter).toBeHidden();
+    await expect(page.locator("#wishlistSection > .wish-filter-control")).toHaveCount(0);
+
+    await trigger.click();
+    await expect(tools).toHaveAttribute("open", "");
+    await expect(filter).toBeVisible();
+    await expect(filter.locator("option")).toHaveCount(3);
+    await expect(filter).toHaveCSS("min-height", "44px");
+    await expect(filter).toHaveCSS("width", /.+/);
+
+    await filter.selectOption("active");
+    await expect(filter).toHaveValue("active");
+    await filter.selectOption("done");
+    await expect(filter).toHaveValue("done");
+    await screenshot(page, testInfo, "mobile-filter-inside-tools-popover.png");
+
+    await page.locator("#themeToggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkFilterSurface = await filter.evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(darkFilterSurface).not.toBe("rgb(255, 255, 255)");
+    await screenshot(page, testInfo, "mobile-filter-tools-dark-theme.png");
+    await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
 test("search stays reachable when a mobile keyboard reduces the viewport", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {

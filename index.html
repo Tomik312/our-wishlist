@@ -7902,39 +7902,57 @@
     }
 
 
-    /* Single compact wishlist filter */
-    #viewWishes .wish-filter-control {
+    /* Filter lives quietly inside the existing search and sorting popover. */
+    #viewWishes .wishlist-tools-popover .wish-tools-filter {
       display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
       width: 100%;
       min-width: 0;
-      margin: 2px 0 10px;
+      margin: 0;
     }
-    #viewWishes .wish-filter-control label {
-      flex: 0 0 auto;
-      color: var(--muted, #8b7b85);
+    #viewWishes .wishlist-tools-popover .wish-tools-filter label {
+      color: var(--ios-secondary-label, #b8aab9);
+      font-size: 11px;
+      font-weight: 650;
+    }
+    #viewWishes .wishlist-tools-popover .wish-tools-filter select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 34px 0 12px;
+      border: 1px solid var(--ios-separator, rgba(244,224,240,.13));
+      border-radius: 12px;
+      color: var(--ios-label, #f5edf5);
+      background: var(--ios-secondary-surface, #302834);
+      font: inherit;
       font-size: 13px;
       font-weight: 600;
-    }
-    #viewWishes .wish-filter-control select {
-      width: auto;
-      min-width: 160px;
-      min-height: 44px;
-      padding: 0 36px 0 14px;
-      border: 1px solid var(--border, rgba(150,120,140,.22));
-      border-radius: 13px;
-      background: var(--surface, #fff);
-      color: var(--text, #382d36);
-      font: inherit;
-      font-size: 14px;
-      font-weight: 600;
+      color-scheme: dark;
       touch-action: manipulation;
     }
-    @media (max-width: 380px) {
-      #viewWishes .wish-filter-control { justify-content: space-between; }
-      #viewWishes .wish-filter-control select { min-width: 0; flex: 1; max-width: 220px; }
+    #viewWishes .wishlist-tools-popover .wish-tools-filter select option {
+      color: var(--ios-label, #f5edf5);
+      background: var(--ios-surface, #241e29);
+    }
+    #viewWishes .wishlist-tools-popover .wish-tools-filter select:focus-visible {
+      outline: 3px solid rgba(224,139,170,.2);
+      outline-offset: 2px;
+      border-color: rgba(224,139,170,.62);
+    }
+    html[data-theme="light"] #viewWishes .wishlist-tools-popover .wish-tools-filter label {
+      color: #887b87;
+    }
+    html[data-theme="light"] #viewWishes .wishlist-tools-popover .wish-tools-filter select {
+      border-color: rgba(61,43,54,.12);
+      color: #453b45;
+      background: #f8f5f7;
+      color-scheme: light;
+    }
+    html[data-theme="light"] #viewWishes .wishlist-tools-popover .wish-tools-filter select option {
+      color: #453b45;
+      background: #fff;
     }
 
 /* Translucent floral sidebar */
@@ -7984,26 +8002,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 @media(max-width:760px){.app-sidebar{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}}
 
 
-    /* Dark theme: compact wishlist filter control */
-    html[data-theme="dark"] #viewWishes .wish-filter-control label {
-      color: #c5b8c5 !important;
-    }
-    html[data-theme="dark"] #viewWishes .wish-filter-control select {
-      border-color: #514252 !important;
-      color: #f7eff6 !important;
-      background-color: #302834 !important;
-      color-scheme: dark;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
-    }
-    html[data-theme="dark"] #viewWishes .wish-filter-control select option {
-      color: #f7eff6;
-      background: #302834;
-    }
-    html[data-theme="dark"] #viewWishes .wish-filter-control select:focus-visible {
-      border-color: rgba(224,139,170,.72) !important;
-      outline: 3px solid rgba(224,139,170,.2) !important;
-      outline-offset: 2px;
-    }
+    /* The filter uses the same theme-aware surface as the rest of the tools popover. */
 
     /* Give the highest-priority wish a distinct floral signature. */
     .wish-priority-badge.high {
@@ -8245,7 +8244,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
               </div>
             </section>
             <details class="wishlist-tools" id="wishlistTools">
-              <summary class="wishlist-tools-toggle" aria-label="Поиск и сортировка желаний" title="Поиск и сортировка">···</summary>
+              <summary class="wishlist-tools-toggle" aria-label="Фильтр, поиск и сортировка желаний" title="Настройки списка">···</summary>
               <div class="wishlist-tools-popover">
                 <div class="wish-search">
                   <label for="wishSearch">Найти желание</label>
@@ -8253,6 +8252,14 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
                     <input id="wishSearch" type="text" inputmode="search" maxlength="500" placeholder="Начни вводить название…" autocomplete="off" aria-label="Поиск по желаниям">
                     <button id="wishSearchClear" class="wish-search-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
                   </div>
+                </div>
+                <div class="wish-tools-filter">
+                  <label for="wishFilter">Показывать</label>
+                  <select id="wishFilter" aria-label="Фильтр желаний">
+                    <option value="all">Все желания</option>
+                    <option value="active">Невыполненные</option>
+                    <option value="done">Выполненные</option>
+                  </select>
                 </div>
                 <div class="wish-sort">
                   <label for="wishSort">Сортировать желания</label>
@@ -8266,14 +8273,6 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
                 </div>
               </div>
             </details>
-            <div class="wish-filter-control">
-              <label for="wishFilter">Фильтр</label>
-              <select id="wishFilter" aria-label="Фильтр желаний">
-                <option value="all">Все желания</option>
-                <option value="active">Невыполненные</option>
-                <option value="done">Выполненные</option>
-              </select>
-            </div>
             <div class="wish-list" id="wishList" aria-live="polite"></div>
             <details class="add-wish-disclosure" id="addWishDisclosure">
               <summary class="add-wish-toggle" id="addWishToggle" aria-expanded="false" aria-controls="addWishComposer">
