@@ -5,7 +5,6 @@ on:
     paths:
       - "react-preview/**"
       - "index.html"
-      - "scripts/prepare-react-preview.mjs"
       - "tests/browser/**"
       - "package.json"
       - "package-lock.json"
@@ -36,6 +35,8 @@ jobs:
         if: always()
         with:
           name: react-preview-browser-evidence
-          path: test-results/react-preview/
+          path: |
+            test-results/react-preview/
+            react-preview/dist/
           if-no-files-found: ignore
           retention-days: 7
