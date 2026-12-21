@@ -74,7 +74,7 @@ begin
       check (priority between 1 and 3);
   end if;
 end
-$;
+$$;
 
 alter table public.wishlist_rooms enable row level security;
 alter table public.wishlist_members enable row level security;
