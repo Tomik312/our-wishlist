@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-async function installSafeAppMocks(page) {
+async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -60,6 +60,11 @@ async function installSafeAppMocks(page) {
   await page.goto("/");
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
   await expect(page.locator("#premiumHeroTitle")).toBeVisible();
+  if (dismissOnboarding) {
+    await expect(page.locator("#onboardingOverlay")).toBeVisible();
+    await page.locator("#onboardingSkip").click();
+    await expect(page.locator("#onboardingOverlay")).toBeHidden();
+  }
 }
 
 async function newMobilePage(browser, browserName, width, height = 844) {
@@ -290,4 +295,47 @@ test("wish priority controls expose three levels and priority sorting on mobile"
     await expect(priority).toHaveCSS("min-height", "48px");
     await screenshot(page, testInfo, "mobile-wish-priority-controls.png");
   } finally { await context.close(); }
+});
+
+
+test("first-run onboarding guides the user, persists completion and can be replayed", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, { dismissOnboarding: false });
+  const tour = page.locator("#onboardingOverlay");
+  await expect(tour).toBeVisible();
+  await expect(page.locator("#onboardingTitle")).toHaveText("Мечты становятся ближе вместе");
+
+  await page.locator("#onboardingNext").click();
+  await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect(page.locator("#onboardingTitle")).toHaveText("Начните с общего пространства");
+  await expect(page.locator("#createRoomButton")).toBeVisible();
+
+  await page.locator("#onboardingNext").click();
+  await expect(page.locator("#viewWishes")).toBeVisible();
+  await expect(page.locator("#onboardingTitle")).toHaveText("Записывайте всё, чего хочется");
+  await expect(page.locator("#addWishToggle")).toBeVisible();
+
+  await page.locator("#onboardingNext").click();
+  await expect(page.locator("#onboardingTitle")).toHaveText("Выделяйте самые желанные идеи");
+  await expect(page.locator("#addWishToggle")).toBeVisible();
+
+  await page.locator("#onboardingNext").click();
+  await expect(page.locator("#onboardingTitle")).toHaveText("Смотрите, как мечты сбываются");
+  await expect(page.locator("#wishProgress")).toBeVisible();
+  await screenshot(page, testInfo, "first-run-onboarding-progress-step.png");
+
+  await page.locator("#onboardingNext").click();
+  await expect(tour).toBeHidden();
+  await expect(page.locator("#viewWishes")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveClass(/onboarding-active/);
+  expect(await page.evaluate(() => localStorage.getItem("our-wishlist-onboarding-v1"))).toBe("completed");
+
+  await page.reload();
+  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+  await expect(tour).toBeHidden();
+  await page.locator("#onboardingReplay").click();
+  await expect(tour).toBeVisible();
+  await expect(page.locator("#onboardingTitle")).toHaveText("Мечты становятся ближе вместе");
+  await page.locator("#onboardingSkip").click();
+  await expect(tour).toBeHidden();
 });
