@@ -29,6 +29,7 @@ const registerAction = apiSource.slice(registerActionStart, registerActionEnd);
 assert.match(registerAction, /from\("wishlist_device_identities"\)[\s\S]*?eq\("telegram_id", telegramUser\.id\)/, 'Registration must discover all verified sessions for the Telegram account');
 assert.match(registerAction, /from\("wishlist_members"\)[\s\S]*?\.in\("user_id", accountUserIds\)/, 'Registration must reconcile memberships across every device session');
 assert.match(registerAction, /active_room_id[\s\S]*?accountRoomIds\.includes/, 'The account-level active room must be restricted to a verified member room');
+assert.match(registerAction, /if \(!activeRoomId && requestedActiveRoomId/, 'A stale device cache must not overwrite an established account-level room selection');
 assert.match(registerAction, /activeRoomId,[\s\S]*?rooms:/, 'Registration must return the account-level active room and current device memberships');
 assert.match(apiSource, /if \(action === "set_active_room"\)[\s\S]*?\.eq\("telegram_id", telegramUser\.id\)/, 'Changing the active room must update only the verified Telegram profile');
 
@@ -53,6 +54,9 @@ assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks 
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
 const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
+const activeRoomMigration = readFileSync(new URL('../supabase/migrations/20261221093000_add_account_active_room.sql', import.meta.url), 'utf8');
+assert.match(activeRoomMigration, /add column if not exists active_room_id uuid[\s\S]*?references public\.wishlist_rooms\(id\) on delete set null/i, 'The account active room migration must add a nullable room reference');
+assert.match(setupSql, /active_room_id uuid references public\.wishlist_rooms\(id\) on delete set null/, 'Fresh Supabase setup must include the account-level active room');
 assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
 assert.ok(grantsMigration.includes("alter default privileges for role postgres in schema public\n  revoke all on tables from anon, authenticated;"), 'Future public tables must not inherit excess Data API grants');
 assert.ok(grantsMigration.includes("drop index if exists public.wishlist_profiles_telegram_id_idx;"), 'The redundant Telegram profile index must be removed while preserving its unique constraint');
