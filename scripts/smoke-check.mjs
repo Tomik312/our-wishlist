@@ -13,6 +13,14 @@ assert.ok(html.includes('user_id: presenceUserId || currentUserId,'), 'Presence 
 
 const setupSql = readFileSync(new URL('../supabase_setup.sql', import.meta.url), 'utf8');
 const apiSource = readFileSync(new URL('../supabase/functions/ourwishlist-api/index.ts', import.meta.url), 'utf8');
+const telegramWebhookSource = readFileSync(new URL('../supabase/functions/ourwishlist-telegram/index.ts', import.meta.url), 'utf8');
+const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+assert.match(telegramWebhookSource, /x-telegram-bot-api-secret-token/, 'Telegram webhook must validate the secret header');
+assert.match(telegramWebhookSource, /constantTimeEqual/, 'Telegram webhook secret comparison must not use a direct string equality check');
+assert.match(telegramWebhookSource, /MAX_WEBHOOK_BODY_BYTES = 64 \* 1024/, 'Telegram webhook request bodies must have a finite size limit');
+assert.match(telegramWebhookSource, /AbortSignal\.timeout\(TELEGRAM_REQUEST_TIMEOUT_MS\)/, 'Telegram API calls must have finite timeouts');
+assert.match(telegramWebhookSource, /\?v=d5718e9d65e5f040d74a628dbb271485a9324b29/, 'The Telegram start button and menu must target the audited main release');
+assert.match(supabaseConfig, /\[functions\.ourwishlist-api\][\s\S]*?verify_jwt = false[\s\S]*?\[functions\.ourwishlist-telegram\][\s\S]*?verify_jwt = false/, 'Both Edge Functions must explicitly preserve their custom authentication contracts');
 assert.match(apiSource, /deviceIdentity[\s\S]*?String\(deviceIdentity\.telegram_id\) !== String\(telegramUser\.id\)/, 'Non-registration API actions must match Telegram initData to the session identity');
 assert.match(apiSource, /authDate > now \+ 30 \|\| now - authDate > 86400/, 'Telegram initData must reject future timestamps and expired signatures');
 assert.match(apiSource, /\^\[0-9a-f\]\{64\}\$/i, 'Telegram initData must use a valid SHA-256 hexadecimal hash');
@@ -22,7 +30,7 @@ assert.doesNotMatch(apiSource, /return json\(\{ error: detail \|\| "Internal err
 assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks must use a complete dollar-quote delimiter');
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
-const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221000000_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
+const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
 assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
 assert.ok(grantsMigration.includes("alter default privileges for role postgres in schema public\n  revoke all on tables from anon, authenticated;"), 'Future public tables must not inherit excess Data API grants');
 assert.ok(grantsMigration.includes("drop index if exists public.wishlist_profiles_telegram_id_idx;"), 'The redundant Telegram profile index must be removed while preserving its unique constraint');

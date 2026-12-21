@@ -4,11 +4,11 @@
 **Репозиторий:** https://github.com/Tomik312/our-wishlist  
 **Рабочая версия:** https://tomik312.github.io/our-wishlist/  
 **Базовый commit до аудита:** `4cc20de93371e51b3dd422c7cd16dd24faee330d`  
-**Ветка исправлений:** `audit/full-quality-hardening`  
-**Pull Request:** https://github.com/Tomik312/our-wishlist/pull/92  
-**Текущий commit ветки при подготовке отчёта:** `44873d9526b0c712856e183d5b2427a8126d15bf`
+**PR с основной реализацией:** https://github.com/Tomik312/our-wishlist/pull/92 (слит)  
+**Merge commit:** `d5718e9d65e5f040d74a628dbb271485a9324b29`  
+**Финальная ветка согласования production-документов:** `audit/finalize-production-deployment`
 
-> **Статус этого документа:** результаты исследования и изменения в коде зафиксированы. Pull Request #92 ещё проходит финальную проверку. Миграция PostgreSQL и развертывание Edge Functions в production выполняются только после успешных проверок и слияния PR. До подтверждения этих операций изменения не считаются завершёнными или опубликованными.
+> Основные исправления уже в `main`, CI PR прошёл, GitHub Pages обновлён. Миграция прав применена к production и проверена SQL-запросами. `ourwishlist-api` развернута как version 7 и её live source совпадает с GitHub. Post-merge CI основной ветки также прошёл успешно: run `50707529940`. Остаётся только обновить и проверить production Telegram webhook.
 
 ## 1. Краткое резюме
 
@@ -16,7 +16,7 @@ OurWishlist — мобильное приложение и Telegram Mini App, п
 
 Аудит обнаружил риски в привилегиях PostgreSQL, рассинхронизации кода API и реально развернутой Edge Function, обработке ответов Supabase при нулевом количестве изменённых строк, восстановлении списка после потери Realtime, а также контрастности части текста светлой темы.
 
-Исправления подготовлены в PR #92. Существующие функции, таблицы и RLS-политики сохраняются. Новые браузерные тесты используют in-memory Supabase-мок и не создают тестовые данные в production.
+Основные исправления реализованы и слиты в PR #92. Существующие функции, таблицы и RLS-политики сохранены; миграция прав применена к production и проверена. Новые браузерные тесты используют in-memory Supabase-мок и не создают тестовые данные в production.
 
 ## 2. Состояние проекта до аудита
 
@@ -27,7 +27,7 @@ OurWishlist — мобильное приложение и Telegram Mini App, п
 - Все предыдущие PR вплоть до #91 были слиты.
 - На базовом commit GitHub Actions `Validate OurWishlist` завершился успешно.
 - GitHub Pages deployment после PR #91 завершился успешно.
-- Основной интерфейс и значительная часть поведения приложения находятся в `index.html`; размер исходного файла в GitHub составлял около 365 KB.
+- Основной интерфейс и значительная часть поведения приложения находятся в `index.html`; размер файла после изменений — около 363 KB.
 - Есть Playwright, smoke checks, GitHub Actions, SQL bootstrap и миграции Supabase.
 - Переписка по внешней ссылке на предыдущий чат не была доступна как полный текст внутри этой рабочей сессии. Для понимания проекта использованы доступная сохранённая история и текущие данные GitHub/Supabase.
 
@@ -77,14 +77,14 @@ RLS включён на всех пяти таблицах приложения:
 
 Также эти привилегии присутствовали в `ALTER DEFAULT PRIVILEGES` для будущих таблиц схемы `public`.
 
-**Подготовленное исправление:** отдельная миграция сбрасывает права `anon` и `authenticated` на трёх публичных таблицах, затем возвращает только требуемые разрешения:
+**Выполненное исправление:** отдельная миграция сбрасывает права `anon` и `authenticated` на трёх публичных таблицах, затем возвращает только требуемые разрешения:
 - `authenticated`: SELECT комнат и записей членства;
 - `authenticated`: SELECT/INSERT/UPDATE/DELETE желаний;
 - `anon`: прямой доступ к этим таблицам отсутствует.
 
 Default privileges для новых таблиц также ограничиваются. Права `service_role` не отзываются. RLS и политики не изменяются.
 
-**Production-статус:** миграция подготовлена в PR #92; результат применения и post-migration SQL-проверка будут добавлены после выполнения.
+**Production-статус:** миграция `20261221012703_harden_wishlist_table_grants` применена. Read-only SQL-проверка подтвердила ожидаемые права для `anon`, `authenticated` и `service_role`; RLS остался включён на всех пяти таблицах, политики не изменились. Удалён только дублирующий неуникальный индекс Telegram ID, уникальный индекс сохранён.
 
 ### Индексы
 
@@ -123,9 +123,9 @@ PR #92 вносит изменения в следующие компонент�
 
 - `index.html` — контроль сохранённых операций, восстановление синхронизации, безопасные сообщения об ошибках, контрастность, отсутствие блокировки уведомлениями.
 - `supabase/functions/ourwishlist-api/index.ts` — защита API.
-- `supabase/functions/ourwishlist-telegram/index.ts` — версионируемый исходник Telegram webhook.
+- `supabase/functions/ourwishlist-telegram/index.ts` — версионируемый исходник Telegram webhook; обновление production-функции вынесено в финальный этап.
 - `supabase/config.toml` — явная конфигурация `verify_jwt = false` для функций, которые самостоятельно проверяют запрос.
-- `supabase/migrations/20261221000000_harden_wishlist_table_grants.sql` — права таблиц.
+- `supabase/migrations/20261221012703_harden_wishlist_table_grants.sql` — права таблиц.
 - `supabase_setup.sql` — согласованный bootstrap.
 - `tests/browser/ourwishlist.spec.mjs` — in-memory Supabase, сценарии данных и мобильная матрица.
 - `scripts/smoke-check.mjs` — регрессионные проверки.
@@ -161,12 +161,12 @@ PR #92 вносит изменения в следующие компонент�
 
 ### Результаты CI
 
-На момент подготовки документа:
-- базовый commit `4cc20de` имел успешный CI и успешную публикацию Pages после PR #91;
-- для PR #92 статическая валидация последнего коммита прошла;
-- последний браузерный прогон ещё выполняется / ожидает окончательного статуса.
-
-**Не считать PR #92 успешно протестированным и слитым, пока в GitHub Actions не зафиксированы все три успешных браузерных проекта и итоговый статус workflow.** После проверки здесь будут зафиксированы конкретный run ID, число тестов и результаты по браузерам.
+- PR #92: run [50707251248](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248) завершился успешно.
+- Playwright: **69/69 passed** — 23 сценария в Chromium, 23 в Firefox, 23 в WebKit.
+- Smoke validation на том же workflow прошла.
+- Артефакт [ourwishlist-browser-evidence](https://github.com/Tomik312/our-wishlist/actions/runs/50707251248/artifacts/17398956629) сохранён GitHub Actions (скриншоты, трассировки и HTML-отчёт).
+- GitHub Pages после merge PR #92: run [50707527701](https://github.com/Tomik312/our-wishlist/actions/runs/50707527701) — build и Deploy to GitHub Pages завершились успешно.
+- Post-merge `Validate OurWishlist` run [50707529940](https://github.com/Tomik312/our-wishlist/actions/runs/50707529940) завершился успешно.
 
 ## 8. Производительность
 
@@ -180,19 +180,12 @@ PR #92 вносит изменения в следующие компонент�
 
 ## 9. Supabase deployment и публикация
 
-До слияния PR не меняются production:
-- миграция SQL не применена;
-- `ourwishlist-api` не развёрнута;
-- `ourwishlist-telegram` не развёрнута;
-- main и GitHub Pages не обновлены кодом PR #92.
+### Production deployment status
 
-После слияния требуется:
-1. применить миграцию прав;
-2. проверить права `anon`, `authenticated`, `service_role` и default privileges;
-3. подтвердить, что RLS включён и политики не изменились;
-4. развернуть обе Edge Functions с `verify_jwt = false`, поскольку они реализуют собственную проверку запросов;
-5. проверить версии развернутых функций;
-6. проверить успешную публикацию GitHub Pages и post-merge CI.
+1. **SQL migration:** applied as `20261221012703_harden_wishlist_table_grants`; the migration history contains eight versions. Privileges, RLS status, policies and Telegram profile indexes were verified after application.
+2. **API Edge Function:** deployed as active version 7 with `verify_jwt = false`. Retrieved live source matched the GitHub `main` source byte-for-byte.
+3. **GitHub Pages:** run 50707527701 built and deployed the main commit `d5718e9` successfully.
+4. **Telegram webhook:** production version 23 was still running the older implementation during the previous check. A hardened source is present in the finalization branch and points to the audited main release URL with cache-buster `?v=d5718e9d65e5f040d74a628dbb271485a9324b29`. It must be deployed and verified after PR #93 merges.
 
 ## 10. Известные ограничения и непроверенные области
 
@@ -212,9 +205,10 @@ PR #92 вносит изменения в следующие компонент�
 | Read-only аудит Supabase/RLS | Выполнен |
 | Исправления кода и SQL подготовлены | PR #92 |
 | Playwright Chromium/Firefox/WebKit | Ожидается финальный run |
-| Применение миграции production | Ожидает слияния и проверок |
-| Deploy Edge Functions | Ожидает слияния и проверок |
-| GitHub Pages после аудита | Ожидает слияния и публикации |
+| Применение миграции production | Выполнено; версия 20261221012703, права и RLS проверены |
+| `ourwishlist-api` | Развёрнута version 7, live source совпадает с main |
+| `ourwishlist-telegram` | Hardened source подготовлен и проверяется PR #93; production deployment ещё не подтверждён |
+| GitHub Pages после PR #92 | Deployment run 50707527701 завершён успешно |
 | Физическая проверка Telegram | Не выполнена |
 | Lighthouse/Core Web Vitals | Не измерялись |
 

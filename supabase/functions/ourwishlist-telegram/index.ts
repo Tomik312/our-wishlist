@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const MINI_APP_URL = "https://tomik312.github.io/our-wishlist/?v=4cc20de93371e51b3dd422c7cd16dd24faee330d";
+const MINI_APP_URL = "https://tomik312.github.io/our-wishlist/?v=d5718e9d65e5f040d74a628dbb271485a9324b29";
 const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
 const TELEGRAM_REQUEST_TIMEOUT_MS = 10_000;
 
