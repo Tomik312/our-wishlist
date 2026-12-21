@@ -189,7 +189,8 @@ assert.match(html, /const appViews = \{\s*wishes: \$\("viewWishes"\),\s*connecti
 assert.match(html, /aria-controls="appSidebar"[\s\S]*?aria-expanded="false"/, 'Mobile menu toggle must expose its controlled drawer state');
 assert.match(html, /function setAppView\(viewName\)/, 'Sidebar navigation must switch between views');
 assert.match(html, /appSidebar\.inert = hiddenOnMobile/, 'Closed mobile drawer must not remain keyboard-focusable');
-assert.match(html, /event\.key === "Escape"\) closeAppSidebar\(\)/, 'Escape must close the mobile drawer');
+assert.match(html, /if \(event\.key !== "Escape"\) return;[\s\S]{0,100}closeAppSidebar\(\);[\s\S]{0,80}closeTransientMenus\(true\)/, 'Escape must close the mobile drawer and restore focus from open popovers');
+assert.match(html, /document\.addEventListener\("pointerdown",[\s\S]{0,500}#wishlistTools\[open\],[\s\S]{0,180}details\.open = false/, 'Outside taps must close open wishlist popovers');
 
 assert.match(html, /menuDetails\.className = "wish-menu"/, 'Each wish must provide one contextual action menu');
 assert.match(html, /menuTrigger\.className = "wish-more-button"/, 'Wish actions must be grouped behind the ellipsis button');
