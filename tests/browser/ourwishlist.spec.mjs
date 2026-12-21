@@ -391,7 +391,14 @@ test("support sends through the bot and keeps the message when changing sections
   const { context, page } = await newMobilePage(browser, browserName, 320);
   try {
     await page.locator("#sidebarToggle").tap();
-    await page.locator('[data-view="support"]').tap();
+    const supportShortcut = page.locator('#appSidebar [data-view="support"]');
+    const order = await supportShortcut.evaluate(button => {
+      const drawer = button.closest("#appSidebar");
+      return drawer.lastElementChild.contains(button) &&
+        Boolean(drawer.querySelector(".sidebar-bottom").compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(order).toBe(true);
+    await supportShortcut.tap();
     await expect(page.locator("#viewSupport")).toBeVisible();
     await expect(page.locator(".app-shell")).not.toHaveClass(/sidebar-open/);
     await expect(page.locator("#viewWishes")).toBeHidden();
