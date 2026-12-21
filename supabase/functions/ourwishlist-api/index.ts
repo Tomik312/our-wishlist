@@ -296,13 +296,70 @@ Deno.serve(async (req: Request) => {
       const { data: members, error: membersError } = await admin
         .from("wishlist_members").select("user_id").eq("room_id", roomId);
       if (membersError) throw membersError;
-      const memberIds = (members || []).map((m: { user_id: string }) => m.user_id);
-      const { data: profiles, error: profilesError } = await admin
-        .from("wishlist_profiles")
-        .select("user_id, display_name, username, photo_url")
-        .in("user_id", memberIds);
-      if (profilesError) throw profilesError;
-      return json({ profiles: profiles || [] });
+      const memberIds = Array.from(new Set((members || []).map((m: { user_id: string }) => String(m.user_id))));
+      if (!memberIds.length) return json({ profiles: [] });
+
+      // Membership rows belong to individual Supabase device sessions. The
+      // canonical Telegram profile may belong to a different session user_id.
+      // Resolve every room member through the verified device -> Telegram map.
+      const [identityResult, directProfileResult] = await Promise.all([
+        admin.from("wishlist_device_identities")
+          .select("user_id, telegram_id")
+          .in("user_id", memberIds),
+        admin.from("wishlist_profiles")
+          .select("user_id, telegram_id, display_name, username, photo_url")
+          .in("user_id", memberIds)
+      ]);
+      if (identityResult.error) throw identityResult.error;
+      if (directProfileResult.error) throw directProfileResult.error;
+
+      const identityByUserId = new Map();
+      for (const identity of identityResult.data || []) {
+        identityByUserId.set(String(identity.user_id), String(identity.telegram_id));
+      }
+
+      const directProfilesByUserId = new Map();
+      const telegramIds = new Set();
+      for (const profile of directProfileResult.data || []) {
+        directProfilesByUserId.set(String(profile.user_id), profile);
+        if (profile.telegram_id) telegramIds.add(String(profile.telegram_id));
+      }
+      for (const telegramId of identityByUserId.values()) telegramIds.add(telegramId);
+
+      const profilesByTelegramId = new Map();
+      if (telegramIds.size) {
+        const { data: canonicalProfiles, error: canonicalProfilesError } = await admin
+          .from("wishlist_profiles")
+          .select("user_id, telegram_id, display_name, username, photo_url")
+          .in("telegram_id", Array.from(telegramIds));
+        if (canonicalProfilesError) throw canonicalProfilesError;
+        for (const profile of canonicalProfiles || []) {
+          profilesByTelegramId.set(String(profile.telegram_id), profile);
+        }
+      }
+
+      const profiles = [];
+      const seenTelegramIds = new Set();
+      for (const memberId of memberIds) {
+        const telegramId = identityByUserId.get(memberId) ||
+          (directProfilesByUserId.get(memberId)?.telegram_id
+            ? String(directProfilesByUserId.get(memberId).telegram_id)
+            : null);
+        const profile = (telegramId && profilesByTelegramId.get(telegramId)) ||
+          directProfilesByUserId.get(memberId);
+        if (!profile) continue;
+
+        const profileKey = telegramId || `user:${profile.user_id}`;
+        if (seenTelegramIds.has(profileKey)) continue;
+        seenTelegramIds.add(profileKey);
+        profiles.push({
+          user_id: profile.user_id,
+          display_name: profile.display_name,
+          username: profile.username,
+          photo_url: profile.photo_url
+        });
+      }
+      return json({ profiles });
     }
 
     if (action === "notify") {
@@ -316,21 +373,51 @@ Deno.serve(async (req: Request) => {
       const { data: members, error: membersError } = await admin
         .from("wishlist_members").select("user_id").eq("room_id", roomId);
       if (membersError) throw membersError;
-      const recipientIds = (members || [])
-        .map((m: { user_id: string }) => m.user_id)
-        .filter((id: string) => id !== userId);
-      if (!recipientIds.length) return json({ ok: true, sent: false, reason: "no_other_member" });
+      const memberIds = Array.from(new Set((members || []).map((m: { user_id: string }) => String(m.user_id))));
+      const [identityResult, directProfileResult] = await Promise.all([
+        memberIds.length
+          ? admin.from("wishlist_device_identities")
+            .select("user_id, telegram_id")
+            .in("user_id", memberIds)
+          : Promise.resolve({ data: [], error: null }),
+        memberIds.length
+          ? admin.from("wishlist_profiles")
+            .select("user_id, telegram_id, chat_id")
+            .in("user_id", memberIds)
+          : Promise.resolve({ data: [], error: null })
+      ]);
+      if (identityResult.error) throw identityResult.error;
+      if (directProfileResult.error) throw directProfileResult.error;
 
-      const { data: recipientProfiles, error: recipientsError } = await admin
+      const recipientTelegramIds = new Set();
+      for (const identity of identityResult.data || []) {
+        const telegramId = String(identity.telegram_id);
+        if (telegramId !== String(telegramUser.id)) recipientTelegramIds.add(telegramId);
+      }
+      for (const profile of directProfileResult.data || []) {
+        if (profile.telegram_id && String(profile.telegram_id) !== String(telegramUser.id)) {
+          recipientTelegramIds.add(String(profile.telegram_id));
+        }
+      }
+      if (!recipientTelegramIds.size) return json({ ok: true, sent: false, reason: "no_other_member" });
+
+      const { data: canonicalRecipientProfiles, error: recipientsError } = await admin
         .from("wishlist_profiles").select("telegram_id, chat_id")
-        .in("user_id", recipientIds);
+        .in("telegram_id", Array.from(recipientTelegramIds));
       if (recipientsError) throw recipientsError;
-      const recipients = Array.from(
-        new Map((recipientProfiles || [])
-          .filter((profile: { telegram_id: number }) => String(profile.telegram_id) !== String(telegramUser.id))
-          .map((profile: { telegram_id: number; chat_id: number }) => [String(profile.telegram_id), profile])
-        ).values()
-      );
+
+      const recipientsByTelegramId = new Map();
+      for (const profile of directProfileResult.data || []) {
+        if (profile.telegram_id && String(profile.telegram_id) !== String(telegramUser.id)) {
+          recipientsByTelegramId.set(String(profile.telegram_id), profile);
+        }
+      }
+      for (const profile of canonicalRecipientProfiles || []) {
+        if (String(profile.telegram_id) !== String(telegramUser.id)) {
+          recipientsByTelegramId.set(String(profile.telegram_id), profile);
+        }
+      }
+      const recipients = Array.from(recipientsByTelegramId.values());
       if (!recipients.length) return json({ ok: true, sent: false, reason: "recipient_not_linked" });
 
       const { data: sender } = await admin
