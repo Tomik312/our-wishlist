@@ -685,14 +685,15 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         for (const wish of wishes) {
           if (wish.done) completed++;
           const time = wishCreatedTime(wish);
-          const first = latest[0];
-          if (!first || time >= wishCreatedTime(first)) latest.unshift(wish);
-          else if (!latest[1] || time >= wishCreatedTime(latest[1])) latest[1] = wish;
-          if (latest.length > 2) latest.length = 2;
+          const insertAt = latest.findIndex(item => time >= wishCreatedTime(item));
+          if (insertAt !== -1) latest.splice(insertAt, 0, wish);
+          else if (latest.length < 3) latest.push(wish);
+          if (latest.length > 3) latest.pop();
           const rank = priority ? compareWishPriority(wish, priority) : -1;
           if (!wish.done && (!priority || rank < 0 || (rank === 0 && time >= wishCreatedTime(priority)))) priority = wish;
         }
-        updateDashboard({ total: wishes.length, completed, priority, recent: latest });
+        const recent = latest.filter(wish => wish.id !== priority?.id).slice(0, 2);
+        updateDashboard({ total: wishes.length, completed, priority, recent });
       }
 
       function sparkleAt(targetOrRect) {

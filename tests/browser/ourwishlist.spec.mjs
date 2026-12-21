@@ -708,7 +708,7 @@ test("saved room from another Telegram account is not restored after an anonymou
 
 
 test("canonical Telegram profiles remain visible when room memberships use separate device session IDs", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 844 });
   await installSafeAppMocks(page, { simulateCanonicalProfiles: true });
   await createConnectedRoom(page);
 
@@ -718,6 +718,20 @@ test("canonical Telegram profiles remain visible when room memberships use separ
   await expect(page.locator("#connectionParticipantList .home-participant-name"))
     .toHaveText(["Первый аккаунт", "Второй аккаунт"]);
   await expect(page.locator("#connectionParticipantsCount")).toHaveText("2 из 2");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const theme of ["light", "dark"]) {
+      const current = await page.locator("html").getAttribute("data-theme");
+      if (current !== theme) await toggleThemeFromSidebar(page);
+      const names = page.locator("#connectionParticipantList .home-participant-name");
+      for (const name of await names.all()) {
+        await expect(name).toHaveCSS("white-space", "normal");
+        expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      }
+      await expect(page.locator("#connectionParticipantList .home-participant-state").first()).toHaveCSS("font-size", "12px");
+      await noHorizontalOverflow(page);
+    }
+  }
 });
 
 
@@ -1299,6 +1313,9 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
       return {
         mutedLabel: color("#progressNote"),
         sidebarLabel: color(".sidebar-label"),
+        sidebarUtility: color(".sidebar-utility-copy small"),
+        sidebarEyebrow: color(".sidebar-bottom-copy small"),
+        sidebarDecoration: color(".sidebar-bottom-copy > span"),
         description: color("#wishList .wish-description"),
         normalPriority: color("#wishList .wish-priority-badge.normal"),
         lowPriority: color("#wishList .wish-priority-badge.low"),
@@ -1318,6 +1335,9 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
     };
 
     for (const [name, foreground, background] of [
+      ["sidebar utility", colors.sidebarUtility, "rgb(255, 247, 250)"],
+      ["sidebar footer heading", colors.sidebarEyebrow, "rgb(248, 246, 248)"],
+      ["sidebar footer text", colors.sidebarDecoration, "rgb(248, 246, 248)"],
       ["muted label", colors.mutedLabel, "rgb(255, 255, 255)"],
       ["sidebar label", colors.sidebarLabel, "rgb(255, 255, 255)"],
       ["wish description", colors.description, "rgb(255, 255, 255)"],
@@ -1509,7 +1529,9 @@ test("Наше: totals, important and recent wishes link to the current list", a
     await page.locator("#homeActiveFilter").click();
     await expect(page.locator("#wishFilter")).toHaveValue("active");
     await expect(page.locator("#wishListTitle")).toBeFocused();
-    await expect(page.locator("#homeRecentList button").first()).toHaveText(title);
+    await expect(page.locator("#homePriorityWish")).toHaveText(title);
+    await expect(page.locator("#homeRecentList button").filter({ hasText: title })).toHaveCount(0);
+    await expect(page.locator("#homeRecentList button")).toHaveCount(2);
     await page.locator("#addWishToggle").click();
     await page.locator("#wishInput").fill(recentTitle);
     await page.locator('#addForm button[type="submit"]').click();
@@ -1800,4 +1822,24 @@ test("third-party SDK downloads do not block parsing the React host", async ({ p
   }
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
   expect(await page.evaluate(() => window.__sdkOrder)).toEqual(["Telegram", "Supabase", "Controller"]);
+});
+
+test("support textarea yields space in a short mobile viewport", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 320, 480);
+  try {
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="support"]').click();
+    const message = page.locator("#supportMessage");
+    const submit = page.locator("#supportForm button[type=submit]");
+    for (const theme of ["light", "dark"]) {
+      const current = await page.locator("html").getAttribute("data-theme");
+      if (current !== theme) await toggleThemeFromSidebar(page);
+      await expect(message).toHaveCSS("min-height", "120px");
+      await expect(message).toHaveCSS("font-size", "16px");
+      expect((await submit.boundingBox()).height).toBeGreaterThanOrEqual(48);
+      await noHorizontalOverflow(page);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(message).toHaveCSS("min-height", "180px");
+  } finally { await context.close(); }
 });
