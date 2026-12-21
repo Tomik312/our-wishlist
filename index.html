@@ -1910,6 +1910,15 @@
       touch-action: manipulation;
     }
 
+    .wish-menu-priority { display:grid; gap:2px; padding:2px 0 6px; margin-bottom:4px; border-bottom:1px solid rgba(232,207,218,.7); }
+    .wish-menu-caption { padding:5px 10px 3px; color:#b17e91; font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; }
+    .wish-menu-priority-option { min-height:38px; font-size:11px; }
+    .wish-menu-priority-option.is-selected { color:#a64e70; background:#fff0f5; font-weight:800; }
+    .wish-menu-priority-option.is-selected::after { content:"✓"; margin-left:auto; }
+    .wish-priority-badge { display:inline-flex; align-items:center; gap:5px; width:fit-content; max-width:100%; min-height:25px; padding:4px 10px; border:1px solid transparent; border-radius:999px; font-size:10px; font-weight:750; line-height:1.2; letter-spacing:.1px; }
+    .wish-priority-badge.high { color:#a3486b; border-color:#f0c4d2; background:linear-gradient(110deg,#fff0f5,#ffe3ec); }
+    .wish-priority-badge.normal { color:#92727f; border-color:#eadde3; background:#f8f1f4; }
+    .wish-priority-badge.low { color:#8c8a75; border-color:#e7e5d7; background:#f6f5eb; }
     .wish-menu-item.danger { color: #b65f7d; }
     .wish-menu-item:disabled { opacity: .55; cursor: wait; }
 
@@ -7446,6 +7455,10 @@
     .app-topbar { background:rgba(255,255,255,.78); border-bottom-color:rgba(225,207,216,.62); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
     .app-content { width:min(100%,1120px); margin-inline:auto; }
     .premium-hero { position:relative; display:flex; align-items:center; justify-content:space-between; min-height:194px; padding:28px 34px; margin:4px 0 18px; overflow:hidden; border:1px solid rgba(255,255,255,.96); border-radius:25px; background:linear-gradient(112deg,rgba(255,255,255,.96),rgba(255,244,247,.93) 68%,rgba(250,237,243,.9)); box-shadow:0 15px 42px rgba(113,71,90,.055),inset 0 1px 0 #fff; }
+    .premium-hero::before { content:"✿"; position:absolute; top:12px; right:205px; color:rgba(213,145,168,.36); font-size:25px; transform:rotate(-18deg); pointer-events:none; }
+    .premium-hero::after { content:"❀"; position:absolute; right:18px; bottom:10px; color:rgba(207,150,166,.38); font-size:27px; transform:rotate(15deg); pointer-events:none; }
+    .premium-hero-art::before { content:"✽"; position:absolute; left:3px; bottom:4px; color:#d99ab0; font-size:26px; transform:rotate(-15deg); }
+    .premium-hero-art::after { content:"❀"; position:absolute; top:7px; left:14px; color:#e7b5a7; font-size:20px; transform:rotate(20deg); }
     .premium-hero-copy { position:relative; z-index:1; max-width:610px; }
     .premium-hero-eyebrow { margin:0 0 11px; color:#b17e91; font-size:10px; font-weight:750; letter-spacing:1.65px; }
     .premium-hero h1 { margin:0; color:#44323d; font:700 clamp(30px,3.3vw,43px)/1.14 Georgia,"Times New Roman",serif; letter-spacing:-1.05px; }
@@ -7479,6 +7492,11 @@
     .wish:hover { border-color:rgba(196,95,130,.26); box-shadow:0 11px 26px rgba(100,62,80,.065); }
     .wish-content { flex:1 1 auto; min-width:0; display:grid; align-content:center; gap:5px; }
     .wish-text { color:#453540; font-size:15px; font-weight:680; line-height:1.45; overflow-wrap:anywhere; }
+    .wish-priority-badge { margin-top:2px; }
+    .app-view .wish:not(.done) { background-image:radial-gradient(circle at calc(100% - 17px) 13px,rgba(239,191,207,.24) 0 3px,transparent 4px),linear-gradient(120deg,#fff 0%,#fffafb 100%); }
+    .app-view .wish[data-priority="3"] { border-color:rgba(220,139,166,.38); box-shadow:0 7px 22px rgba(177,93,126,.075); }
+    .app-view .wish[data-priority="3"]::after { content:"✿"; position:absolute; top:5px; right:57px; color:rgba(205,119,150,.36); font-size:13px; pointer-events:none; }
+    .app-view .wish.done::after { content:none; }
     .wish-description { margin:0; color:#8d7b84; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
     .wish.done .wish-text { color:#aa98a0; }
     .wish-link { display:inline-flex; align-items:center; width:fit-content; max-width:100%; min-height:30px; padding:4px 10px; margin-top:3px; border:1px solid #f1dfe6; border-radius:9px; color:#a45170; background:#fff7f9; font-size:11px; font-weight:650; text-decoration:none; overflow-wrap:anywhere; }
@@ -8681,6 +8699,7 @@
           const row = document.createElement("article");
           row.className = "wish" + (wish.done ? " done" : "") + (recentlyCompletedWishIds.has(wish.id) ? " just-completed" : "");
           row.dataset.wishId = String(wish.id);
+          row.dataset.priority = String([1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2);
           const check = document.createElement("button");
           check.className = "check-button";
           check.type = "button";
@@ -8768,25 +8787,17 @@
             content.appendChild(text);
 
             const normalizedPriority = [1, 2, 3].includes(Number(wish.priority)) ? Number(wish.priority) : 2;
-            const prioritySelect = document.createElement("select");
-            prioritySelect.className = "wish-priority-select";
-            prioritySelect.dataset.priority = String(normalizedPriority);
-            prioritySelect.setAttribute("aria-label", "Приоритет желания: " + ({ 3: "Высокий", 2: "Обычный", 1: "Низкий" })[normalizedPriority]);
-            prioritySelect.title = "Изменить приоритет желания";
-            [
-              { value: 3, label: "Высокий приоритет" },
-              { value: 2, label: "Обычный приоритет" },
-              { value: 1, label: "Низкий приоритет" }
-            ].forEach(optionData => {
-              const option = document.createElement("option");
-              option.value = String(optionData.value);
-              option.textContent = optionData.label;
-              prioritySelect.appendChild(option);
-            });
-            prioritySelect.value = String(normalizedPriority);
-            prioritySelect.disabled = pending;
-            prioritySelect.addEventListener("change", () => updateWishPriority(wish.id, prioritySelect.value));
-            content.appendChild(prioritySelect);
+            const priorityMeta = {
+              3: { label: "Очень хочется", icon: "✿", className: "high" },
+              2: { label: "В планах", icon: "♡", className: "normal" },
+              1: { label: "Когда-нибудь", icon: "🌱", className: "low" }
+            }[normalizedPriority];
+            const priorityBadge = document.createElement("span");
+            priorityBadge.className = "wish-priority-badge " + priorityMeta.className;
+            priorityBadge.dataset.priority = String(normalizedPriority);
+            priorityBadge.textContent = priorityMeta.icon + " " + priorityMeta.label;
+            priorityBadge.setAttribute("aria-label", "Приоритет: " + priorityMeta.label);
+            content.appendChild(priorityBadge);
 
             if (wish.description) {
               const description = document.createElement("p");
@@ -8861,7 +8872,31 @@
             remove.setAttribute("aria-busy", String(pending));
             remove.addEventListener("click", () => deleteWish(wish.id));
 
-            menuPopover.append(edit, remove);
+            const priorityGroup = document.createElement("div");
+            priorityGroup.className = "wish-menu-priority";
+            const priorityTitle = document.createElement("span");
+            priorityTitle.className = "wish-menu-caption";
+            priorityTitle.textContent = "Приоритет";
+            priorityGroup.appendChild(priorityTitle);
+            [
+              { value: 3, label: "✿ Очень хочется" },
+              { value: 2, label: "♡ В планах" },
+              { value: 1, label: "🌱 Когда-нибудь" }
+            ].forEach(optionData => {
+              const optionButton = document.createElement("button");
+              optionButton.className = "wish-menu-item wish-menu-priority-option";
+              optionButton.type = "button";
+              optionButton.textContent = optionData.label;
+              optionButton.disabled = pending;
+              optionButton.setAttribute("aria-pressed", String(normalizedPriority === optionData.value));
+              if (normalizedPriority === optionData.value) optionButton.classList.add("is-selected");
+              optionButton.addEventListener("click", () => {
+                menuDetails.open = false;
+                updateWishPriority(wish.id, optionData.value);
+              });
+              priorityGroup.appendChild(optionButton);
+            });
+            menuPopover.append(priorityGroup, edit, remove);
             menuDetails.append(menuTrigger, menuPopover);
             menuDetails.addEventListener("toggle", () => {
               const isOpen = menuDetails.open;
