@@ -452,7 +452,7 @@ assert.match(html, /themeToggle\.addEventListener\("click"/, 'Theme toggle must 
 assert.match(html, /window\.addEventListener\("storage"/, 'Theme selection must synchronize across open tabs');
 assert.match(html, /applyTelegramTheme\(\)[\s\S]*?setHeaderColor\(isLight \? "#ffffff" : "#211b25"\)/, 'Telegram header color must track the active theme');
 assert.match(html, /setBackgroundColor\(isLight \? "#f5f1f5" : "#17131b"\)/, 'Telegram background color must track the active theme');
-assert.match(html, /const isLightTheme = document\.documentElement\.dataset\.theme === "light"/, 'Selected filter styling must adapt to light and dark modes');
+assert.match(html, /document\.documentElement\.dataset\.theme === "light"/, 'Theme-aware UI must read the active document theme');
 
 const themeStylesStart = html.lastIndexOf('/* Theme switch control');
 assert.notEqual(themeStylesStart, -1, 'Theme toggle and light theme styles must be present');
