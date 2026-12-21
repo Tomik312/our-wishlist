@@ -76,7 +76,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         if (!appShell) return;
         const focusWasInSidebar = appSidebar && appSidebar.contains(document.activeElement);
         appShell.classList.remove("sidebar-open");
-        if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+        if (sidebarBackdrop) sidebarBackdrop.inert = true;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
         syncSidebarAccessibility();
         if (focusWasInSidebar && sidebarBreakpoint.matches && sidebarToggle) sidebarToggle.focus();
@@ -85,7 +85,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       function openAppSidebar() {
         if (!appShell) return;
         appShell.classList.add("sidebar-open");
-        if (sidebarBackdrop) sidebarBackdrop.hidden = false;
+        if (sidebarBackdrop) sidebarBackdrop.inert = false;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "true");
         syncSidebarAccessibility();
         const firstLink = appSidebar && appSidebar.querySelector(".sidebar-link");
@@ -102,7 +102,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         selectScreen(viewName);
         closeAppSidebar();
         syncAmbientMotion();
-        window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        window.scrollTo({ top: 0, behavior: "instant" });
       }
 
       bindScreenNavigation(setAppView);

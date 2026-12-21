@@ -8,7 +8,7 @@ export function AppShell() {
   return (
     <main className={"app-shell"} id={"appShell"}>
       <Sidebar />
-      <button className={"sidebar-backdrop"} id={"sidebarBackdrop"} type={"button"} aria-label={"Закрыть боковое меню"} hidden />
+      <button className={"sidebar-backdrop"} id={"sidebarBackdrop"} type={"button"} aria-label={"Закрыть боковое меню"} inert />
       <div className={"app-main"}>
         <header className={"app-topbar"}>
           <button className={"sidebar-toggle"} id={"sidebarToggle"} type={"button"} aria-label={"Открыть меню"} aria-controls={"appSidebar"} aria-expanded={"false"}>{"☰"}</button>

@@ -1743,9 +1743,21 @@
 
     .app-view { width: 100%; }
     @media (prefers-reduced-motion: no-preference) {
-      .app-view:not([hidden]) { animation: view-appear var(--ios-motion-fast) ease-out; }
+      .app-view:not([hidden]) > :is(.premium-hero, .page-heading) {
+        animation: view-heading-in .20s cubic-bezier(.2,.8,.2,1);
+      }
+      #viewWishes .wish.is-editing > :is(.wish-edit-fields, .wish-edit-actions) {
+        animation: wish-editor-in .15s ease-out;
+      }
     }
-    @keyframes view-appear { from { opacity: .7; } to { opacity: 1; } }
+    @keyframes view-heading-in {
+      from { opacity: .72; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes wish-editor-in {
+      from { opacity: .72; }
+      to { opacity: 1; }
+    }
     .app-view[hidden] { display: none !important; }
 
     .page-heading { margin: 0 0 22px; }
@@ -1901,7 +1913,7 @@
     .wish-menu-item.danger { color: #b65f7d; }
     .wish-menu-item:disabled { opacity: .55; cursor: wait; }
 
-    .sidebar-backdrop[hidden] { display: none !important; }
+    .sidebar-backdrop { display: none; }
 
     @media (hover: hover) and (pointer: fine) {
       .sidebar-link:not(.is-active):hover { color: #98516d; background: #fff6f8; }
@@ -1953,6 +1965,10 @@
         inset: 0;
         z-index: 40;
         display: block;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s;
         width: 100%;
         height: 100%;
         padding: 0;
@@ -1960,6 +1976,13 @@
         background: rgba(68,45,58,.28);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
+      }
+
+      .app-shell.sidebar-open .sidebar-backdrop {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition-delay: 0s;
       }
 
       .sidebar-toggle { display: grid; }
@@ -8564,7 +8587,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       box-shadow: 0 4px 12px rgba(0,0,0,.12);
       font-size: 19px;
       line-height: 1;
-      animation: brand-bloom 3.2s ease-in-out infinite;
+      animation: brand-bloom 1.05s ease-in-out;
     }
     .app-topbar-brand-heart {
       color: #d987a6;
@@ -8582,7 +8605,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
     html[data-theme="light"] .app-topbar-brand-heart { color: #c76d8e; }
 
     @keyframes brand-bloom {
-      0%, 100% { transform: translateY(0) rotate(-5deg) scale(.96); }
+      0%, 100% { transform: translateY(0) rotate(0) scale(1); }
       50% { transform: translateY(-2px) rotate(6deg) scale(1.05); }
     }
 
