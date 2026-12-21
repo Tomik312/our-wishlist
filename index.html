@@ -10076,9 +10076,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             room_id: roomId, text: w.text, done: false, priority: w.priority || 2
           }));
           const { error: insertError } = await supabaseClient.from("wishlist_items").insert(starterRows);
-          if (insertError) throw insertError;
+          if (insertError) {
+            // The room RPC has already committed. Keep the newly created room usable
+            // even if optional starter examples fail to insert.
+            console.error("Не удалось добавить стартовые желания:", insertError);
+          }
           await connectToRoom(roomId, inviteCode);
-          showToast("Общий список создан! Отправь код второму человеку 💌");
+          showToast(insertError
+            ? "Список создан, но примеры желаний не добавились. Можно сразу записать своё первое желание."
+            : "Общий список создан! Отправь код второму человеку 💌");
         } catch (error) {
           console.error(error);
           showToast("Не получилось создать список: " + getFriendlyError(error, "Проверь подключение и попробуй снова."));
