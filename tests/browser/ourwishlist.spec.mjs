@@ -841,7 +841,7 @@ test("completion visuals provide a floral card pulse and particles without chang
     const button = document.createElement("button");
     button.className = "check-button";
     button.type = "button";
-    button.textContent = "♥";
+    button.textContent = "✓";
     row.appendChild(button);
     list.appendChild(row);
 
@@ -864,7 +864,7 @@ test("completion visuals provide a floral card pulse and particles without chang
     layerPointerEvents: getComputedStyle(document.querySelector("#sparkleLayer")).pointerEvents
   }));
   expect(animations.card).toBe("wish-card-celebrate");
-  expect(animations.heart).toBe("wish-heart-complete");
+  expect(animations.heart).toBe("wish-check-complete");
   expect(animations.particle).toBe("wish-petal-burst");
   expect(animations.layerPointerEvents).toBe("none");
   await screenshot(page, testInfo, "wish-completion-celebration.png");
@@ -1504,6 +1504,56 @@ test("Наше: totals, important and recent wishes link to the current list", a
     await page.locator("#homeDoneFilter").click();
     await expect(page.locator("#wishFilter")).toHaveValue("done");
     await expect(card).toBeVisible();
+    await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
+test("swipe right completes a wish without intercepting scroll, drawer or card actions", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const id = await page.locator("#wishList .wish").first().getAttribute("data-wish-id");
+    const row = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    const check = row.locator(".check-button");
+    const done = () => page.evaluate(wishId =>
+      window.__ourWishlistTestState.items.find(item => item.id === wishId).done, id);
+
+    const swipe = (dx, dy, { edge = false, cancelled = false, action = false, pinch = false } = {}) => row.evaluate((card, opts) => {
+      const target = card.querySelector(opts.action ? ".wish-more-button" : ".wish-content");
+      const x = opts.edge ? 10 : 130;
+      const send = (type, x, y, pointerId = 27, isPrimary = true) => target.dispatchEvent(new PointerEvent(type, {
+        pointerId, pointerType: "touch", isPrimary, clientX: x, clientY: y, bubbles: true
+      }));
+      send("pointerdown", x, 360);
+      if (opts.pinch) send("pointerdown", x + 20, 365, 28, false);
+      send("pointermove", x + opts.dx, 360 + opts.dy);
+      send(opts.cancelled ? "pointercancel" : "pointerup", x + opts.dx, 360 + opts.dy);
+    }, { dx, dy, edge, cancelled, action, pinch });
+
+    await swipe(120, 4, { edge: true });
+    await swipe(24, 2);
+    await swipe(50, 124);
+    await swipe(-120, 6);
+    await swipe(110, 4, { cancelled: true });
+    await swipe(110, 4, { action: true });
+    await swipe(110, 4, { pinch: true });
+    expect(await done()).toBe(false);
+
+    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyUpdateOnce = true; });
+    await swipe(120, 5);
+    await expect(page.locator("#toast")).toContainText("Не удалось изменить желание");
+    await expect(check).toHaveAttribute("aria-pressed", "false");
+
+    await swipe(120, 5);
+    await expect.poll(done).toBe(true);
+    await expect(check).toHaveAttribute("aria-pressed", "true");
+    await expect(check.locator(".wish-check-mark")).toHaveText("✓");
+    await swipe(120, 2);
+    expect(await done()).toBe(true);
+
+    await check.tap();
+    await expect.poll(done).toBe(false);
+    await expect(check).toHaveAttribute("aria-pressed", "false");
     await noHorizontalOverflow(page);
   } finally { await context.close(); }
 });

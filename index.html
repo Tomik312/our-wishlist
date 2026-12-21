@@ -6350,7 +6350,7 @@
 
 
     
-    /* Inline shared-progress summary and compact heart completion controls. */
+    /* Inline shared-progress summary and compact completion controls. */
     #viewWishes .wish-progress {
       display: grid;
       grid-column: 1 / -1;
@@ -6435,7 +6435,7 @@
       color: #887b87;
     }
 
-    /* The button keeps a 44px hit area; only the heart glyph is visually small. */
+    /* The 44px hit area stays larger than the visible check circle. */
     #viewWishes .wish .check-button {
       display: grid;
       flex: 0 0 44px;
@@ -6447,56 +6447,49 @@
       padding: 0;
       border: 0 !important;
       border-radius: 12px;
-      color: #b8aab9 !important;
+      color: var(--ios-secondary-label) !important;
       background: transparent !important;
       box-shadow: none !important;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 26px;
-      font-weight: 450;
-      line-height: 1;
-      text-shadow: none;
-      transition: color .18s ease, transform .18s ease, filter .18s ease;
+      transition: transform .18s ease;
       -webkit-tap-highlight-color: transparent;
     }
-
+    #viewWishes .wish-check-mark {
+      display: grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      color: inherit;
+      font: 700 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      /* Keep the ring visible without marking an active wish as done. */
+      text-indent: -999px;
+      overflow: hidden;
+    }
     #viewWishes .wish.done .check-button {
-      color: #df82a4 !important;
-      background: transparent !important;
-      box-shadow: none !important;
-      filter: drop-shadow(0 1px 5px rgba(223,130,164,.28));
-      font-size: 23px;
-      font-weight: 700;
-    }
-
-    #viewWishes .wish .check-button:active {
-      transform: scale(.9);
+      filter: drop-shadow(0 1px 5px rgba(223,130,164,.23));
+      color: var(--ios-accent-strong) !important;
       background: transparent !important;
     }
-
+    #viewWishes .wish.done .wish-check-mark,
+    #viewWishes .wish.is-swipe-ready .wish-check-mark {
+      color: var(--ios-accent-strong);
+      background: var(--ios-accent-tint);
+      text-indent: 0;
+    }
+    #viewWishes .wish .check-button:active { transform: scale(.92); }
     @media (hover: hover) and (pointer: fine) {
-      #viewWishes .wish .check-button:hover {
-        color: #df82a4 !important;
-        background: transparent !important;
-      }
+      #viewWishes .wish .check-button:hover .wish-check-mark { color: var(--ios-accent-strong); }
     }
-
-    html[data-theme="light"] #viewWishes .wish .check-button {
-      color: #ae909d !important;
-    }
-
-    html[data-theme="light"] #viewWishes .wish.done .check-button {
-      color: #c96586 !important;
-      filter: drop-shadow(0 1px 5px rgba(201,101,134,.22));
-    }
-
+    #viewWishes .wish { touch-action: pan-y pinch-zoom; }
+    #viewWishes .wish.is-swiping .wish-content { translate: var(--wish-swipe-shift, 0) 0; }
     #viewWishes .wish.just-completed .check-button {
-      animation: wish-heart-complete .36s cubic-bezier(.2,.8,.2,1) both;
+      animation: wish-check-complete .3s cubic-bezier(.2,.8,.2,1) both;
     }
-
-    @keyframes wish-heart-complete {
-      0% { transform: scale(.82); filter: drop-shadow(0 0 0 rgba(223,130,164,0)); }
-      58% { transform: scale(1.13); filter: drop-shadow(0 0 8px rgba(223,130,164,.42)); }
-      100% { transform: scale(1); filter: drop-shadow(0 1px 5px rgba(223,130,164,.28)); }
+    @keyframes wish-check-complete {
+      0% { transform: scale(.86); }
+      60% { transform: scale(1.09); }
+      100% { transform: scale(1); }
     }
 
     @media (max-width: 760px) {
@@ -6522,6 +6515,7 @@
       #viewWishes .wish.just-completed .check-button {
         animation: none !important;
       }
+      #viewWishes .wish.is-swiping .wish-content { translate: none; }
     }
 
 
@@ -9326,6 +9320,9 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
       // Mobile edge-swipe gestures: swipe right from the left edge to open,
       // swipe left from the drawer or its backdrop to close.
+      function isSidebarSwipeEdge(x) {
+        return x <= Math.min(64, window.innerWidth * 0.18);
+      }
       let sidebarSwipeStart = null;
       let suppressSidebarClick = false;
       let suppressSidebarClickTarget = null;
@@ -9342,7 +9339,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         const startedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(event.target);
         const mode = isOpen && (startedInSidebar || startedOnBackdrop)
           ? "close"
-          : (!isOpen && touch.clientX <= Math.min(64, window.innerWidth * 0.18) ? "open" : null);
+          : (!isOpen && isSidebarSwipeEdge(touch.clientX) ? "open" : null);
         sidebarSwipeStart = mode ? { x: touch.clientX, y: touch.clientY, mode, target: event.target } : null;
       }, { passive: true });
 
@@ -10191,7 +10188,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           check.type = "button";
           check.setAttribute("aria-label", wish.done ? "Снять отметку выполнения" : "Отметить выполненным");
           check.setAttribute("aria-pressed", String(wish.done));
-          check.textContent = wish.done ? "♥" : "♡";
+          const checkMark = document.createElement("span");
+          checkMark.className = "wish-check-mark";
+          checkMark.setAttribute("aria-hidden", "true");
+          checkMark.textContent = "✓";
+          check.append(checkMark);
           check.title = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
           const pending = pendingWishActions.has(wish.id);
           const isEditing = editingWishId === wish.id;
@@ -11107,6 +11108,67 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           if (roomId === targetRoomId) render();
         }
       }
+
+      // Complete from a rightward touch on card content; a tap on the check also reopens.
+      let wishSwipe = null;
+      function clearWishSwipe() {
+        if (!wishSwipe) return;
+        wishSwipe.row.classList.remove("is-swiping", "is-swipe-ready");
+        wishSwipe.row.style.removeProperty("--wish-swipe-shift");
+        wishSwipe = null;
+      }
+      document.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch") return;
+        clearWishSwipe();
+        if (!event.isPrimary || isSidebarSwipeEdge(event.clientX) ||
+          appShell.classList.contains("sidebar-open") || appViews.wishes.hidden) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const row = target?.closest("#wishList .wish:not(.done):not(.is-editing)");
+        if (!row || target.closest("a, button, input, textarea, select, summary, [contenteditable], .wish-actions") ||
+          row.querySelector(".check-button")?.disabled) return;
+        wishSwipe = {
+          row, id: event.pointerId, x: event.clientX, y: event.clientY,
+          threshold: Math.max(56, Math.min(86, row.clientWidth * .24)),
+          reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          moved: false
+        };
+      }, { passive: true });
+
+      document.addEventListener("pointermove", event => {
+        if (event.pointerId !== wishSwipe?.id) return;
+        const { row, x, y, threshold, reduce } = wishSwipe;
+        const dx = event.clientX - x;
+        const dy = Math.abs(event.clientY - y);
+        if (!row.isConnected || dx < -12 || (dy > 12 && dy >= dx * .7)) {
+          clearWishSwipe();
+          return;
+        }
+        if (dx <= 12) return;
+        wishSwipe.moved = true;
+        row.classList.toggle("is-swipe-ready", dx >= threshold && dx > 1.6 * dy);
+        if (!reduce) {
+          row.classList.add("is-swiping");
+          row.style.setProperty("--wish-swipe-shift", Math.min(16, dx * .16) + "px");
+        }
+      }, { passive: true });
+
+      document.addEventListener("pointerup", event => {
+        if (event.pointerId !== wishSwipe?.id) return;
+        const { row, x, y, threshold, moved } = wishSwipe;
+        const dx = event.clientX - x;
+        const dy = Math.abs(event.clientY - y);
+        clearWishSwipe();
+        if (!moved || dx < threshold || dx <= 1.6 * dy || !row.isConnected ||
+          appViews.wishes.hidden || appShell.classList.contains("sidebar-open") ||
+          row.querySelector(".check-button")?.disabled) return;
+        const wish = wishes.find(item => String(item.id) === row.dataset.wishId);
+        if (wish && !wish.done && editingWishId !== wish.id) void toggleWish(wish.id);
+      }, { passive: true });
+
+      document.addEventListener("pointercancel", event => {
+        if (event.pointerId === wishSwipe?.id) clearWishSwipe();
+      }, { passive: true });
+      window.addEventListener("blur", clearWishSwipe);
 
       async function toggleWish(id) {
         if (!roomId) {
