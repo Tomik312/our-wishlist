@@ -56,13 +56,16 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
 
       const appShell = document.querySelector(".app-shell");
       const appSidebar = $("appSidebar");
+      const appMain = appShell?.querySelector(".app-main");
       const sidebarToggle = $("sidebarToggle");
       const sidebarBackdrop = $("sidebarBackdrop");
       const sidebarBreakpoint = window.matchMedia("(max-width: 760px)");
       function syncSidebarAccessibility() {
         if (!appSidebar || !appShell) return;
-        const hiddenOnMobile = sidebarBreakpoint.matches && !appShell.classList.contains("sidebar-open");
+        const open = appShell.classList.contains("sidebar-open");
+        const hiddenOnMobile = sidebarBreakpoint.matches && !open;
         appSidebar.inert = hiddenOnMobile;
+        if (appMain) appMain.inert = sidebarBreakpoint.matches && open;
         if (hiddenOnMobile) appSidebar.setAttribute("aria-hidden", "true");
         else appSidebar.removeAttribute("aria-hidden");
       }
@@ -74,12 +77,12 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       const appNavLinks = [...document.querySelectorAll(".sidebar-link[data-view]")];
       function closeAppSidebar() {
         if (!appShell) return;
-        const focusWasInSidebar = appSidebar && appSidebar.contains(document.activeElement);
+        const wasOpen = appShell.classList.contains("sidebar-open");
         appShell.classList.remove("sidebar-open");
         if (sidebarBackdrop) sidebarBackdrop.inert = true;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
         syncSidebarAccessibility();
-        if (focusWasInSidebar && sidebarBreakpoint.matches && sidebarToggle) sidebarToggle.focus();
+        if (wasOpen && sidebarBreakpoint.matches && sidebarToggle) sidebarToggle.focus({ preventScroll: true });
       }
 
       function openAppSidebar() {
@@ -129,7 +132,16 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       let suppressSidebarClickTarget = null;
       let suppressSidebarClickTimer = 0;
 
+      function clearSuppressedSidebarClick() {
+        suppressSidebarClick = false;
+        suppressSidebarClickTarget = null;
+        window.clearTimeout(suppressSidebarClickTimer);
+      }
+
+      // A fresh user press starts a new gesture; don't discard its click.
+      document.addEventListener("pointerdown", clearSuppressedSidebarClick, { capture: true, passive: true });
       document.addEventListener("touchstart", event => {
+        clearSuppressedSidebarClick();
         if (!sidebarBreakpoint.matches || !event.touches || event.touches.length !== 1) {
           sidebarSwipeStart = null;
           return;
@@ -173,10 +185,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         suppressSidebarClick = true;
         suppressSidebarClickTarget = start.target || null;
         window.clearTimeout(suppressSidebarClickTimer);
-        suppressSidebarClickTimer = window.setTimeout(() => {
-          suppressSidebarClick = false;
-          suppressSidebarClickTarget = null;
-        }, 500);
+        suppressSidebarClickTimer = window.setTimeout(clearSuppressedSidebarClick, 500);
         if (start.mode === "open") openAppSidebar();
         else closeAppSidebar();
       }, { passive: false });
@@ -186,7 +195,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       }, { passive: true });
 
       document.addEventListener("click", event => {
-        if (!suppressSidebarClick) return;
+        if (!suppressSidebarClick || event.detail === 0) return;
         const target = event.target;
         const path = typeof event.composedPath === "function" ? event.composedPath() : [];
         const originatedInSidebar = appSidebar && appSidebar.contains(target);
@@ -198,9 +207,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           event.stopPropagation();
           if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
         }
-        suppressSidebarClick = false;
-        suppressSidebarClickTarget = null;
-        window.clearTimeout(suppressSidebarClickTimer);
+        clearSuppressedSidebarClick();
       }, true);
 
       syncSidebarAccessibility();
@@ -244,6 +251,8 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         const interactedDetails = target.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure");
         document.querySelectorAll("#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]").forEach(details => {
           if (details === interactedDetails) return;
+          // Don't move the composer under a pointer on its own controls.
+          if (details.id === "wishUrlDisclosure" && target.closest("#addWishComposer")) return;
 
           // A select or search field inside the closing popover can otherwise
           // retain focus after the whole details panel becomes display:none.

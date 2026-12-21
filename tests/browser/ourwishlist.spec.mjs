@@ -1675,3 +1675,79 @@ test("reduced motion keeps wish composer keyboard focus and disables decoration"
     await expect(trigger).toBeFocused();
   } finally { await context.close(); }
 });
+
+test("mobile drawer accepts the first tap after an edge swipe and keeps keyboard focus", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    const shell = page.locator("#appShell");
+    const trigger = page.locator("#sidebarToggle");
+    await trigger.press("Enter");
+    await expect(shell).toHaveClass(/sidebar-open/);
+    await expect(page.locator('.sidebar-link[data-view="wishes"]')).toBeFocused();
+    for (let index = 0; index < 8; index++) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => Boolean(document.activeElement.closest(".app-main")))).toBe(false);
+    }
+    await page.locator("#sidebarBackdrop").press("Escape");
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await expect(trigger).toBeFocused();
+
+    if (browserName !== "chromium") return;
+    const cdp = await context.newCDPSession(page);
+    const at = x => [{ x, y: 365, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(6) });
+    for (const x of [33, 60, 87, 114, 140]) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(x) });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(shell).toHaveClass(/sidebar-open/);
+    await page.touchscreen.tap(385, 365);
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await expect(trigger).toBeFocused();
+  } finally { await context.close(); }
+});
+
+test("Escape returns focus to the wish actions trigger", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const card = page.locator("#wishList .wish").first();
+    const trigger = card.locator(".wish-more-button");
+    const menu = card.locator(".wish-menu");
+    await trigger.press("Enter");
+    await expect(menu).toHaveAttribute("open", "");
+    await card.locator(".wish-menu-priority-option").first().focus();
+    await menu.evaluate(details => {
+      window.__wishMenuKeyboardClosed = new Promise(resolve => {
+        details.addEventListener("toggle", () => requestAnimationFrame(resolve), { once: true });
+      });
+    });
+    await page.keyboard.press("Escape");
+    await expect(menu).not.toHaveAttribute("open", "");
+    await page.evaluate(() => window.__wishMenuKeyboardClosed);
+    await expect(trigger).toBeFocused();
+  } finally { await context.close(); }
+});
+
+test("tap closes the wish composer with a link open and keeps its draft", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const trigger = page.locator("#addWishToggle");
+    const title = page.locator("#wishInput");
+    const url = page.locator("#wishUrlInput");
+    await trigger.tap();
+    await expect(title).toBeFocused();
+    await title.fill("Сходить в библиотеку");
+    await page.setViewportSize({ width: 390, height: 420 });
+    await page.locator("#wishUrlToggle").tap();
+    await url.fill("https://example.com/books");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(url).toBeFocused();
+    await page.locator("#closeAddWishComposer").tap();
+    await expect(trigger).toBeFocused();
+    await trigger.tap();
+    await expect(title).toHaveValue("Сходить в библиотеку");
+    await expect(url).toHaveValue("https://example.com/books");
+  } finally { await context.close(); }
+});
