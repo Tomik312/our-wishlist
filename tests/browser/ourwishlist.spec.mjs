@@ -15,7 +15,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -25,7 +25,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles }) => {
     const telegramCalls = { ready: 0, expand: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     window.Telegram = {
@@ -71,6 +71,12 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       returnEmptyDeleteOnce: false,
       returnInsertErrorOnce: false,
       notifyDelayMs: 0,
+      profiles: simulateCanonicalProfiles
+        ? [
+            { user_id: "canonical-telegram-user-one", display_name: "Первый аккаунт" },
+            { user_id: "canonical-telegram-user-two", display_name: "Второй аккаунт" }
+          ]
+        : [{ user_id: "ourwishlist-playwright-user", display_name: "Test" }],
       channelStatus: "SUBSCRIBING",
       setRealtimeStatus(status) {
         this.channelStatus = status;
@@ -231,7 +237,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               }
               if (action === "profiles") {
                 return {
-                  data: { profiles: [{ user_id: "ourwishlist-playwright-user", display_name: "Test" }] },
+                  data: { profiles: testState.profiles },
                   error: null
                 };
               }
@@ -290,7 +296,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles });
 
   await page.goto("/");
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
@@ -541,6 +547,20 @@ test("saved room from another Telegram account is not restored after an anonymou
   expect(result.savedRoom).toBeNull();
   expect(result.dismissedRoom).toBeNull();
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+});
+
+
+test("canonical Telegram profiles remain visible when room memberships use separate device session IDs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, { simulateCanonicalProfiles: true });
+  await createConnectedRoom(page);
+
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+
+  await expect(page.locator("#connectionParticipantList .home-participant-name"))
+    .toHaveText(["Первый аккаунт", "Второй аккаунт"]);
+  await expect(page.locator("#connectionParticipantsCount")).toHaveText("2 из 2");
 });
 
 test("floral background motion stays subtle and respects reduced-motion settings", async ({ browser, browserName }, testInfo) => {
