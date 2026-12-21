@@ -25,7 +25,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(() => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch }) => {
     const telegramCalls = { ready: 0, expand: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     window.Telegram = {
@@ -286,7 +286,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  });
+  }, { simulateTelegramAccountSwitch });
 
   await page.goto("/");
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
