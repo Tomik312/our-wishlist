@@ -1,5 +1,12 @@
 const topicKeys = ["bug", "idea", "usability"];
 
+/** @param {string | undefined} raw @param {number} fallback */
+export function resolveSupportOwnerId(raw, fallback) {
+  if (!raw || !/^[1-9]\d{0,15}$/.test(raw)) return fallback;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) ? id : fallback;
+}
+
 /**
  * @param {string | undefined} raw
  * @param {string} topic

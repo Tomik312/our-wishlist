@@ -1060,9 +1060,14 @@ assert.equal(compareWishPriority({ priority: 3 }, { priority: 3 }), 0, 'Equal pr
 assert.equal(compareWishPriority({ priority: undefined }, { priority: 2 }), 0, 'Legacy wishes without a stored priority must be treated as normal');
 
 // Telegram support forum routing must remain private and opt-in.
-const { resolveSupportForum } = await import('../supabase/functions/ourwishlist-api/support-forum.mjs');
+const { resolveSupportForum, resolveSupportOwnerId } = await import('../supabase/functions/ourwishlist-api/support-forum.mjs');
 const forumId = "-1001234567890";
 const ownerId = 123456;
+assert.equal(resolveSupportOwnerId(undefined, ownerId), ownerId);
+assert.equal(resolveSupportOwnerId("567890", ownerId), 567890);
+assert.equal(resolveSupportOwnerId("@nickname", ownerId), ownerId);
+assert.equal(resolveSupportOwnerId("9007199254740992", ownerId), ownerId);
+
 const forumConfig = JSON.stringify({ chat_id: forumId, topics: { bug: 3, idea: 4, usability: 5 } });
 const verifiedForum = { id: Number(forumId), type: "supergroup", is_forum: true };
 function forumRequest({ chat = verifiedForum, members = 2, admins = [{ status: "creator", user: { id: ownerId } }] } = {}) {

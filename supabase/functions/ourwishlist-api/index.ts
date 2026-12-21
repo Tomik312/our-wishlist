@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { resolveSupportForum } from "./support-forum.mjs";
+import { resolveSupportForum, resolveSupportOwnerId } from "./support-forum.mjs";
 
 const SUPPORT_OWNER_TELEGRAM_ID = 7498076977;
 
@@ -334,10 +334,11 @@ Deno.serve(async (req: Request) => {
       if (!topic || !message || message.length > 1500) {
         return json({ error: "Выберите тему и напишите сообщение до 1500 символов." }, 400);
       }
+      const ownerId = resolveSupportOwnerId(Deno.env.get("OURWISHLIST_SUPPORT_OWNER_ID"), SUPPORT_OWNER_TELEGRAM_ID);
       const forumTarget = await resolveSupportForum(
         Deno.env.get("OURWISHLIST_SUPPORT_FORUM"),
         body.topic as string,
-        SUPPORT_OWNER_TELEGRAM_ID,
+        ownerId,
         async (method, chatId) => {
           const check = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
             method: "POST",
@@ -354,7 +355,7 @@ Deno.serve(async (req: Request) => {
         destination = forumTarget;
       } else {
         const { data: recipient, error: recipientError } = await admin.from("wishlist_profiles")
-          .select("chat_id").eq("telegram_id", SUPPORT_OWNER_TELEGRAM_ID).maybeSingle();
+          .select("chat_id").eq("telegram_id", ownerId).maybeSingle();
         if (recipientError) throw recipientError;
         if (!recipient?.chat_id) return json({ error: "Поддержка временно недоступна." }, 503);
         destination = { chat_id: recipient.chat_id };
