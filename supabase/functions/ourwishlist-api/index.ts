@@ -283,7 +283,7 @@ Deno.serve(async (req: Request) => {
       let activeRoomId = canonicalActiveRoomId && accountRoomIds.includes(canonicalActiveRoomId)
         ? canonicalActiveRoomId
         : null;
-      if (requestedActiveRoomId && accountRoomIds.includes(requestedActiveRoomId)) {
+      if (!activeRoomId && requestedActiveRoomId && accountRoomIds.includes(requestedActiveRoomId)) {
         const { error: activeRoomError } = await admin
           .from("wishlist_profiles")
           .update({
