@@ -839,8 +839,8 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 test("wish composer stays editable before a shared room is connected", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
-    await expect(page.locator("#wishRoomHint")).toBeVisible();
     await page.locator("#addWishToggle").tap();
+    await expect(page.locator("#wishRoomHint")).toBeVisible();
 
     const title = page.locator("#wishInput");
     const description = page.locator("#wishDescriptionInput");
