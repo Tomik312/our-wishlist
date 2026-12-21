@@ -155,6 +155,8 @@ assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore sta
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
 assert.match(html, /id="wishFilter"[\s\S]*?option value="all"[\s\S]*?option value="active"[\s\S]*?option value="done"/, "Wishlist must provide one filter with all, unfinished and completed options");
 assert.match(html, /#viewWishes \.wishlist-tools-popover \.wish-tools-filter select[\s\S]*?min-height:\s*44px/, "The tucked-away filter must retain a comfortable mobile touch target");
+assert.match(html, /\.wishlist-tools-toggle:focus:not\(:focus-visible\)[\s\S]*?outline:\s*none[\s\S]*?box-shadow:\s*none/, "Pointer dismissal must not leave a stale focus outline on the filter trigger");
+assert.match(html, /details\.contains\(activeElement\)[\s\S]*?activeElement\.blur\(\)[\s\S]*?details\.open = false/, "Closing a popover from outside must release focus from its hidden controls");
 assert.match(html, /id="wishlistTools"[\s\S]*?class="wishlist-tools-popover"[\s\S]*?class="wish-tools-filter"[\s\S]*?id="wishFilter"/, "The filter must live inside the existing tools popover");
 assert.doesNotMatch(html, /class="wish-filter-control"/, "The standalone filter row must be removed");
 
