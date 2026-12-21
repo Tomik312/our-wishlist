@@ -81,7 +81,7 @@ const requiredFlows = [
   'setWishSort',
   'getSortedWishes',
   'updateFilterControls',
-  'handleWishFilterActivation',
+  'setWishFilter',
   'startEditingWish',
   'cancelEditingWish',
   'saveWishEdit',
