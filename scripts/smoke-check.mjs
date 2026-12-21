@@ -122,7 +122,9 @@ assert.match(html, /const \[removedWish\] = wishes\.splice\(wishIndex, 1\)/, 'De
 assert.match(html, /listLoadSequence/, 'Outdated list loads must not restore stale wishes');
 assert.match(html, /payload\.eventType/, 'Realtime INSERT, UPDATE and DELETE events must be handled');
 assert.match(html, /id="wishFilter"[\s\S]*?option value="all"[\s\S]*?option value="active"[\s\S]*?option value="done"/, "Wishlist must provide one filter with all, unfinished and completed options");
-assert.match(html, /#viewWishes \.wish-filter-control select[\s\S]*?min-height:\s*44px/, "Single filter select must retain a comfortable mobile touch target");
+assert.match(html, /#viewWishes \.wishlist-tools-popover \.wish-tools-filter select[\s\S]*?min-height:\s*44px/, "The tucked-away filter must retain a comfortable mobile touch target");
+assert.match(html, /id="wishlistTools"[\s\S]*?class="wishlist-tools-popover"[\s\S]*?class="wish-tools-filter"[\s\S]*?id="wishFilter"/, "The filter must live inside the existing tools popover");
+assert.doesNotMatch(html, /class="wish-filter-control"/, "The standalone filter row must be removed");
 
 assert.match(html, /id="wishFilter"[^>]*aria-label="Фильтр желаний"/, "Filter select must have an accessible label");
 assert.match(html, /id="wishSearch"[\s\S]*?type="text"[\s\S]*?inputmode="search"[\s\S]*?aria-label="Поиск по желаниям"/, 'Wishlist must provide an accessible search field');
@@ -344,7 +346,7 @@ assert.match(html, /check\.textContent = wish\.done \? "♥" : "♡"/, 'Wish com
 assert.match(html, /#viewWishes \.wish \.check-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Heart icon must remain inside a 44px touch target');
 assert.match(html, /#viewWishes \.wish\.done \.check-button\s*\{[^}]*filter:\s*drop-shadow/s, 'Completed heart must have a restrained glow');
 
-assert.match(html, /#viewWishes \.wish-filter-control select[\s\S]*?border-radius:\s*13px/, "Single filter must use the rounded compact control style");
+assert.match(html, /#viewWishes \.wishlist-tools-popover \.wish-tools-filter select[\s\S]*?border-radius:\s*12px/, "The tucked-away filter must use the compact rounded control style");
 assert.match(iosVisual, /@media \(max-width: 760px\)[\s\S]*?\.app-view \.check-button,\s*\.wish-more-button\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'Mobile wish actions must retain 44px touch targets');
 assert.match(iosVisual, /@media \(prefers-reduced-motion: reduce\)/, 'The iOS refresh must respect reduced-motion preferences');
 assert.match(iosVisual, /\.app-view \.connection-button:not\(\.secondary\)\s*\{/, 'Primary connection actions must share the refreshed action styling');
@@ -496,7 +498,7 @@ assert.match(mobileFirstStyles, /\.app-content\s*\{[^}]*width:\s*100%[\s\S]*?max
 assert.match(mobileFirstStyles, /\.sidebar-toggle,[\s\S]*?\.theme-toggle,[\s\S]*?min-width:\s*44px/s, 'Mobile navigation and theme controls must have 44px touch targets');
 assert.match(mobileFirstStyles, /\.app-view \.wish\s*\{[^}]*min-height:\s*60px/s, 'Wish rows must retain a comfortable mobile touch surface');
 assert.match(mobileFirstStyles, /\.app-view \.wish:active\s*\{\s*transform:\s*none/s, 'Wish rows must not expose dark gaps while being tapped');
-assert.match(html, /#viewWishes \.wish-filter-control select[\s\S]*?max-width:\s*220px/, "Single filter must fit narrow phone screens");
+assert.match(html, /#viewWishes \.wishlist-tools-popover \.wish-tools-filter select[\s\S]*?width:\s*100%[\s\S]*?min-width:\s*0/, "The filter must fit the tools popover on narrow phone screens");
 assert.match(mobileFirstStyles, /\.home-participant-avatar\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s, 'Home participant avatars must remain large and mobile-friendly');
 assert.match(mobileFirstStyles, /env\(safe-area-inset-bottom, 0px\)/, 'Mobile content must respect the device bottom safe area');
 
