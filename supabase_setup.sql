@@ -252,6 +252,11 @@ revoke all on function public.join_wishlist_room(text) from public;
 grant execute on function public.create_wishlist_room() to authenticated;
 grant execute on function public.join_wishlist_room(text) to authenticated;
 
+-- Remove default Data API privileges that bypass RLS (TRUNCATE) or are not used by the client.
+-- Re-grant only the operations required by the app below.
+revoke all on table public.wishlist_rooms, public.wishlist_members, public.wishlist_items
+  from anon, authenticated;
+
 grant select on public.wishlist_rooms to authenticated;
 grant select on public.wishlist_members to authenticated;
 -- Edge Function needs these server-only privileges to mirror a verified Telegram member
