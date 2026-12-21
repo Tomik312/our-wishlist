@@ -762,9 +762,8 @@ test("floral background motion stays subtle and respects reduced-motion settings
     expect(ambientStyles.position).toBe("fixed");
     expect(ambientStyles.pointerEvents).toBe("none");
     expect(ambientStyles.zIndex).toBeLessThan(ambientStyles.appZIndex);
-    expect(ambientStyles.glowAnimation).toBe("garden-glide");
-    expect(ambientStyles.bloomAnimation).toBe("garden-bloom-drift");
-    expect(ambientStyles.glowDuration).toMatch(/28s/);
+    expect(ambientStyles.glowAnimation).toBe("none");
+    expect(ambientStyles.bloomAnimation).toBe("none");
     await screenshot(page, testInfo, "mobile-ambient-garden-light.png");
 
     await toggleThemeFromSidebar(page);
@@ -773,10 +772,55 @@ test("floral background motion stays subtle and respects reduced-motion settings
     expect(darkBloomColor).not.toBe("rgba(0, 0, 0, 0)");
     await screenshot(page, testInfo, "mobile-ambient-garden-dark.png");
 
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect.poll(() => page.locator(".garden-bloom-one").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
-    await expect.poll(() => page.locator(".garden-glow-one").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
     await noHorizontalOverflow(page);
+    const desktop = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    try {
+      await installSafeAppMocks(desktop);
+      const glow = desktop.locator(".garden-glow-one");
+      const bloom = desktop.locator(".garden-bloom-one");
+      await expect(glow).toHaveCSS("animation-name", "garden-glide");
+      await expect(bloom).toHaveCSS("animation-name", "garden-bloom-drift");
+      await desktop.locator('.sidebar-link[data-view="connection"]').click();
+      await expect(glow).toHaveCSS("animation-play-state", "paused");
+      await desktop.locator('.sidebar-link[data-view="wishes"]').click();
+      await expect(glow).toHaveCSS("animation-play-state", "running");
+
+      await desktop.emulateMedia({ reducedMotion: "reduce" });
+      await expect(glow).toHaveCSS("animation-name", "none");
+      await expect(bloom).toHaveCSS("animation-name", "none");
+    } finally { await desktop.close(); }
+  } finally { await context.close(); }
+});
+
+test("only newly saved wishes animate, respecting reduced motion", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.evaluate(() => {
+      window.__wishMotion = [];
+      document.addEventListener("animationstart", event => {
+        if (event.animationName !== "wish-arrive") return;
+        window.__wishMotion.push(event.target.closest(".wish")?.querySelector(".wish-text")?.textContent);
+      });
+    });
+    async function add(text, reject = false) {
+      await page.locator("#addWishToggle").click();
+      await page.locator("#wishInput").fill(text);
+      if (reject) await page.evaluate(() => { window.__ourWishlistTestState.returnInsertErrorOnce = true; });
+      await page.locator('#addForm button[type="submit"]').click();
+      await expect(page.locator("#toast")).toContainText(reject ? "Не удалось добавить желание" : "Желание добавлено");
+      if (reject) await page.locator("#closeAddWishComposer").click();
+    }
+    await add("Не сохранено", true);
+    expect(await page.evaluate(() => window.__wishMotion)).toEqual([]);
+    await add("Новая мечта с анимацией");
+    await expect.poll(() => page.evaluate(() => window.__wishMotion)).toEqual(["Новая мечта с анимацией"]);
+    await expect(page.locator("#wishList .wish-arriving")).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await add("Новая мечта без анимации");
+    await expect(page.locator("#wishList .wish-arriving")).toHaveCount(0);
+    expect(await page.evaluate(() => window.__wishMotion)).toEqual(["Новая мечта с анимацией"]);
   } finally { await context.close(); }
 });
 

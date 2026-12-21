@@ -8214,7 +8214,6 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       aspect-ratio: 1;
       border-radius: 50%;
       opacity: .46;
-      will-change: transform;
       background: radial-gradient(circle, rgba(237,177,200,.22) 0%, rgba(237,177,200,.07) 39%, transparent 72%);
       animation: garden-glide 28s ease-in-out infinite alternate;
     }
@@ -8234,7 +8233,6 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       font-size: clamp(17px, 2vw, 27px);
       line-height: 1;
       text-shadow: 0 3px 16px rgba(192,119,150,.10);
-      will-change: transform;
       animation: garden-bloom-drift 23s ease-in-out infinite alternate;
     }
     .garden-bloom-one { top: 18%; left: 8%; animation-delay: -7s; }
@@ -8248,6 +8246,8 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       0% { transform: translate3d(0,0,0) rotate(-12deg); }
       100% { transform: translate3d(13px,-23px,0) rotate(19deg); }
     }
+
+    .ambient-garden[data-paused] > * { animation-play-state: paused; }
 
     /* A soft tactile response across frequently used controls. */
     #appShell .sidebar-link,
@@ -8274,21 +8274,19 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
     /* The completed card settles with one gentle pulse; the heart already has its own pop. */
     #viewWishes .wish.just-completed {
-      animation: wish-card-celebrate .68s cubic-bezier(.2,.8,.25,1) both;
+      animation: wish-card-celebrate .46s cubic-bezier(.2,.8,.25,1) both;
     }
     @keyframes wish-card-celebrate {
-      0% {
-        transform: scale(.985);
-        box-shadow: inset 3px 0 0 rgba(220,120,152,.42), 0 0 0 rgba(220,120,152,0);
-      }
-      46% {
-        transform: scale(1.012);
-        box-shadow: inset 3px 0 0 rgba(220,120,152,.55), 0 9px 26px rgba(220,120,152,.15);
-      }
-      100% {
-        transform: scale(1);
-        box-shadow: inset 3px 0 0 rgba(220,120,152,.42), 0 3px 13px rgba(220,120,152,.055);
-      }
+      0% { transform: scale(.991); }
+      46% { transform: scale(1.007); }
+      100% { transform: scale(1); }
+    }
+
+    /* Only the newly saved card's content moves. The layout and action buttons stay put. */
+    #viewWishes .wish-arriving { animation: wish-arrive .24s cubic-bezier(.2,.8,.25,1) both; }
+    @keyframes wish-arrive {
+      from { opacity: .64; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .celebration-particle {
@@ -8302,7 +8300,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       opacity: 0;
       transform: translate(-50%,-50%) scale(.55);
       will-change: transform, opacity;
-      animation: wish-petal-burst .82s cubic-bezier(.15,.72,.24,1) forwards;
+      animation: wish-petal-burst .62s cubic-bezier(.15,.72,.24,1) forwards;
     }
     .celebration-particle:nth-child(3n + 1) { color: #d27d9d; }
     .celebration-particle:nth-child(3n + 2) { color: #c29ac7; font-size: 14px; }
@@ -8327,15 +8325,16 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
     html[data-theme="dark"] .celebration-particle:nth-child(3n + 2) { color: #c9a8d7; }
     html[data-theme="dark"] .celebration-particle:nth-child(3n) { color: #e5b39a; }
 
-    @media (max-width:760px) {
-      .garden-glow { opacity: .32; }
-      .garden-bloom { opacity: .72; font-size: 18px; }
+    @media (max-width: 760px), (pointer: coarse) {
+      .garden-glow { opacity: .32; animation: none; }
+      .garden-bloom { opacity: .72; font-size: 18px; animation: none; }
       .garden-bloom-three { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       .garden-glow,
       .garden-bloom,
       #viewWishes .wish.just-completed,
+      #viewWishes .wish-arriving,
       .celebration-particle {
         animation: none !important;
         will-change: auto !important;
@@ -9216,6 +9215,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         if (firstLink) firstLink.focus();
       }
 
+      const ambientGarden = $("ambientGarden");
+      function syncAmbientMotion() {
+        ambientGarden.toggleAttribute("data-paused", document.hidden || appViews.wishes.hidden);
+      }
+
       function setAppView(viewName) {
         if (!appViews[viewName]) return;
         Object.entries(appViews).forEach(([name, node]) => {
@@ -9231,6 +9235,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           else link.removeAttribute("aria-current");
         });
         closeAppSidebar();
+        syncAmbientMotion();
         window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }
 
@@ -10008,8 +10013,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           ? targetOrRect.getBoundingClientRect()
           : targetOrRect;
         if (!rect || !rect.width || !rect.height) return;
-        const symbols = ["✿", "✧", "♡", "✽", "❀", "✦", "·"];
+        const compact = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+        const symbols = compact ? ["✿", "✧", "♡", "❀"] : ["✿", "✧", "♡", "✽", "❀", "✦", "·"];
         const radii = [38, 48, 42, 52, 36, 47, 40];
+        const burst = document.createDocumentFragment();
+        const particles = [];
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
         symbols.forEach((symbol, index) => {
@@ -10022,10 +10030,12 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           particle.style.setProperty("--burst-x", (Math.cos(angle) * radii[index]) + "px");
           particle.style.setProperty("--burst-y", (Math.sin(angle) * radii[index]) + "px");
           particle.style.setProperty("--burst-rotation", ((index % 2 ? 1 : -1) * (22 + index * 7)) + "deg");
-          elements.sparkles.appendChild(particle);
+          burst.appendChild(particle);
+          particles.push(particle);
           particle.addEventListener("animationend", () => particle.remove(), { once: true });
-          window.setTimeout(() => particle.remove(), 1100);
         });
+        elements.sparkles.appendChild(burst);
+        window.setTimeout(() => particles.forEach(particle => particle.remove()), 780);
       }
 
       function updateFilterControls() {
@@ -10718,6 +10728,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
 
       document.addEventListener("visibilitychange", () => {
+        syncAmbientMotion();
         if (!document.hidden) syncDeletedWishes();
       });
       window.addEventListener("focus", syncDeletedWishes);
@@ -10975,6 +10986,18 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
       }
 
+      function animateWishArrival(id) {
+        if (id == null || document.hidden || appViews.wishes.hidden ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const row = Array.from(elements.list.children).find(node => node.dataset.wishId === String(id));
+        const content = row?.querySelector(".wish-content");
+        if (!content) return;
+        content.classList.add("wish-arriving");
+        const clear = () => content.classList.remove("wish-arriving");
+        content.addEventListener("animationend", clear, { once: true });
+        window.setTimeout(clear, 350);
+      }
+
       async function addWish(textValue, urlValue = "", descriptionValue = "", priorityValue = 2) {
         const cleanText = String(textValue || "").trim().slice(0, 500);
         const cleanDescription = String(descriptionValue || "").trim().slice(0, 1200);
@@ -10996,15 +11019,17 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         if (addBusy) return false;
         setAddBusy(true);
         try {
-          const { error } = await supabaseClient.from("wishlist_items").insert({
-            room_id: roomId, text: cleanText, done: false, url: cleanUrl || null,
+          const targetRoomId = roomId;
+          const { data: inserted, error } = await supabaseClient.from("wishlist_items").insert({
+            room_id: targetRoomId, text: cleanText, done: false, url: cleanUrl || null,
             description: cleanDescription || null, priority: cleanPriority
-          });
+          }).select("id").maybeSingle();
           if (error) throw error;
 
           let refreshFailed = false;
           try {
             await loadRoomItems();
+            if (roomId === targetRoomId) animateWishArrival(inserted?.id);
           } catch (refreshError) {
             refreshFailed = true;
             console.error("Желание сохранено, но список не удалось обновить:", refreshError);
