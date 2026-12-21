@@ -7936,30 +7936,78 @@
       #viewWishes .wish-filter-control { justify-content: space-between; }
       #viewWishes .wish-filter-control select { min-width: 0; flex: 1; max-width: 220px; }
     }
+
+/* Translucent floral sidebar */
+.app-sidebar{gap:23px;border-right-color:rgba(215,173,192,.22);background:radial-gradient(ellipse at 12% 8%,rgba(255,220,234,.34),transparent 38%),linear-gradient(160deg,rgba(255,255,255,.70),rgba(255,248,251,.56));box-shadow:10px 0 38px rgba(120,76,96,.045);backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%)}
+.sidebar-brand{padding-bottom:21px;border-bottom-color:rgba(208,169,185,.24)}
+.sidebar-brand-mark{border-color:rgba(255,255,255,.72);background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(255,226,238,.64));box-shadow:0 8px 22px rgba(173,104,132,.13),inset 0 1px 0 rgba(255,255,255,.9);font-size:21px}
+.sidebar-section-heading{display:flex;align-items:center;gap:10px;margin:0 8px -15px}
+.sidebar-section-heading .sidebar-label{margin:0}
+.sidebar-section-line{height:1px;flex:1;background:linear-gradient(90deg,rgba(208,169,185,.32),transparent)}
+.sidebar-nav{gap:8px}
+.sidebar-link{position:relative;gap:12px;min-height:61px;padding:9px 11px;border:1px solid rgba(220,190,204,.16);border-radius:17px;color:#8d7884;background:rgba(255,255,255,.25);transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.sidebar-link:active{transform:scale(.985)}
+.sidebar-icon{flex-basis:37px;width:37px;height:37px;border-radius:13px;color:#b96f8c;background:rgba(255,239,245,.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.sidebar-link-copy{display:grid;min-width:0;gap:4px}
+.sidebar-link-copy strong{color:inherit;font-size:12px;font-weight:750}
+.sidebar-link-copy small{color:#b09aa5;font-size:9px;font-weight:550;line-height:1.25}
+.sidebar-link-arrow{margin-left:auto;color:#c39aaa;font-size:16px}
+.sidebar-badge{min-width:23px;height:23px;background:rgba(250,232,239,.86)}
+.sidebar-link.is-active{border-color:rgba(222,157,181,.40);color:#98516f;background:linear-gradient(110deg,rgba(255,237,244,.88),rgba(255,255,255,.54));box-shadow:0 7px 20px rgba(177,111,139,.09),inset 0 1px 0 rgba(255,255,255,.88)}
+.sidebar-link.is-active:before{content:"";position:absolute;left:-1px;top:15px;bottom:15px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(#e9a9c0,#c87596)}
+.sidebar-link.is-active .sidebar-icon{background:rgba(255,255,255,.78)}
+.sidebar-bottom{position:relative;overflow:hidden;align-items:flex-start;gap:12px;padding:15px 12px;border-color:rgba(222,185,200,.32);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,237,244,.48));box-shadow:0 9px 25px rgba(120,76,96,.045),inset 0 1px 0 rgba(255,255,255,.8)}
+.sidebar-bottom:after{content:"";position:absolute;width:96px;height:96px;right:-42px;bottom:-54px;border:1px solid rgba(207,133,160,.20);border-radius:50%;box-shadow:0 0 0 9px rgba(207,133,160,.045),0 0 0 19px rgba(207,133,160,.035);pointer-events:none}
+.sidebar-bottom-art{position:relative;display:grid;flex:0 0 43px;place-items:center;width:43px;height:43px;border:1px solid rgba(255,255,255,.72);border-radius:15px;color:#c47796;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,224,237,.68));box-shadow:0 5px 15px rgba(173,104,132,.10)}
+.sidebar-bottom-art i{font-style:normal;font-size:22px}
+.sidebar-bottom-art b{position:absolute;right:5px;bottom:3px;font-size:11px;font-weight:500}
+.sidebar-bottom-art em{position:absolute;top:3px;right:5px;font-size:9px;font-style:normal}
+.sidebar-bottom-copy{display:grid;gap:5px;min-width:0}
+.sidebar-bottom-copy small{color:#bd8da1;font-size:8px;font-weight:800;letter-spacing:1.15px}
+.sidebar-bottom-copy strong{color:#805d70;font-size:11px;line-height:1.25}
+.sidebar-bottom-copy>span{max-width:145px;color:#a58f9a;font-size:9px;line-height:1.45}
+html[data-theme="dark"] .app-sidebar{border-right-color:rgba(235,190,211,.13);background:radial-gradient(ellipse at 12% 8%,rgba(137,82,111,.15),transparent 40%),linear-gradient(160deg,rgba(43,34,45,.78),rgba(31,25,34,.72));box-shadow:10px 0 38px rgba(0,0,0,.14)}
+html[data-theme="dark"] .sidebar-brand{border-bottom-color:rgba(235,190,211,.12)}
+html[data-theme="dark"] .sidebar-brand-mark,html[data-theme="dark"] .sidebar-bottom-art{border-color:rgba(235,190,211,.13);color:#e0a1bc;background:linear-gradient(145deg,rgba(83,57,72,.72),rgba(57,41,57,.72))}
+html[data-theme="dark"] .sidebar-section-line{background:linear-gradient(90deg,rgba(235,190,211,.2),transparent)}
+html[data-theme="dark"] .sidebar-link{color:#c4aebb;border-color:rgba(235,190,211,.07);background:rgba(255,255,255,.025)}
+html[data-theme="dark"] .sidebar-link-copy small{color:#9e8997}
+html[data-theme="dark"] .sidebar-link-arrow{color:#b58a9f}
+html[data-theme="dark"] .sidebar-icon{color:#d69ab2;background:rgba(109,68,88,.28)}
+html[data-theme="dark"] .sidebar-link.is-active{color:#f0c2d3;border-color:rgba(218,151,179,.25);background:linear-gradient(110deg,rgba(111,65,88,.38),rgba(72,49,66,.28))}
+html[data-theme="dark"] .sidebar-link.is-active .sidebar-icon{color:#f0b4cb;background:rgba(255,255,255,.07)}
+html[data-theme="dark"] .sidebar-badge{color:#efc0d2;background:rgba(125,72,97,.42)}
+html[data-theme="dark"] .sidebar-bottom{border-color:rgba(235,190,211,.13);background:linear-gradient(145deg,rgba(71,52,67,.62),rgba(49,38,51,.55))}
+html[data-theme="dark"] .sidebar-bottom-copy small{color:#c18da5}
+html[data-theme="dark"] .sidebar-bottom-copy strong{color:#e0bdcb}
+html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
+@media(max-width:760px){.app-sidebar{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}}
+
 </style>
 </head>
 <body>
     <main class="app-shell" id="appShell">
     <aside class="app-sidebar" id="appSidebar" aria-label="Основная навигация">
       <div class="sidebar-brand">
-        <span class="sidebar-brand-mark" aria-hidden="true">💗</span>
-        <span class="sidebar-brand-copy"><strong>OurWishlist</strong><small>НАШЕ ПРОСТРАНСТВО</small></span>
+        <span class="sidebar-brand-mark" aria-hidden="true">✿</span>
+        <span class="sidebar-brand-copy"><strong>OurWishlist</strong><small>МЕСТО ДЛЯ НАШИХ МЕЧТ</small></span>
       </div>
-
-      <p class="sidebar-label">РАЗДЕЛЫ</p>
+      <div class="sidebar-section-heading"><p class="sidebar-label">ВАШЕ ПРОСТРАНСТВО</p><span class="sidebar-section-line" aria-hidden="true"></span></div>
       <nav class="sidebar-nav" aria-label="Разделы приложения">
         <button class="sidebar-link is-active" type="button" data-view="wishes" aria-current="page">
-          <span class="sidebar-icon" aria-hidden="true">⌂</span><span>Желания</span>
+          <span class="sidebar-icon" aria-hidden="true">⌂</span>
+          <span class="sidebar-link-copy"><strong>Желания</strong><small>То, что хочется исполнить</small></span>
           <span class="sidebar-badge" id="sidebarWishCount">0</span>
         </button>
         <button class="sidebar-link" type="button" data-view="connection">
-          <span class="sidebar-icon" aria-hidden="true">↗</span><span>Общий доступ</span>
+          <span class="sidebar-icon" aria-hidden="true">♡</span>
+          <span class="sidebar-link-copy"><strong>Общий доступ</strong><small>Ваши мечты вдвоём</small></span>
+          <span class="sidebar-link-arrow" aria-hidden="true">↗</span>
         </button>
       </nav>
-
-      <div class="sidebar-bottom">
-        <span class="sidebar-bottom-mark" aria-hidden="true">♡</span>
-        <span><strong>Маленькие мечты</strong><small>Создавайте общие воспоминания</small></span>
+      <div class="sidebar-bottom" aria-label="Напоминание о совместных мечтах">
+        <span class="sidebar-bottom-art" aria-hidden="true"><i>✿</i><b>♡</b><em>✦</em></span>
+        <span class="sidebar-bottom-copy"><small>МАЛЕНЬКИЕ ШАГИ</small><strong>Большие воспоминания</strong><span>Пусть у каждой мечты будет свой счастливый момент.</span></span>
       </div>
     </aside>
 
