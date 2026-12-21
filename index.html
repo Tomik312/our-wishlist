@@ -9248,6 +9248,12 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      function getCurrentTelegramId() {
+        const telegramId = telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.user
+          ? telegram.initDataUnsafe.user.id
+          : null;
+        return telegramId === null || telegramId === undefined ? null : String(telegramId);
+      }
 
       const THEME_STORAGE_KEY = "our-wishlist-theme-v1";
       const themeToggle = $("themeToggle");
@@ -10499,7 +10505,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         roomId = id;
         inviteCode = code || null;
         localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
-        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode }));
+        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode, telegramId: getCurrentTelegramId() }));
         renderListLoading();
         try {
           await loadRoomItems();
@@ -11160,6 +11166,22 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           saved = JSON.parse(localStorage.getItem(ROOM_STORAGE_KEY) || "null");
           dismissedRoomId = localStorage.getItem(DISMISSED_ROOM_STORAGE_KEY);
         } catch (_) {}
+
+        const currentTelegramId = getCurrentTelegramId();
+        const savedTelegramId = saved && saved.telegramId != null ? String(saved.telegramId) : null;
+        if (saved && currentTelegramId && savedTelegramId !== currentTelegramId) {
+          // A saved room belongs to the Telegram account that selected it.
+          // Older untagged entries are discarded and can be restored from the
+          // verified account's server memberships below.
+          try {
+            localStorage.removeItem(ROOM_STORAGE_KEY);
+            localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
+          } catch (storageError) {
+            console.warn("Не удалось очистить выбор комнаты другого Telegram-аккаунта:", storageError);
+          }
+          saved = null;
+          dismissedRoomId = null;
+        }
 
         const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
         const restorableRoom = getRestorableRoom(saved, registration && registration.rooms, dismissedRoomId);
