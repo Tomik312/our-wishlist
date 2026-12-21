@@ -823,8 +823,8 @@ assert.match(html, /data-theme="light"/, "The first-run visual default must be t
 // Wish description must be persisted and synchronized without changing room RLS.
 assert.match(html, /id="wishDescriptionInput"/, "The add form must expose an optional description field");
 assert.match(html, /async function addWish\(textValue, urlValue = "", descriptionValue = "", priorityValue = 2\)/, "Adding a wish must accept its description and priority");
-assert.match(html, /room_id: roomId, text: cleanText, done: false, url: cleanUrl \|\| null, description: cleanDescription/, "Wish descriptions must be saved with the existing room item");
-assert.match(html, /select\("id, text, done, url, description, created_at"\)/, "Wish descriptions must load with the existing list");
+assert.match(html, /room_id: roomId, text: cleanText, done: false, url: cleanUrl \|\| null,\s*description: cleanDescription \|\| null, priority: cleanPriority/, "Wish descriptions and priority must be saved with the existing room item");
+assert.match(html, /select\("id, text, done, url, description, priority, created_at"\)/, "Wish descriptions and priority must load with the existing list");
 assert.match(html, /description: item\.description \|\| ""/, "Loaded wish descriptions must be normalized");
 assert.match(html, /description: row\.description \|\| ""/, "Realtime wish updates must include descriptions");
 assert.match(html, /\.update\(\{ text: cleanText, url: nextUrl, description: nextDescription \|\| null \}\)/, "Editing a wish must persist its description");
