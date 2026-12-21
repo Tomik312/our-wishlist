@@ -73,13 +73,11 @@ The current Supabase migration history contains eight applied versions. Five SQL
 
 Do not edit applied migrations in place. Add new timestamped migration files and verify their effects with read-only SQL queries and Supabase advisors.
 
-## Deployment checklist
+## Deployment status and remaining checks
 
-1. Confirm the GitHub branch contains both Edge Function sources and `supabase/config.toml`.
-2. Set required secrets in Supabase's function secrets store; never commit them.
-3. `ourwishlist-api` has been deployed as version 7 with `verify_jwt = false`; its live source was verified byte-for-byte against `main`.
-4. Deploy the hardened `ourwishlist-telegram` source with `verify_jwt = false` (the production version 23 still uses the older webhook implementation at the time of this document).
-5. Verify each deployed function's version and source.
-6. Apply pending SQL migrations.
-7. Verify RLS is still enabled and policies/grants match the documented model.
-8. Test a new room, a join by invite code, a wish mutation and a Telegram `/start` from a controlled test account.
+1. `ourwishlist-api` is deployed as active version 7 with `verify_jwt = false`; the retrieved live source matched GitHub `main` byte-for-byte.
+2. Migration `20261221012703_harden_wishlist_table_grants` has been applied. RLS, policies, current grants, default privileges and profile indexes were verified with read-only SQL queries.
+3. The hardened `ourwishlist-telegram` source is in the repository and points to the audited release URL `?v=d5718e9d65e5f040d74a628dbb271485a9324b29`. Production version 23 must be replaced with this source after PR #93 is merged.
+4. Required secrets already used by the current webhook (`TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`) must remain in Supabase's function secret store; never commit or print them.
+5. After deploying the webhook with `verify_jwt = false`, retrieve the live function and verify version, source, status and JWT setting.
+6. From a controlled Telegram test chat, verify `/start`, successful greeting delivery, the Mini App launch button and chat menu button. Do not send test messages to unrelated users.
