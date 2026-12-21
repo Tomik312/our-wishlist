@@ -844,3 +844,149 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
   }
 });
 
+test("mobile wish composer uses three compact rows and the centered header has sidebar settings", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 320);
+  try {
+    const brand = page.locator(".app-topbar-brand");
+    const brandBounds = await brand.boundingBox();
+    expect(brandBounds).toBeTruthy();
+    expect(Math.abs((brandBounds.x + brandBounds.width / 2) - 160)).toBeLessThanOrEqual(3);
+    await expect(brand.locator(".app-topbar-brand-mark")).toBeVisible();
+    await expect(brand.locator("strong")).toHaveText("OurWishlist");
+    await expect(brand.locator(".app-topbar-brand-mark")).toHaveCSS("animation-name", "brand-bloom");
+
+    await page.locator("#sidebarToggle").click();
+    await expect(page.locator(".sidebar-utilities")).toBeVisible();
+    await expect(page.locator("#themeToggle")).toContainText("Тема оформления");
+    await expect(page.locator("#onboardingReplay")).toContainText("Обучение");
+    await page.locator("#themeToggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.locator("#sidebarToggle").click();
+
+    await page.locator("#addWishToggle").click();
+    const title = page.locator("#wishInput");
+    const description = page.locator("#wishDescriptionInput");
+    const priority = page.locator(".wish-priority-field");
+    const [titleBox, descriptionBox, priorityBox] = await Promise.all([
+      title.boundingBox(), description.boundingBox(), priority.boundingBox()
+    ]);
+    expect(titleBox).toBeTruthy();
+    expect(descriptionBox).toBeTruthy();
+    expect(priorityBox).toBeTruthy();
+    expect(descriptionBox.y).toBeGreaterThan(titleBox.y + titleBox.height - 1);
+    expect(priorityBox.y).toBeGreaterThan(descriptionBox.y + descriptionBox.height - 1);
+    expect(descriptionBox.width).toBeGreaterThanOrEqual(220);
+    await expect(priority.locator("select")).toBeVisible();
+    await expect(priority.locator("select")).toHaveCSS("min-height", "40px");
+    await expect(page.locator("#addWishComposer")).toHaveCSS("animation-name", "composer-reveal");
+
+    await page.locator("#progressCount").evaluate(el => { el.textContent = "0/10"; });
+    const capsule = await page.locator("#progressCount").boundingBox();
+    const progress = await page.locator("#wishProgress").boundingBox();
+    expect(capsule).toBeTruthy();
+    expect(progress).toBeTruthy();
+    expect(capsule.x).toBeGreaterThanOrEqual(progress.x);
+    expect(capsule.x + capsule.width).toBeLessThanOrEqual(progress.x + progress.width + 1);
+    await expect(page.locator("#progressCount")).toHaveCSS("white-space", "nowrap");
+    await noHorizontalOverflow(page);
+    await screenshot(page, testInfo, "mobile-composer-three-rows-and-centered-brand.png");
+  } finally { await context.close(); }
+});
+
+test("wish cards show title, optional description, then priority; popovers close on outside tap and layer above cards", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Проверка порядка карточки");
+    await page.locator("#wishDescriptionInput").fill("Описание перед уровнем приоритета");
+    await page.locator("#wishPriorityInput").selectOption("3");
+    await page.locator('#addForm button[type="submit"]').click();
+
+    const wish = page.locator("#wishList .wish").filter({ hasText: "Проверка порядка карточки" });
+    await expect(wish).toBeVisible();
+    const contentOrder = await wish.locator(".wish-content").evaluate(el =>
+      [...el.children].map(node => node.classList.contains("wish-text") ? "title"
+        : node.classList.contains("wish-description") ? "description"
+        : node.classList.contains("wish-priority-badge") ? "priority"
+        : node.classList.contains("wish-link") ? "link" : "other")
+    );
+    expect(contentOrder.slice(0, 3)).toEqual(["title", "description", "priority"]);
+
+    const menu = wish.locator(".wish-menu");
+    await wish.locator(".wish-more-button").click();
+    await expect(menu).toHaveAttribute("open", "");
+    const popover = wish.locator(".wish-menu-popover");
+    await expect(popover).toBeVisible();
+    const layering = await wish.evaluate(row => ({
+      row: Number(getComputedStyle(row).zIndex),
+      popover: Number(getComputedStyle(row.querySelector(".wish-menu-popover")).zIndex)
+    }));
+    expect(layering.row).toBeGreaterThanOrEqual(40);
+    expect(layering.popover).toBeGreaterThanOrEqual(42);
+    const editBounds = await popover.locator(".wish-menu-item").filter({ hasText: "Изменить" }).boundingBox();
+    const hit = await page.evaluate(({ x, y }) => {
+      const node = document.elementFromPoint(x, y);
+      return Boolean(node && node.closest(".wish-menu-popover"));
+    }, { x: editBounds.x + editBounds.width / 2, y: editBounds.y + editBounds.height / 2 });
+    expect(hit).toBe(true);
+
+    await page.locator("#premiumHeroTitle").click();
+    await expect(menu).not.toHaveAttribute("open", "");
+
+    const tools = page.locator("#wishlistTools");
+    await tools.locator(":scope > summary").click();
+    await expect(tools).toHaveAttribute("open", "");
+    await page.locator("#premiumHeroTitle").click();
+    await expect(tools).not.toHaveAttribute("open", "");
+    await noHorizontalOverflow(page);
+    await screenshot(page, testInfo, "mobile-wish-menu-layer-and-outside-close.png");
+  } finally { await context.close(); }
+});
+
+test("dark priority hover and shared-list exit confirmation remain readable", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Тёмное меню приоритета");
+    await page.locator("#wishDescriptionInput").fill("Проверка читаемости тёмной темы");
+    await page.locator("#wishPriorityInput").selectOption("2");
+    await page.locator('#addForm button[type="submit"]').click();
+    const wish = page.locator("#wishList .wish").filter({ hasText: "Тёмное меню приоритета" });
+    await expect(wish).toBeVisible();
+
+    await page.locator("#sidebarToggle").click();
+    await page.locator("#themeToggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.locator("#sidebarToggle").click();
+
+    await wish.locator(".wish-more-button").click();
+    const priorityOption = wish.locator(".wish-menu-priority-option").first();
+    const optionBounds = await priorityOption.boundingBox();
+    await page.mouse.move(optionBounds.x + optionBounds.width / 2, optionBounds.y + optionBounds.height / 2);
+    const hoverColors = await priorityOption.evaluate(el => ({
+      foreground: getComputedStyle(el).color,
+      background: getComputedStyle(el).backgroundColor
+    }));
+    expect(hoverColors.foreground).not.toBe(hoverColors.background);
+    expect(hoverColors.background).not.toBe("rgb(255, 255, 255)");
+    expect(hoverColors.foreground).toBe("rgb(255, 244, 248)");
+
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+    await page.locator("#exitRoomButton").click();
+    const confirmation = page.locator("#connectionExitConfirm");
+    await expect(confirmation).toBeVisible();
+    const colors = await confirmation.evaluate(el => ({
+      background: getComputedStyle(el).backgroundColor,
+      foreground: getComputedStyle(el).color,
+      copy: getComputedStyle(el.querySelector(".connection-exit-copy")).color
+    }));
+    expect(colors.background).not.toBe("rgb(255, 255, 255)");
+    expect(colors.foreground).toBe("rgb(245, 237, 245)");
+    expect(colors.copy).toBe("rgb(193, 178, 193)");
+    await screenshot(page, testInfo, "mobile-dark-exit-confirmation.png");
+  } finally { await context.close(); }
+});
+
