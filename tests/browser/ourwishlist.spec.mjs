@@ -43,6 +43,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
       returnEmptyUpdateOnce: false,
       returnEmptyDeleteOnce: false,
       returnInsertErrorOnce: false,
+      notifyDelayMs: 0,
       channelStatus: "SUBSCRIBING",
       setRealtimeStatus(status) {
         this.channelStatus = status;
@@ -179,7 +180,12 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
                   error: null
                 };
               }
-              if (action === "notify") return { data: { ok: true, sent: false, reason: "no_other_member" }, error: null };
+              if (action === "notify") {
+                if (testState.notifyDelayMs) {
+                  await new Promise(resolve => setTimeout(resolve, testState.notifyDelayMs));
+                }
+                return { data: { ok: true, sent: false, reason: "no_other_member" }, error: null };
+              }
               return { data: { canonicalUserId: "ourwishlist-playwright-user", rooms: [] }, error: null };
             }
           },
@@ -652,6 +658,7 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
     await createConnectedRoom(page);
+    await page.evaluate(() => { window.__ourWishlistTestState.notifyDelayMs = 1500; });
 
     await page.locator("#addWishToggle").click();
     await page.locator("#wishInput").fill("Тестовое желание");
@@ -669,6 +676,8 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
       item.text === "Тестовое желание" && item.description === "Подробности тестового желания" &&
       item.priority === 3 && item.url === "https://example.com/product"
     ))).toBe(true);
+    await expect(page.locator("#addWishDisclosure")).not.toHaveAttribute("open", "");
+    await expect(page.locator("#addForm")).toHaveAttribute("aria-busy", "false");
 
     await wish.locator(".wish-more-button").click();
     await wish.locator(".wish-menu-item").filter({ hasText: "Изменить" }).click();
