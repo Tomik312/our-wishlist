@@ -352,13 +352,23 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       const pendingWishActions = new Set();
       const recentlyCompletedWishIds = new Set();
       let editingWishId = null;
+      let editingBaseline = null;
       let currentUserId = null;
       let presenceUserId = null;
       let roomProfiles = [];
       let presenceUsers = new Set();
+      let presenceReady = false;
+      let profileFlight = null;
+      let roomSession = 0;
       let listLoadSequence = 0;
+      let fullSyncVersion = 0;
+      let needsFullSync = true;
+      function requireFullSync() {
+        fullSyncVersion += 1;
+        needsFullSync = true;
+      }
       let deletionSyncTimer = null;
-      let deletionSyncBusy = false;
+      let deletionSyncFlight = null;
       const DELETE_SYNC_INTERVAL_MS = 15000;
 
       const ONBOARDING_STORAGE_KEY = "our-wishlist-onboarding-v1";
@@ -1021,22 +1031,38 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         }
       }
 
-      async function refreshRoomProfiles() {
+      function refreshRoomProfiles({ presenceChanged = false } = {}) {
         const requestedRoomId = roomId;
+        const session = roomSession;
         if (!requestedRoomId || !telegram || !telegram.initData) {
           renderParticipants();
-          return;
+          return Promise.resolve();
         }
-        try {
-          const result = await apiCall("profiles", { roomId: requestedRoomId });
-          if (roomId !== requestedRoomId) return;
-          roomProfiles = Array.isArray(result.profiles) ? result.profiles : [];
-          renderParticipants();
-        } catch (error) {
-          if (roomId !== requestedRoomId) return;
-          console.warn("Не удалось загрузить профили участников:", error);
-          renderParticipants();
+        if (profileFlight?.session === session) {
+          if (presenceChanged) profileFlight.repeat = true;
+          return profileFlight.promise;
         }
+
+        const flight = { session, repeat: false, promise: null };
+        profileFlight = flight;
+        flight.promise = (async () => {
+          try {
+            do {
+              flight.repeat = false;
+              const result = await apiCall("profiles", { roomId: requestedRoomId });
+              if (session !== roomSession) return;
+              if (!flight.repeat) {
+                roomProfiles = Array.isArray(result.profiles) ? result.profiles : [];
+                renderParticipants();
+              }
+            } while (flight.repeat);
+          } catch (error) {
+            if (session === roomSession) console.warn("Не удалось загрузить профили участников:", error);
+          } finally {
+            if (profileFlight === flight) profileFlight = null;
+          }
+        })();
+        return flight.promise;
       }
 
       function renderParticipants() {
@@ -1047,7 +1073,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         }
         for (const id of ["homeParticipantList", "connectionParticipantList"]) {
           const node = $(id);
-          if (node) paintParticipants(node, profiles, presenceUsers);
+          if (node) paintParticipants(node, profiles, presenceUsers, presenceReady);
         }
       }
 
@@ -1089,11 +1115,13 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         });
       }
 
-      async function loadRoomItems() {
+      async function loadRoomItems({ quiet = false } = {}) {
         const requestedRoomId = roomId;
-        if (!requestedRoomId) return;
+        const session = roomSession;
+        if (!requestedRoomId || (quiet && (editingWishId || pendingWishActions.size))) return false;
         const requestSequence = ++listLoadSequence;
-        elements.list.setAttribute("aria-busy", "true");
+        const syncVersion = fullSyncVersion;
+        if (!quiet) elements.list.setAttribute("aria-busy", "true");
         try {
           const { data, error } = await supabaseClient
             .from("wishlist_items")
@@ -1101,11 +1129,18 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
             .eq("room_id", requestedRoomId)
             .order("created_at", { ascending: true });
           if (error) throw error;
-          if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
-          wishes = (data || []).map(normalizeWishRow);
-          render();
+          if (requestSequence !== listLoadSequence || session !== roomSession
+              || (quiet && (editingWishId || pendingWishActions.size))) return false;
+          const snapshot = (data || []).map(normalizeWishRow);
+          if (!wishSnapshotsEqual(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
+            wishes = snapshot;
+            if (editingWishId && !wishes.some(wish => wish.id === editingWishId)) editingWishId = null;
+            render();
+          }
+          if (syncVersion === fullSyncVersion) needsFullSync = false;
+          return true;
         } finally {
-          if (requestSequence === listLoadSequence && requestedRoomId === roomId) {
+          if (requestSequence === listLoadSequence && session === roomSession) {
             elements.list.setAttribute("aria-busy", "false");
           }
         }
@@ -1148,9 +1183,11 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
             priority: [1, 2, 3].includes(Number(row.priority)) ? Number(row.priority) : 2,
             created_at: row.created_at || (index !== -1 ? wishes[index].created_at : null)
           };
-          if (index === -1) wishes.push(updatedWish);
-          else wishes[index] = updatedWish;
-          render();
+          if (index === -1 || !wishSnapshotsEqual([wishes[index]], [updatedWish])) {
+            if (index === -1) wishes.push(updatedWish);
+            else wishes[index] = updatedWish;
+            render();
+          }
           elements.list.setAttribute("aria-busy", "false");
           return;
         }
@@ -1158,35 +1195,27 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
       }
 
-      // Realtime is the primary sync path. While its channel is unavailable,
-      // reconcile the complete server snapshot so INSERT and UPDATE events are
-      // recovered too, not only missed DELETE events.
+      // Healthy Realtime only needs a compact deletion check. After a gap,
+      // keep requesting full snapshots until one current response is applied.
       async function syncDeletedWishes() {
         const requestedRoomId = roomId;
-        if (!requestedRoomId || document.hidden || deletionSyncBusy) return;
-        if (!realtimeSubscribed && (editingWishId || pendingWishActions.size > 0)) return;
-        deletionSyncBusy = true;
+        const session = roomSession;
+        if (!requestedRoomId || document.hidden || deletionSyncFlight?.session === session) return false;
+        const useFullSnapshot = !realtimeSubscribed || needsFullSync;
+        if (useFullSnapshot && (editingWishId || pendingWishActions.size)) return false;
+        const flight = { session };
+        deletionSyncFlight = flight;
+        const observedSequence = listLoadSequence;
+        const syncVersion = fullSyncVersion;
         try {
-          const useFullSnapshot = !realtimeSubscribed;
+          if (useFullSnapshot) return await loadRoomItems({ quiet: true });
           const { data, error } = await supabaseClient
             .from("wishlist_items")
-            .select(useFullSnapshot
-              ? "id, text, done, url, description, priority, created_at"
-              : "id")
+            .select("id")
             .eq("room_id", requestedRoomId)
             .order("created_at", { ascending: true });
           if (error) throw error;
-          if (roomId !== requestedRoomId) return;
-
-          if (useFullSnapshot) {
-            const serverWishes = (data || []).map(normalizeWishRow);
-            if (!wishSnapshotsEqual(wishes, serverWishes)) {
-              wishes = serverWishes;
-              if (editingWishId && !wishes.some(item => item.id === editingWishId)) editingWishId = null;
-              render();
-            }
-            return;
-          }
+          if (session !== roomSession || observedSequence !== listLoadSequence || syncVersion !== fullSyncVersion) return false;
 
           const existingIds = new Set((data || []).map(item => item.id));
           const remainingWishes = wishes.filter(item => existingIds.has(item.id));
@@ -1195,10 +1224,12 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
             wishes = remainingWishes;
             render();
           }
+          return true;
         } catch (error) {
           console.warn("Не удалось выполнить фоновую сверку списка:", error);
+          return false;
         } finally {
-          deletionSyncBusy = false;
+          if (deletionSyncFlight === flight) deletionSyncFlight = null;
         }
       }
 
@@ -1213,23 +1244,25 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         if (!document.hidden) syncDeletedWishes();
       });
       window.addEventListener("focus", syncDeletedWishes);
-      window.addEventListener("online", syncDeletedWishes);
 
       async function subscribeToRoom() {
         const requestedRoomId = roomId;
+        const session = roomSession;
         const previousChannel = channel;
         channel = null;
         realtimeSubscribed = false;
+        requireFullSync();
         if (previousChannel) await supabaseClient.removeChannel(previousChannel);
-        if (!requestedRoomId || roomId !== requestedRoomId) return;
+        if (!requestedRoomId || session !== roomSession) return;
 
         presenceUsers = new Set();
+        presenceReady = false;
         const roomChannel = supabaseClient
           .channel("wishlist-room-" + requestedRoomId, {
             config: { presence: { key: presenceUserId || currentUserId || "guest" } }
           });
         channel = roomChannel;
-        const isCurrentChannel = () => channel === roomChannel && roomId === requestedRoomId;
+        const isCurrentChannel = () => channel === roomChannel && session === roomSession;
 
         roomChannel
           .on("postgres_changes", {
@@ -1253,9 +1286,13 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
             if (!isCurrentChannel()) return;
             const state = roomChannel.presenceState();
             const ids = Object.values(state).flat().map(meta => meta.user_id).filter(Boolean);
-            presenceUsers = new Set(ids);
+            const nextPresence = new Set(ids);
+            const changed = nextPresence.size !== presenceUsers.size || ids.some(id => !presenceUsers.has(id));
+            if (!changed && presenceReady) return;
+            presenceUsers = nextPresence;
+            presenceReady = true;
             renderParticipants();
-            refreshRoomProfiles();
+            if (changed) void refreshRoomProfiles({ presenceChanged: true });
           })
           .subscribe(async status => {
             if (!isCurrentChannel()) return;
@@ -1263,17 +1300,19 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
             realtimeSubscribed = status === "SUBSCRIBED";
 
             if (realtimeSubscribed && !wasSubscribed) {
-              try {
-                await loadRoomItems();
-                await refreshRoomProfiles();
-              } catch (error) {
-                console.warn("Не удалось восстановить список после подключения Realtime:", error);
-              }
+              requireFullSync();
+              await syncDeletedWishes();
+              if (!isCurrentChannel() || !realtimeSubscribed) return;
+              await refreshRoomProfiles();
             } else if (!realtimeSubscribed && ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+              requireFullSync();
+              presenceUsers = new Set();
+              presenceReady = false;
+              renderParticipants();
               console.warn("Realtime временно недоступен; включена полная фоновая сверка списка.");
             }
 
-            if (realtimeSubscribed && currentUserId) {
+            if (isCurrentChannel() && realtimeSubscribed && currentUserId) {
               try {
                 const profile = roomProfiles.find(item => item.user_id === (presenceUserId || currentUserId));
                 await roomChannel.track({
@@ -1288,16 +1327,43 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           });
       }
 
-      async function connectToRoom(id, code) {
+      function saveConnectedRoom() {
+        try {
+          localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
+          localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode, telegramId: getCurrentTelegramId() }));
+        } catch (error) {
+          console.warn("Не удалось сохранить общий список на этом устройстве:", error);
+        }
+      }
+
+      async function loadRoomInvite(session, id) {
+        if (inviteCode) return;
+        try {
+          const { data, error } = await supabaseClient.from("wishlist_rooms")
+            .select("invite_code").eq("id", id).maybeSingle();
+          if (error) throw error;
+          if (session !== roomSession || !data?.invite_code) return;
+          inviteCode = data.invite_code;
+          saveConnectedRoom();
+        } catch (error) {
+          console.warn("Не удалось восстановить код приглашения:", error);
+        }
+      }
+
+      async function connectToRoom(id, code, { rememberOnAccount = true } = {}) {
+        const session = ++roomSession;
         roomId = id;
         inviteCode = code || null;
-        localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
-        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify({ roomId, inviteCode, telegramId: getCurrentTelegramId() }));
+        presenceUsers = new Set();
+        presenceReady = false;
+        roomProfiles = [];
+        requireFullSync();
+        saveConnectedRoom();
         renderListLoading();
         try {
           await loadRoomItems();
-          await refreshRoomProfiles();
-          if (telegram && telegram.initData) {
+          await Promise.all([refreshRoomProfiles(), loadRoomInvite(session, id)]);
+          if (rememberOnAccount && telegram && telegram.initData) {
             try {
               await apiCall("set_active_room", { roomId: id });
             } catch (preferenceError) {
@@ -1310,6 +1376,8 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           startDeletionSync();
           updateConnectionUI(true);
         } catch (error) {
+          if (session !== roomSession) return;
+          roomSession += 1;
           roomId = null;
           inviteCode = null;
           updateConnectionUI(false);
@@ -1332,7 +1400,8 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           return { roomId: preferredRoomId, inviteCode: savedCode, source: "account" };
         }
 
-        if (savedRoomId && savedRoomId !== dismissedRoomId) {
+        if (savedRoomId && savedRoomId !== dismissedRoomId
+            && (!Array.isArray(registeredRooms) || registeredRoomIds.has(savedRoomId))) {
           return {
             roomId: savedRoomId,
             inviteCode: saved.inviteCode || null,
@@ -1372,11 +1441,13 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
 
         // Invalidate pending reads before detaching the current realtime channel.
         listLoadSequence += 1;
+        roomSession += 1;
         roomId = null;
         inviteCode = null;
         wishes = [];
         roomProfiles = [];
         presenceUsers = new Set();
+        presenceReady = false;
         editingWishId = null;
 
         if (deletionSyncTimer !== null) {
@@ -1667,6 +1738,8 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           if (error) throw error;
           if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           changeSaved = true;
+          // Apply the acknowledgement only if Realtime hasn't already replaced the row.
+          if (roomId === targetRoomId && wishes.find(item => item.id === id) === wish) wish.done = nextDone;
 
           let refreshFailed = false;
           try {
@@ -1691,13 +1764,11 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
         } finally {
           pendingWishActions.delete(id);
-          if (changeSaved && nextDone) {
-            const updatedWish = wishes.find(item => item.id === id);
-            if (updatedWish) updatedWish.done = true;
-            recentlyCompletedWishIds.add(id);
-          }
+          const celebrate = roomId === targetRoomId && changeSaved && nextDone
+            && wishes.some(item => item.id === id && item.done);
+          if (celebrate) recentlyCompletedWishIds.add(id);
           render();
-          if (changeSaved && nextDone) {
+          if (celebrate) {
             sparkleAt(completionOrigin);
             try { telegram?.HapticFeedback?.notificationOccurred?.("success"); } catch (_) {
               // Unsupported Telegram versions must never affect saved changes.
@@ -1717,6 +1788,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         const wish = wishes.find(item => item.id === id);
         if (!wish) return;
         editingWishId = id;
+        editingBaseline = { text: wish.text, url: wish.url || null, description: wish.description || "" };
         render();
         const editor = elements.list.querySelector(".wish-edit-input");
         if (editor) {
@@ -1728,6 +1800,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       function cancelEditingWish(id) {
         if (pendingWishActions.has(id) || editingWishId !== id) return;
         editingWishId = null;
+        editingBaseline = null;
         render();
       }
 
@@ -1752,59 +1825,58 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           return;
         }
         const nextUrl = cleanUrl || null;
-        const previousUrl = wish.url || null;
-        const previousDescription = wish.description || "";
-        const urlChanged = nextUrl !== previousUrl;
-        const descriptionChanged = nextDescription !== previousDescription;
+        const baseline = editingBaseline || wish;
+        const patch = {};
+        if (cleanText !== baseline.text) patch.text = cleanText;
+        if (nextUrl !== (baseline.url || null)) patch.url = nextUrl;
+        if (nextDescription !== (baseline.description || "")) patch.description = nextDescription || null;
 
-        if (cleanText === wish.text && !urlChanged && !descriptionChanged) {
+        if (!Object.keys(patch).length) {
           editingWishId = null;
+          editingBaseline = null;
           render();
           showToast("Изменений нет");
           return;
         }
 
+        const session = roomSession;
         const targetRoomId = roomId;
-        const previousText = wish.text;
-        editingWishId = null;
         pendingWishActions.add(id);
-        wish.text = cleanText;
-        wish.url = nextUrl;
-        wish.description = nextDescription;
         listLoadSequence += 1;
         render();
 
         try {
           const { data: updatedRow, error } = await supabaseClient
             .from("wishlist_items")
-            .update({ text: cleanText, url: nextUrl, description: nextDescription || null })
+            .update(patch)
             .eq("id", id)
             .eq("room_id", targetRoomId)
             .select("id")
             .maybeSingle();
           if (error) throw error;
           if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
+          if (session !== roomSession) return;
+          const currentWish = wishes.find(item => item.id === id);
+          if (currentWish === wish) Object.assign(currentWish, patch);
+          if (editingWishId === id) {
+            editingWishId = null;
+            editingBaseline = null;
+          }
           showToast("Желание изменено ✨");
+          try {
+            await loadRoomItems();
+          } catch (refreshError) {
+            requireFullSync();
+            console.warn("Изменение сохранено; список обновится при сверке:", refreshError);
+          }
         } catch (error) {
           console.error(error);
-          if (roomId === targetRoomId) {
-            const currentWish = wishes.find(item => item.id === id);
-            if (currentWish && currentWish.text === cleanText && (currentWish.url || null) === nextUrl && (currentWish.description || "") === nextDescription) {
-              currentWish.text = previousText;
-              currentWish.url = previousUrl;
-              currentWish.description = previousDescription;
-              render();
-            }
+          if (session === roomSession) {
             showToast("Не удалось сохранить изменение: " + getFriendlyError(error, "Попробуй ещё раз."));
-            try {
-              await loadRoomItems();
-            } catch (refreshError) {
-              console.warn("Не удалось проверить желание после ошибки изменения:", refreshError);
-            }
           }
         } finally {
           pendingWishActions.delete(id);
-          if (roomId === targetRoomId) render();
+          if (session === roomSession) render();
         }
       }
 
@@ -1965,14 +2037,12 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         updateNetworkStatus();
         if (!roomId) return;
         showToast("Соединение восстановлено. Обновляем список…");
-        try {
-          await loadRoomItems();
-          await refreshRoomProfiles();
-          showToast("Список синхронизирован");
-        } catch (error) {
-          console.warn("Не удалось обновить список после восстановления соединения:", error);
-          showToast("Не удалось обновить список. Попробуй ещё раз.");
-        }
+        const session = roomSession;
+        requireFullSync();
+        const refreshed = await syncDeletedWishes();
+        if (session !== roomSession) return;
+        void refreshRoomProfiles();
+        if (refreshed) showToast("Список синхронизирован");
       });
 
       async function init() {
@@ -2040,7 +2110,9 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         );
         if (restorableRoom) {
           try {
-            await connectToRoom(restorableRoom.roomId, restorableRoom.inviteCode);
+            await connectToRoom(restorableRoom.roomId, restorableRoom.inviteCode, {
+              rememberOnAccount: restorableRoom.source !== "account"
+            });
             showToast(restorableRoom.source === "saved"
               ? "Общий список загружен"
               : restorableRoom.source === "account"
@@ -2061,6 +2133,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           }
           updateConnectionUI(false);
           render();
+          elements.list.setAttribute("aria-busy", "false");
         }
         appReady = true;
         updateActionButtons();

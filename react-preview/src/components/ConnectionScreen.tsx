@@ -1,9 +1,11 @@
 import { screenProps, useScreen } from "../navigation";
 import { runRoomAction, useRoomUi } from "../room-ui";
+import { useOffline } from "../experience";
 
 export function ConnectionScreen() {
   const screen = useScreen();
   const ui = useRoomUi();
+  const offline = useOffline() && ui.connected;
   return <section className="app-view" id="viewConnection" data-app-view="connection" {...screenProps("connection", screen)}>
     <header className="page-heading">
       <p className="page-eyebrow">СИНХРОНИЗАЦИЯ</p><h1>Общий доступ</h1>
@@ -12,9 +14,9 @@ export function ConnectionScreen() {
     <section className="panel connection-card" aria-label="Подключение общего списка">
       <div className="section-heading">
         <h2>Ваш общий список</h2>
-        <span className="tiny-label connection-status" id="connectionStatus" data-state={ui.phase} aria-live="polite">{ui.status}</span>
+        <span className="tiny-label connection-status" id="connectionStatus" data-state={offline ? "idle" : ui.phase} aria-live="polite">{offline ? "Нет сети" : ui.status}</span>
       </div>
-      <p className="connection-help" id="connectionHelp">{ui.hint}</p>
+      <p className="connection-help" id="connectionHelp">{offline ? "Общий список сохранён. Чтобы снова синхронизировать изменения, подключитесь к интернету." : ui.hint}</p>
       <section className="connection-members" aria-labelledby="connectionMembersTitle">
         <div className="connection-members-heading">
           <h3 id="connectionMembersTitle">Участники списка</h3><span id="connectionParticipantsCount">0 из 2</span>
@@ -28,6 +30,14 @@ export function ConnectionScreen() {
           onClick={() => runRoomAction("create")}>{ui.creating ? "Создаём список…" : "Создать общий список"}</button>
         <div className="join-row">
           <input className="wish-input" id="inviteInput" type="text" maxLength={12} placeholder="Код приглашения" aria-label="Код приглашения"
+            onPaste={event => {
+              const invitation = event.clipboardData.getData("text");
+              const code = invitation.match(/(?:^|\n)[ \t]*Код приглашения:[ \t]*(?:\r?\n[ \t]*)?([A-F0-9]{10})(?=[ \t]*(?:\r?\n|$))/i)?.[1];
+              if (code) {
+                event.preventDefault();
+                event.currentTarget.value = code.toUpperCase();
+              }
+            }}
             onInput={event => { event.currentTarget.value = event.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); }} />
           <button className="connection-button secondary" id="joinRoomButton" type="button" disabled={ui.disabled}
             onClick={() => runRoomAction("join")}>{ui.joining ? "Подключаемся…" : "Войти"}</button>

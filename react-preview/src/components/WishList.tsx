@@ -58,11 +58,11 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
   return <>
     <div className="wish-edit-fields" onKeyDown={onKeyDown}>
       <input ref={title} className="wish-edit-input" type="text" maxLength={500}
-        defaultValue={wish.text} aria-label="Изменить текст желания" />
+        defaultValue={wish.text} readOnly={pending} aria-label="Изменить текст желания" />
       <textarea ref={description} className="wish-edit-description-input" rows={2} maxLength={1200}
-        defaultValue={wish.description} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
+        defaultValue={wish.description} readOnly={pending} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
       <input ref={link} className="wish-edit-url-input" type="text" inputMode="url" maxLength={2048}
-        defaultValue={url} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
+        defaultValue={url} readOnly={pending} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
     </div>
     <div className="wish-edit-actions">
       <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" disabled={pending} onClick={save}>✓</button>

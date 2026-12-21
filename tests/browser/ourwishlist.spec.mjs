@@ -15,7 +15,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, expectedConnected = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, expectedConnected = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -25,7 +25,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom }) => {
     const telegramCalls = { ready: 0, expand: 0, verticalSwipesDisabled: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     window.Telegram = {
@@ -65,6 +65,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         ...(simulateStaleRoomAccount ? { telegramId: "654321" } : {})
       }));
       localStorage.setItem("our-wishlist-dismissed-room-v1", "previous-dismissed-room");
+    }
+    if (simulateStaleVerifiedRoom) {
+      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
+        roomId: "stale-room", inviteCode: "OLDCODE123", telegramId: "123456"
+      }));
     }
     if (simulateCrossDeviceRoomRestore) {
       localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
@@ -139,6 +144,14 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       });
     }
 
+    testState.emitDatabaseChange = emitDatabaseChange;
+    testState.emitPresence = ids => {
+      testState.presenceItems = { room: ids.map(user_id => ({ user_id })) };
+      testState.channels.filter(channel => channel.active).forEach(channel =>
+        channel.handlers.filter(handler => handler.event === "presence" && handler.filter.event === "sync")
+          .forEach(handler => handler.callback()));
+    };
+
     function createQuery(table) {
       let operation = "select";
       let payload = null;
@@ -148,12 +161,22 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       const matches = row => filters.every(([key, value]) => row[key] === value);
 
       async function execute() {
+        if (table === "wishlist_rooms") {
+          const room = { id: testState.roomId, invite_code: "ABCDEF1234" };
+          return { data: matches(room) ? [projectColumns(room, columns)] : [], error: null };
+        }
         if (table !== "wishlist_items") return { data: [], error: null };
         let rows = testState.items.filter(matches);
         if (operation === "select") {
           rows = rows.map(row => ({ ...row }));
           if (ordering) {
             rows.sort((a, b) => String(a[ordering.column] || "").localeCompare(String(b[ordering.column] || "")) * (ordering.ascending ? 1 : -1));
+          }
+          const kind = columns === "id" ? "id" : "full";
+          if (testState.holdWishRead === kind) {
+            testState.holdWishRead = null;
+            await new Promise(resolve => { testState.releaseWishRead = resolve; });
+            testState.releaseWishRead = null;
           }
           return { data: rows.map(row => projectColumns(row, columns)), error: null };
         }
@@ -181,6 +204,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }
           rows.forEach(row => Object.assign(row, payload));
           rows.forEach(row => emitDatabaseChange("UPDATE", row));
+          if (payload.done === true && testState.undoNextCompletionBeforeRefresh) {
+            testState.undoNextCompletionBeforeRefresh = false;
+            rows.forEach(row => { row.done = false; });
+          }
           return { data: rows.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "delete") {
@@ -252,8 +279,14 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
                     }
                   };
                 }
+                if (simulateStaleVerifiedRoom) {
+                  testState.roomId = "verified-room";
+                  return { data: { canonicalUserId: "canonical-telegram-account",
+                    rooms: [{ room_id: "verified-room" }], activeRoomId: null }, error: null };
+                }
                 if (simulateCrossDeviceRoomRestore || simulateSavedCurrentRoom) {
                   testState.roomId = "phone-selected-room";
+                  testState.activeRoomId = "phone-selected-room";
                   return {
                     data: {
                       canonicalUserId: "canonical-telegram-account",
@@ -326,7 +359,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
                 }, 0);
                 return this;
               },
-              presenceState() { return {}; },
+              presenceState() { return testState.presenceItems || {}; },
               async track() { return "ok"; }
             };
             return channel;
@@ -338,7 +371,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom });
 
   await page.goto(process.env.OWL_TEST_REACT === "1" ? "/our-wishlist/?v=react-preview" : "/");
   await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
@@ -754,8 +787,8 @@ test("desktop restores the active shared room selected on a phone when the Teleg
   expect(state.activeRoomId).toBe("phone-selected-room");
   expect(state.savedRoom.roomId).toBe("phone-selected-room");
   expect(state.savedRoom.telegramId).toBe("123456");
-  expect(state.savedRoom.inviteCode).toBeNull();
-  expect(state.activeRoomCalls).toEqual(["phone-selected-room"]);
+  expect(state.savedRoom.inviteCode).toBe("ABCDEF1234");
+  expect(state.activeRoomCalls).toEqual([]);
 });
 
 test("phone shares its locally saved room with the account registration", async ({ page }) => {
@@ -1909,4 +1942,144 @@ test("replaying onboarding restores the previous screen, scroll and menu focus",
     await expect(page.locator("#sidebarToggle")).toBeFocused();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
   } finally { await context.close(); }
+});
+
+
+test("a delayed ID reconciliation does not remove a newer Realtime wish", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      window.__ourWishlistTestState.holdWishRead = "id";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.emitDatabaseChange("INSERT", state.addRemoteWish({ text: "Новая мечта после запроса сверки" }));
+    });
+    const newWish = page.locator("#wishList .wish").filter({ hasText: "Новая мечта после запроса сверки" });
+    await expect(newWish).toBeVisible();
+    await page.evaluate(async () => {
+      window.__ourWishlistTestState.releaseWishRead();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await expect(newWish).toBeVisible();
+  } finally { await context.close(); }
+});
+
+test("reconnection retries a full snapshot invalidated by a newer event", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.setRealtimeStatus("CHANNEL_ERROR");
+      state.items[0].text = "Правка получена после переподключения";
+      state.holdWishRead = "full";
+      state.setRealtimeStatus("SUBSCRIBED");
+    });
+    await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
+    await page.evaluate(async () => {
+      const state = window.__ourWishlistTestState;
+      state.emitDatabaseChange("INSERT", state.addRemoteWish({ text: "Одновременная новая мечта" }));
+      state.releaseWishRead();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Правка получена после переподключения" })).toBeVisible();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Одновременная новая мечта" })).toBeVisible();
+  } finally { await context.close(); }
+});
+
+test("editing preserves an unsaved draft and remote changes to untouched fields", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const card = page.locator("#wishList .wish").first();
+    const id = await card.getAttribute("data-wish-id");
+    const row = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    await row.locator(".wish-more-button").click();
+    await row.locator(".wish-menu-item").filter({ hasText: "Изменить" }).click();
+    const title = row.locator(".wish-edit-input");
+    await title.fill("Новый заголовок");
+    await page.evaluate(id => {
+      const state = window.__ourWishlistTestState;
+      const item = state.items.find(wish => wish.id === id);
+      item.description = "Добавлено вторым участником";
+      state.emitDatabaseChange("UPDATE", item);
+      state.returnEmptyUpdateOnce = true;
+    }, id);
+    await row.locator(".wish-edit-action.save").click();
+    await expect(page.locator("#toast")).toContainText("Не удалось сохранить изменение");
+    await expect(title).toHaveValue("Новый заголовок");
+    await row.locator(".wish-edit-action.save").click();
+    await expect(row.locator(".wish-text")).toHaveText("Новый заголовок");
+    await expect(row.locator(".wish-description")).toHaveText("Добавлено вторым участником");
+  } finally { await context.close(); }
+});
+
+test("a newer partner undo wins over the acknowledged completion", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const done = page.locator("#homeDoneCount");
+    const check = page.locator("#wishList .wish").first().locator(".check-button");
+    await page.evaluate(() => { window.__ourWishlistTestState.undoNextCompletionBeforeRefresh = true; });
+    await check.click();
+    await expect(check).toHaveAttribute("aria-busy", "false");
+    await expect(done).toHaveText("0");
+    await expect(check).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#wishList .just-completed")).toHaveCount(0);
+  } finally { await context.close(); }
+});
+
+test("presence reports the connection state instead of leaving a stale online label", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const presence = page.locator("#homeParticipantList .home-participant-state").first();
+    await expect(presence).toBeVisible();
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.emitPresence(["ourwishlist-playwright-user"]);
+      state.emitPresence(["ourwishlist-playwright-user"]);
+      state.emitPresence(["ourwishlist-playwright-user"]);
+    });
+    await expect(presence).toHaveText("● Сейчас онлайн");
+    await page.evaluate(() => {
+      window.__ourWishlistTestState.setRealtimeStatus("CHANNEL_ERROR");
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+      window.dispatchEvent(new Event("offline"));
+    });
+    await expect(presence).toHaveText("Статус недоступен");
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+    await expect(page.locator("#connectionStatus")).toHaveText("Нет сети");
+  } finally { await context.close(); }
+});
+
+test("a full invitation can be pasted into the room code field", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await expect(page.locator("#wishList")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+  const code = page.locator("#inviteInput");
+  await code.evaluate(input => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "Открой наш список\nКод приглашения:\nabcdef1234\nВведи его в приложении.");
+    input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+  });
+  await expect(code).toHaveValue("ABCDEF1234");
+});
+
+test("an obsolete local room does not override verified Telegram membership", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, { simulateStaleVerifiedRoom: true, expectedConnected: true });
+  const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("our-wishlist-room-v2")));
+  expect(persisted.roomId).toBe("verified-room");
+  expect(persisted.inviteCode).toBe("ABCDEF1234");
 });
