@@ -569,7 +569,7 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
     await expect(filter).toHaveValue("done");
     await screenshot(page, testInfo, "mobile-filter-inside-tools-popover.png");
 
-    await page.locator("#themeToggle").click();
+    await toggleThemeFromSidebar(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const darkFilterSurface = await filter.evaluate(el => getComputedStyle(el).backgroundColor);
     expect(darkFilterSurface).not.toBe("rgb(255, 255, 255)");
