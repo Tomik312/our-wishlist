@@ -22,7 +22,7 @@ assert.doesNotMatch(apiSource, /return json\(\{ error: detail \|\| "Internal err
 assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks must use a complete dollar-quote delimiter');
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
-const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221000000_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
+const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
 assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
 assert.ok(grantsMigration.includes("alter default privileges for role postgres in schema public\n  revoke all on tables from anon, authenticated;"), 'Future public tables must not inherit excess Data API grants');
 assert.ok(grantsMigration.includes("drop index if exists public.wishlist_profiles_telegram_id_idx;"), 'The redundant Telegram profile index must be removed while preserving its unique constraint');
