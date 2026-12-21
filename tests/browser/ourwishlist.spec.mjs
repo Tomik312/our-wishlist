@@ -1595,3 +1595,47 @@ test("remote completion dismisses the updated card menu", async ({ browser, brow
     await expect(card).not.toHaveClass(/menu-open/);
   } finally { await context.close(); }
 });
+
+test("progress numbers react once to confirmed changes and respect reduced motion", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const count = page.locator("#progressCount");
+    const done = page.locator("#homeDoneCount");
+    const fill = page.locator("#progressFill");
+    await expect(fill).toHaveCSS("transition-property", "transform");
+    await expect(count).toHaveText("0/6");
+    await expect(done).toHaveText("0");
+    await page.evaluate(() => {
+      window.__progressMotion = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        if (this.id === "progressCount" || this.id === "homeDoneCount") {
+          window.__progressMotion.push(this.id);
+        }
+        return animate.apply(this, args);
+      };
+    });
+
+    const card = page.locator("#wishList .wish").filter({ hasText: "пикник" }).first();
+    const check = card.locator(".check-button");
+    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyUpdateOnce = true; });
+    await check.click();
+    await expect(page.locator("#toast")).toContainText("Не удалось");
+    await expect(count).toHaveText("0/6");
+    expect(await page.evaluate(() => window.__progressMotion)).toEqual([]);
+
+    await check.click();
+    await expect(count).toHaveText("1/6");
+    await expect(done).toHaveText("1");
+    await expect(fill).toHaveAttribute("style", /scaleX\(0\.17\)/);
+    await expect.poll(() => page.evaluate(() => [...window.__progressMotion].sort())).toEqual(["homeDoneCount", "progressCount"]);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(fill).toHaveCSS("transition-property", "none");
+    await check.click();
+    await expect(count).toHaveText("0/6");
+    await expect(done).toHaveText("0");
+    expect(await page.evaluate(() => [...window.__progressMotion].sort())).toEqual(["homeDoneCount", "progressCount"]);
+  } finally { await context.close(); }
+});

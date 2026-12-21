@@ -1,7 +1,30 @@
+import { useEffect, useRef } from "react";
 import { dashboardActions, useDashboard } from "../dashboard";
+
+function useProgressMotion(total: number, completed: number) {
+  const ref = useRef<HTMLElement>(null);
+  const previous = useRef({ total, completed });
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = { total, completed };
+    const number = ref.current;
+    if (!number?.animate || total !== before.total || completed === before.completed
+        || document.visibilityState === "hidden"
+        || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const animation = number.animate([
+      { opacity: .65, transform: "translateY(3px) scale(.96)" },
+      { opacity: 1, transform: "translateY(-2px) scale(1.07)", offset: .62 },
+      { opacity: 1, transform: "translateY(0) scale(1)" },
+    ], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+    return () => animation.cancel();
+  }, [total, completed]);
+  return ref;
+}
 
 export function Dashboard() {
   const { total, completed, priority, recent } = useDashboard();
+  const completedRef = useProgressMotion(total, completed);
   return <section className="premium-hero" aria-labelledby="premiumHeroTitle">
     <div className="premium-hero-header">
       <span className="home-glyph" aria-hidden="true">
@@ -18,7 +41,7 @@ export function Dashboard() {
       <button className="home-control home-stat" id="homeActiveFilter" type="button" disabled={total === completed}
         onClick={() => dashboardActions.filter("active")}><strong id="homeActiveCount">{total - completed}</strong><span>Активных</span></button>
       <button className="home-control home-stat" id="homeDoneFilter" type="button" disabled={!completed}
-        onClick={() => dashboardActions.filter("done")}><strong id="homeDoneCount">{completed}</strong><span>Выполнено</span></button>
+        onClick={() => dashboardActions.filter("done")}><strong id="homeDoneCount" ref={completedRef}>{completed}</strong><span>Выполнено</span></button>
     </div>
     <div className="home-highlights" id="homeHighlights" hidden={!total}>
       <div className="home-highlight" id="homePriorityGroup" hidden={!priority}>
@@ -39,6 +62,7 @@ export function Dashboard() {
 
 export function WishProgress() {
   const { total, completed } = useDashboard();
+  const progressRef = useProgressMotion(total, completed);
   const percent = total ? Math.round(completed / total * 100) : 0;
   const note = !total ? "Добавьте первую общую мечту"
     : completed === total ? "Все желания исполнились — время создавать новые воспоминания"
@@ -47,11 +71,11 @@ export function WishProgress() {
   return <div className="wish-progress" id="wishProgress" aria-label="Сбывается вместе">
     <div className="progress-top">
       <span className="progress-title">Сбывается вместе</span>
-      <span className="progress-count" id="progressCount">{completed}/{total}</span>
+      <span className="progress-count" id="progressCount" ref={progressRef}>{completed}/{total}</span>
     </div>
     <div className="progress-track" id="progressTrack" role="progressbar" aria-label="Доля исполненных желаний"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${completed} из ${total} желаний выполнено (${percent}%)`}>
-      <div className="progress-fill" id="progressFill" style={{ width: percent + "%" }} />
+      <div className="progress-fill" id="progressFill" style={{ transform: `scaleX(${percent / 100})` }} />
     </div>
     <p className="progress-note" id="progressNote" aria-live="polite">{note}</p>
   </div>;
