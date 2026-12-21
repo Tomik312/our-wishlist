@@ -41,6 +41,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
       roomId: null,
       nextWishId: 1,
       returnEmptyUpdateOnce: false,
+      returnInsertErrorOnce: false,
       channelStatus: "SUBSCRIBING",
       setRealtimeStatus(status) {
         this.channelStatus = status;
@@ -103,6 +104,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true } = {}) {
           return { data: rows.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "insert") {
+          if (testState.returnInsertErrorOnce) {
+            testState.returnInsertErrorOnce = false;
+            return { data: null, error: { message: "mock starter insert failure" } };
+          }
           const values = Array.isArray(payload) ? payload : [payload];
           const inserted = values.map(value => ({
             id: "wish-" + testState.nextWishId++,
@@ -725,6 +730,23 @@ test("full wish snapshots recover remote changes when Realtime is unavailable", 
     await expect(page.locator("#wishList .wish").filter({ hasText: "Удалённое изменение от второго участника" })).toBeVisible();
     await expect(page.locator("#wishList .wish").filter({ hasText: "Новое желание от второго участника" })).toBeVisible();
     await expect(page.locator("#wishList .wish").filter({ hasText: "Доставлено резервной синхронизацией" })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("room creation remains usable when starter examples cannot be inserted", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+    await page.evaluate(() => { window.__ourWishlistTestState.returnInsertErrorOnce = true; });
+    await page.locator("#createRoomButton").click();
+
+    await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+    await expect(page.locator("#toast")).toContainText("Список создан, но примеры желаний не добавились");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.roomId)).toBe("ourwishlist-test-room");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.length)).toBe(0);
   } finally {
     await context.close();
   }
