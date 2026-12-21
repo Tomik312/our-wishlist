@@ -861,7 +861,7 @@ test("mobile wish composer uses three compact rows and the centered header has s
     await expect(page.locator("#onboardingReplay")).toContainText("Обучение");
     await page.locator("#themeToggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.locator("#sidebarBackdrop").click();
+    await page.locator("#sidebarBackdrop").click({ position: { x: 310, y: 420 } });
     await expect(page.locator(".app-shell")).not.toHaveClass(/sidebar-open/);
 
     await page.locator("#addWishToggle").click();
