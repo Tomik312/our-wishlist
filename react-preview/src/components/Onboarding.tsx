@@ -7,20 +7,25 @@ export function Onboarding() {
     <div className="onboarding-dim" aria-hidden="true" />
     <div className="onboarding-spotlight" id="onboardingSpotlight" aria-hidden="true" />
     <section className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
-      <div className="onboarding-card-top">
-        <span className="onboarding-illustration" id="onboardingIcon" aria-hidden="true">{coach.icon}</span>
-        <button className="onboarding-close" id="onboardingClose" type="button" aria-label="Закрыть обучение" onClick={() => experienceAction("finish")}>×</button>
+      <div className="onboarding-announcement" role="status" aria-atomic="true">
+        {coach.open && coach.index > 0 ? `Шаг ${coach.index} из ${coach.total - 1}. ${coach.title}` : ""}
       </div>
-      <p className="onboarding-kicker" id="onboardingKicker">{coach.kicker}</p>
-      <div className="onboarding-progress-row">
-        <span className="onboarding-counter" id="onboardingCounter">
-          {coach.index === 0 ? "Добро пожаловать" : "Знакомство · " + coach.index + " из " + (coach.total - 1)}
-        </span>
-        <div className="onboarding-progress" id="onboardingProgress" aria-hidden="true">
-          {Array.from({ length: coach.total }, (_, i) => <span className={i <= coach.index ? "is-complete" : undefined} key={i} />)}
+      <div className="onboarding-card-body">
+        <div className="onboarding-card-top">
+          <span className="onboarding-illustration" id="onboardingIcon" aria-hidden="true">{coach.icon}</span>
+          <button className="onboarding-close" id="onboardingClose" type="button" aria-label="Закрыть обучение" onClick={() => experienceAction("finish")}>×</button>
         </div>
+        <p className="onboarding-kicker" id="onboardingKicker">{coach.kicker}</p>
+        <div className="onboarding-progress-row">
+          <span className="onboarding-counter" id="onboardingCounter">
+            {coach.index === 0 ? "Добро пожаловать" : "Знакомство · " + coach.index + " из " + (coach.total - 1)}
+          </span>
+          <div className="onboarding-progress" id="onboardingProgress" aria-hidden="true">
+            {Array.from({ length: coach.total }, (_, i) => <span className={i <= coach.index ? "is-complete" : undefined} key={i} />)}
+          </div>
+        </div>
+        <h2 id="onboardingTitle">{coach.title}</h2><p className="onboarding-description" id="onboardingDescription">{coach.description}</p>
       </div>
-      <h2 id="onboardingTitle">{coach.title}</h2><p className="onboarding-description" id="onboardingDescription">{coach.description}</p>
       <div className="onboarding-footer">
         <button className="onboarding-skip" id="onboardingSkip" type="button" hidden={last} onClick={() => experienceAction("finish")}>Пропустить</button>
         <div className="onboarding-footer-actions">

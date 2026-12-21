@@ -400,7 +400,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         },
         {
           icon: "❀", kicker: "ШАГ 4 · ОТМЕЧАЙТЕ МОМЕНТЫ", title: "Смотрите, как мечты сбываются",
-          description: "Когда желание исполнится, нажмите круглую галочку слева от карточки. Полоса прогресса покажет, сколько уже получилось.",
+          description: "Полоса показывает, сколько желаний уже исполнилось. Чтобы отметить следующее, нажмите галочку слева на его карточке.",
           view: "wishes", target: "#wishProgress"
         }
       ];
@@ -408,49 +408,85 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
       let onboardingPreviousView = "wishes";
       let onboardingHasOpened = false;
       let onboardingFocusBeforeOpen = null;
+      let onboardingScrollBeforeOpen = 0;
+      let onboardingFrame = 0;
+      let onboardingAutoFrame = 0;
 
       function getCurrentAppViewName() {
         return Object.entries(appViews).find(([, node]) => !node.hidden)?.[0] || "wishes";
       }
 
+      function visibleCoachTarget(element) {
+        return element && !element.closest("[hidden]") && element.getClientRects().length ? element : null;
+      }
+
       function resolveOnboardingTarget(step) {
         if (step.target === "connection") {
-          if (roomId && !elements.inviteWrap.hidden) return elements.inviteWrap;
-          if (roomId) return document.querySelector("#viewConnection .connection-members") || elements.status;
+          if (roomId) return visibleCoachTarget(elements.inviteWrap)
+            || visibleCoachTarget(document.querySelector("#viewConnection .connection-members")) || elements.status;
           return elements.create;
         }
         if (step.target === "priority") {
-          const menuTrigger = elements.list.querySelector(".wish-more-button");
-          if (menuTrigger) return menuTrigger.closest(".wish") || menuTrigger;
-          return elements.addWishToggle;
+          return visibleCoachTarget(elements.list.querySelector(".wish-more-button:not([aria-disabled=true])"))
+            || visibleCoachTarget($("wishPriorityInput"));
         }
-        return step.target ? document.querySelector(step.target) : null;
-      }
-
-      function positionOnboardingCard(target) {
-        if (!target || !sidebarBreakpoint.matches) {
-          onboarding.root.removeAttribute("data-card-position");
-          return;
+        if (step.target === "#addWishToggle") {
+          return visibleCoachTarget(elements.addWishToggle) || visibleCoachTarget(elements.input);
         }
-        const rect = target.getBoundingClientRect();
-        onboarding.root.dataset.cardPosition = rect.top + rect.height / 2 > window.innerHeight * .52 ? "top" : "bottom";
+        return step.target ? visibleCoachTarget(document.querySelector(step.target)) : null;
       }
 
       function updateOnboardingSpotlight(target) {
-        if (!target || onboarding.root.hidden) return;
+        if (onboarding.root.hidden) return;
+        const root = onboarding.root;
+        const viewport = window.visualViewport;
+        const x = viewport?.offsetLeft || 0;
+        const y = viewport?.offsetTop || 0;
+        const width = Math.min(window.innerWidth, viewport?.width || window.innerWidth);
+        const tgHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tg-viewport-height"));
+        const height = Math.min(window.innerHeight, viewport?.height || window.innerHeight,
+          tgHeight > 0 ? tgHeight : window.innerHeight);
+        const padding = getComputedStyle(root);
+        const top = y + parseFloat(padding.paddingTop);
+        const bottom = y + height - parseFloat(padding.paddingBottom);
+        const left = x + parseFloat(padding.paddingLeft);
+        const right = x + width - parseFloat(padding.paddingRight);
+        root.style.setProperty("--coach-top", top + "px");
+        root.style.setProperty("--coach-bottom", Math.max(0, window.innerHeight - bottom) + "px");
+        root.style.setProperty("--coach-left", left + "px");
+        root.style.setProperty("--coach-right", Math.max(0, window.innerWidth - right) + "px");
+        root.style.setProperty("--coach-height", Math.max(100, bottom - top) + "px");
+        root.classList.add("is-intro");
+        root.removeAttribute("data-card-position");
+        if (!target) return;
+
         const rect = target.getBoundingClientRect();
-        if (!rect.width || !rect.height) {
-          onboarding.root.classList.add("is-intro");
-          onboarding.root.removeAttribute("data-card-position");
-          return;
-        }
-        const inset = 6;
-        onboarding.root.classList.remove("is-intro");
-        onboarding.spotlight.style.top = Math.max(4, rect.top - inset) + "px";
-        onboarding.spotlight.style.left = Math.max(4, rect.left - inset) + "px";
-        onboarding.spotlight.style.width = Math.min(window.innerWidth - 8, rect.width + inset * 2) + "px";
-        onboarding.spotlight.style.height = Math.min(window.innerHeight - 8, rect.height + inset * 2) + "px";
-        positionOnboardingCard(target);
+        const spotTop = Math.max(top, rect.top - 6);
+        const spotBottom = Math.min(bottom, rect.bottom + 6);
+        const spotLeft = Math.max(left, rect.left - 6);
+        const spotRight = Math.min(right, rect.right + 6);
+        const above = spotTop - top - 8;
+        const below = bottom - spotBottom - 8;
+        const available = Math.max(above, below);
+        if (!rect.width || !rect.height || spotRight <= spotLeft || spotBottom <= spotTop || available < 175) return;
+
+        root.classList.remove("is-intro");
+        root.dataset.cardPosition = above >= below ? "top" : "bottom";
+        root.style.setProperty("--coach-height", available + "px");
+        Object.assign(onboarding.spotlight.style, {
+          top: spotTop + "px", left: spotLeft + "px",
+          width: (spotRight - spotLeft) + "px", height: (spotBottom - spotTop) + "px"
+        });
+      }
+
+      function scheduleOnboardingPlacement(scroll = false) {
+        window.cancelAnimationFrame(onboardingFrame);
+        if (onboarding.root.hidden) return;
+        onboardingFrame = window.requestAnimationFrame(() => {
+          const target = resolveOnboardingTarget(onboardingSteps[onboardingStepIndex]);
+          if (scroll && target) target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          updateOnboardingSpotlight(target);
+        });
       }
 
       function renderOnboardingStep() {
@@ -464,23 +500,19 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         if (onboardingStepIndex === 2 && !roomId) {
           description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить мечту», укажите название и при желании добавьте описание, ссылку или приоритет.";
         }
-        if (onboardingStepIndex === 3 && !elements.list.querySelector(".wish-more-button")) {
-          description = "После подключения списка добавьте желание. В меню ⋯ на его карточке можно выбрать приоритет, отредактировать или удалить запись. Поиск и сортировка помогут найти нужное.";
+        if (onboardingStepIndex === 3 && !visibleCoachTarget(elements.list.querySelector(".wish-more-button:not([aria-disabled=true])"))) {
+          description = visibleCoachTarget($("wishPriorityInput"))
+            ? "Выберите приоритет в открытой форме. Самые важные активные мечты появляются выше остальных."
+            : "У нового желания можно выбрать приоритет в форме добавления. После сохранения его можно изменить через меню ⋯.";
         }
         updateCoach({ index: onboardingStepIndex, total: onboardingSteps.length, icon: step.icon, kicker: step.kicker, title: step.title, description });
 
-        const target = resolveOnboardingTarget(step);
-        if (!target) {
-          onboarding.root.classList.add("is-intro");
-          onboarding.root.removeAttribute("data-card-position");
-          return;
-        }
-        // Measure the highlight after reaching the target, not while it is scrolling.
-        target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-        window.requestAnimationFrame(() => window.requestAnimationFrame(() => updateOnboardingSpotlight(target)));
+        scheduleOnboardingPlacement(true);
       }
 
       function finishOnboarding() {
+        window.cancelAnimationFrame(onboardingFrame);
+        window.cancelAnimationFrame(onboardingAutoFrame);
         try {
           window.localStorage.setItem(ONBOARDING_STORAGE_KEY, "completed");
         } catch (error) {
@@ -490,21 +522,34 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         onboarding.root.classList.add("is-intro");
         onboarding.spotlight.removeAttribute("style");
         onboarding.root.removeAttribute("data-card-position");
+        onboarding.root.removeAttribute("style");
         document.body.classList.remove("onboarding-active");
+        appShell.inert = false;
         setAppView(onboardingPreviousView);
-        if (onboarding.replay) onboarding.replay.focus();
+        window.scrollTo({ top: onboardingScrollBeforeOpen, behavior: "instant" });
+        const opener = onboardingFocusBeforeOpen;
+        const focusTarget = visibleCoachTarget(opener) && opener !== document.body && !opener.closest("[inert]")
+          ? opener
+          : [sidebarToggle, onboarding.replay].find(element => visibleCoachTarget(element) && !element.closest("[inert]"));
+        focusTarget?.focus({ preventScroll: true });
+        onboardingFocusBeforeOpen = null;
       }
 
       function openOnboarding() {
         if (onboarding.root.hidden === false) return;
+        window.cancelAnimationFrame(onboardingAutoFrame);
+        window.cancelAnimationFrame(onboardingFrame);
         onboardingPreviousView = getCurrentAppViewName();
         onboardingFocusBeforeOpen = document.activeElement;
+        onboardingScrollBeforeOpen = window.scrollY;
+        closeAppSidebar();
+        appShell.inert = true;
         onboardingStepIndex = 0;
         onboardingHasOpened = true;
         document.body.classList.add("onboarding-active");
         updateCoach({ open: true });
         renderOnboardingStep();
-        onboarding.next.focus();
+        onboarding.next.focus({ preventScroll: true });
       }
 
       function maybeStartOnboarding() {
@@ -513,7 +558,7 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === "completed") return;
         } catch (_) {}
         onboardingHasOpened = true;
-        window.requestAnimationFrame(() => openOnboarding());
+        onboardingAutoFrame = window.requestAnimationFrame(openOnboarding);
       }
 
       bindExperience("replay", openOnboarding);
@@ -529,11 +574,13 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         if (onboardingStepIndex === 0) return;
         onboardingStepIndex -= 1;
         renderOnboardingStep();
+        if (onboardingStepIndex === 0) onboarding.next.focus({ preventScroll: true });
       });
       bindExperience("finish", finishOnboarding);
       onboarding.root.addEventListener("keydown", event => {
         if (event.key === "Escape") {
           event.preventDefault();
+          event.stopPropagation();
           finishOnboarding();
           return;
         }
@@ -550,10 +597,13 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
           first.focus();
         }
       });
-      window.addEventListener("resize", () => {
-        if (onboarding.root.hidden) return;
-        window.requestAnimationFrame(() => updateOnboardingSpotlight(resolveOnboardingTarget(onboardingSteps[onboardingStepIndex])));
-      });
+      const refreshOnboardingPlacement = () => scheduleOnboardingPlacement();
+      window.addEventListener("resize", refreshOnboardingPlacement);
+      window.visualViewport?.addEventListener("resize", refreshOnboardingPlacement);
+      window.visualViewport?.addEventListener("scroll", refreshOnboardingPlacement);
+      for (const event of ["safeAreaChanged", "contentSafeAreaChanged", "viewportChanged"]) {
+        telegram?.onEvent?.(event, refreshOnboardingPlacement);
+      }
 
       function createId() {
         return window.crypto && crypto.randomUUID
@@ -659,13 +709,26 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         });
       }
 
+      let previewTarget = null;
+      let previewTargetTimer = 0;
+
       function showWishes(filter, wishId) {
         if (activeWishFilter !== filter || activeWishSearch) {
           activeWishSearch = "";
           elements.searchInput.value = "";
           setWishFilter(filter);
         }
+        window.clearTimeout(previewTargetTimer);
+        previewTarget?.removeAttribute("data-preview-target");
         const target = wishId && Array.from(elements.list.children).find(row => row.dataset.wishId === wishId);
+        previewTarget = target || null;
+        if (previewTarget) {
+          previewTarget.setAttribute("data-preview-target", "");
+          previewTargetTimer = window.setTimeout(() => {
+            previewTarget?.removeAttribute("data-preview-target");
+            previewTarget = null;
+          }, 2200);
+        }
         focusWishTarget(target || $("wishListTitle"));
       }
 
