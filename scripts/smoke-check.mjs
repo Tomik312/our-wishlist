@@ -202,7 +202,7 @@ assert.match(html, /onboarding\.replay\.addEventListener\("click", openOnboardin
 assert.match(html, /maybeStartOnboarding\(\)/, 'First-run coaching must start automatically after app initialization');
 assert.match(html, /role="dialog" aria-modal="true"/, 'Onboarding must be exposed as an accessible modal dialog');
 assert.match(html, /body\.onboarding-active \.app-shell \{ pointer-events:none/, 'Underlying app controls must be inert while the coach is open');
-assert.match(html, /onboarding\.root\.addEventListener\("keydown"[\s\S]*?event\.key === "Tab"/, 'Onboarding must keep keyboard focus inside the dialog');
+assert.match(html, /onboarding\.root\.addEventListener\("keydown"[\s\S]*?event\.key !== "Tab"/, 'Onboarding must keep keyboard focus inside the dialog');
 assert.match(html, /onboarding\.spotlight\.style\.top/, 'Guided steps must position a spotlight over the relevant interface control');
 assert.match(html, /html\[data-theme="dark"\] \.onboarding-card/, 'The guided tour must support dark theme styling');
 assert.match(html, /Повторить загрузку/, 'Startup retry state must remain');
