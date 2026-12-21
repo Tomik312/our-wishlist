@@ -811,6 +811,14 @@ assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(
 ))), {
   roomId: "room-B", inviteCode: null, source: "account"
 }, 'The latest account-level selection must override a stale room saved on this device');
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(
+  { roomId: "room-A", inviteCode: "CODE-A" },
+  [{ room_id: "room-A" }, { room_id: "room-B" }],
+  null,
+  "room-A"
+))), {
+  roomId: "room-A", inviteCode: "CODE-A", source: "account"
+}, 'An account restore of the same room must preserve its known invitation code');
 assert.equal(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], "room-A"), null,
   'The room explicitly left by the user must not be auto-restored from saved state or registration');
 assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(null, [{ room_id: "room-B" }], "room-A"))), {
