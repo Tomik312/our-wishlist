@@ -1540,6 +1540,11 @@ test("Наше: totals, important and recent wishes link to the current list", a
     const important = page.locator("#homePriorityWish");
     await expect(important).toHaveText(title);
     const recent = page.locator("#homeRecentList button").first();
+    await recent.click();
+    const recentCard = page.locator("#wishList .wish").filter({ hasText: recentTitle });
+    await expect(recentCard).toBeFocused();
+    await expect(recentCard).toHaveAttribute("data-preview-target", "");
+    expect(await recentCard.evaluate(el => getComputedStyle(el, "::before").borderTopWidth)).toBe("2px");
     const [importantBox, recentBox] = await Promise.all([important.boundingBox(), recent.boundingBox()]);
     expect(recentBox.y).toBeGreaterThan(importantBox.y + importantBox.height);
     expect(recentBox.x).toBeCloseTo(importantBox.x, 0);
@@ -1550,6 +1555,9 @@ test("Наше: totals, important and recent wishes link to the current list", a
     }
     await important.click();
     await expect(card).toBeFocused();
+    await expect(card).toHaveAttribute("data-preview-target", "");
+    await expect(recentCard).not.toHaveAttribute("data-preview-target", "");
+    await expect(card).not.toHaveAttribute("data-preview-target", "", { timeout: 3500 });
     await card.locator(".check-button").click();
     await expect(page.locator("#homeDoneCount")).toHaveText("1");
     await expect(page.locator("#homeActiveCount")).toHaveText("7");
@@ -1841,5 +1849,64 @@ test("support textarea yields space in a short mobile viewport", async ({ browse
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(message).toHaveCSS("min-height", "180px");
+  } finally { await context.close(); }
+});
+
+
+test("phone onboarding keeps navigation reachable and does not cover its highlight", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 650 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await installSafeAppMocks(page, { dismissOnboarding: false });
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("--tg-content-safe-area-inset-top", "28px");
+    document.documentElement.style.setProperty("--tg-content-safe-area-inset-bottom", "44px");
+  });
+  const card = page.getByRole("dialog");
+  const next = page.locator("#onboardingNext");
+  const halo = page.locator("#onboardingSpotlight");
+  await next.click();
+  await expect(halo).toBeVisible();
+  for (let step = 1; step <= 4; step++) {
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const [panel, spotlight] = await Promise.all([card.boundingBox(), halo.boundingBox()]);
+    expect(panel.y).toBeGreaterThanOrEqual(28);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(606);
+    if (spotlight) {
+      expect(panel.y >= spotlight.y + spotlight.height || panel.y + panel.height <= spotlight.y).toBe(true);
+    }
+    if (step < 4) await next.click();
+  }
+  await page.setViewportSize({ width: 320, height: 375 });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#onboardingBack")).toBeInViewport({ ratio: 1 });
+  await noHorizontalOverflow(page);
+  await next.click();
+  await expect(card).toBeHidden();
+});
+
+test("replaying onboarding restores the previous screen, scroll and menu focus", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390, 510);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="support"]').click();
+    await page.locator("#supportMessage").fill("Несохранённый черновик");
+    await page.locator("#sidebarToggle").click();
+    await page.evaluate(() => {
+      document.querySelector(".support-card").style.minHeight = "1000px";
+      window.scrollTo({ top: 150, behavior: "instant" });
+    });
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await page.locator("#onboardingReplay").click();
+    await expect(page.locator("#appShell")).toHaveAttribute("inert", "");
+    await expect(page.locator("#onboardingNext")).toBeFocused();
+    await page.locator("#onboardingNext").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.locator("#viewSupport")).toBeVisible();
+    await expect(page.locator("#supportMessage")).toHaveValue("Несохранённый черновик");
+    await expect(page.locator("#sidebarToggle")).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
   } finally { await context.close(); }
 });
