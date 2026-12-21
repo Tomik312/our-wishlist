@@ -1072,12 +1072,18 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await installSafeAppMocks(page, { dismissOnboarding: false });
   const tour = page.locator("#onboardingOverlay");
   await expect(tour).toBeVisible();
+  await expect(page.locator("#onboardingSpotlight")).toBeHidden();
   await expect(page.locator("#onboardingTitle")).toHaveText("Мечты становятся ближе вместе");
 
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewConnection")).toBeVisible();
   await expect(page.locator("#onboardingTitle")).toHaveText("Начните с общего пространства");
   await expect(page.locator("#createRoomButton")).toBeVisible();
+  await expect(page.locator("#onboardingSpotlight")).toBeVisible();
+  await page.locator("#onboardingBack").click();
+  await expect(page.locator("#onboardingSpotlight")).toBeHidden();
+  await page.locator("#onboardingNext").click();
+  await expect(page.locator("#onboardingSpotlight")).toBeVisible();
 
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewWishes")).toBeVisible();
@@ -1750,4 +1756,48 @@ test("tap closes the wish composer with a link open and keeps its draft", async 
     await expect(title).toHaveValue("Сходить в библиотеку");
     await expect(url).toHaveValue("https://example.com/books");
   } finally { await context.close(); }
+});
+
+
+test("Telegram toast clears bottom controls without exceeding the phone viewport", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => document.documentElement.style.setProperty("--tg-content-safe-area-inset-bottom", "56px"));
+    await createConnectedRoom(page);
+    const toast = page.locator("#toast");
+    await expect(toast).toHaveClass(/show/);
+    await expect(toast).toHaveCSS("bottom", "66px");
+    await expect(toast).toHaveCSS("backdrop-filter", "none");
+    const box = await toast.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  } finally { await context.close(); }
+});
+
+test("third-party SDK downloads do not block parsing the React host", async ({ page }) => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route("https://telegram.org/js/telegram-web-app.js", async route => {
+      await gate;
+      await route.fulfill({ contentType: "application/javascript", body: 'window.__sdkOrder = ["Telegram"];' });
+    });
+    await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1", async route => {
+      await gate;
+      await route.fulfill({ contentType: "application/javascript", body: `
+        window.__sdkOrder.push("Supabase");
+        window.supabase = { createClient() {
+          window.__sdkOrder.push("Controller");
+          return { auth: { getSession: async () => ({ data: { session: { user: { id: "local-test" } } } }) } };
+        } };
+      ` });
+    });
+    await page.goto("/our-wishlist/?v=react-preview", { waitUntil: "commit" });
+    await expect(page.locator("#react-root")).toBeAttached({ timeout: 2500 });
+  } finally {
+    release();
+  }
+  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+  expect(await page.evaluate(() => window.__sdkOrder)).toEqual(["Telegram", "Supabase", "Controller"]);
 });

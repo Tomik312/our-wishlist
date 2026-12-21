@@ -441,7 +441,6 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         const rect = target.getBoundingClientRect();
         if (!rect.width || !rect.height) {
           onboarding.root.classList.add("is-intro");
-          onboarding.spotlight.style.display = "none";
           onboarding.root.removeAttribute("data-card-position");
           return;
         }
@@ -473,15 +472,11 @@ import { bindExperience, updateExperience, updateCoach } from "./experience";
         const target = resolveOnboardingTarget(step);
         if (!target) {
           onboarding.root.classList.add("is-intro");
-          onboarding.spotlight.style.display = "none";
           onboarding.root.removeAttribute("data-card-position");
           return;
         }
-        target.scrollIntoView({
-          block: "center",
-          inline: "nearest",
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-        });
+        // Measure the highlight after reaching the target, not while it is scrolling.
+        target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
         window.requestAnimationFrame(() => window.requestAnimationFrame(() => updateOnboardingSpotlight(target)));
       }
 
