@@ -62,6 +62,13 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       }));
       localStorage.setItem("our-wishlist-dismissed-room-v1", "previous-dismissed-room");
     }
+    if (simulateCrossDeviceRoomRestore) {
+      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
+        roomId: "older-room-one",
+        inviteCode: "STALE12345",
+        telegramId: "123456"
+      }));
+    }
     if (simulateSavedCurrentRoom) {
       localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
         roomId: "phone-selected-room",
