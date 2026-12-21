@@ -10561,15 +10561,6 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
 
       function getRestorableRoom(saved, registeredRooms, dismissedRoomId, activeRoomId) {
-        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
-        if (savedRoomId && savedRoomId !== dismissedRoomId) {
-          return {
-            roomId: savedRoomId,
-            inviteCode: saved.inviteCode || null,
-            source: "saved"
-          };
-        }
-
         const registeredRoomIds = new Set(
           Array.isArray(registeredRooms)
             ? registeredRooms.map(room => room && room.room_id ? String(room.room_id) : null).filter(Boolean)
@@ -10578,6 +10569,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         const preferredRoomId = activeRoomId ? String(activeRoomId) : null;
         if (preferredRoomId && preferredRoomId !== dismissedRoomId && registeredRoomIds.has(preferredRoomId)) {
           return { roomId: preferredRoomId, inviteCode: null, source: "account" };
+        }
+
+        const savedRoomId = saved && saved.roomId ? String(saved.roomId) : null;
+        if (savedRoomId && savedRoomId !== dismissedRoomId) {
+          return {
+            roomId: savedRoomId,
+            inviteCode: saved.inviteCode || null,
+            source: "saved"
+          };
         }
 
         if (Array.isArray(registeredRooms) && registeredRooms.length === 1 && registeredRooms[0].room_id) {
