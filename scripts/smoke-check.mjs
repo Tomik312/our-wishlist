@@ -54,7 +54,7 @@ assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks 
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
 const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
-const activeRoomMigration = readFileSync(new URL('../supabase/migrations/20261221093000_add_account_active_room.sql', import.meta.url), 'utf8');
+const activeRoomMigration = readFileSync(new URL('../supabase/migrations/20261221093437_add_account_active_room.sql', import.meta.url), 'utf8');
 assert.match(activeRoomMigration, /add column if not exists active_room_id uuid[\s\S]*?references public\.wishlist_rooms\(id\) on delete set null/i, 'The account active room migration must add a nullable room reference');
 assert.match(setupSql, /active_room_id uuid references public\.wishlist_rooms\(id\) on delete set null/, 'Fresh Supabase setup must include the account-level active room');
 assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
