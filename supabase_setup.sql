@@ -4,6 +4,10 @@
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- Future public tables must receive explicit grants instead of default Data API privileges.
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated;
+
 create table if not exists public.wishlist_rooms (
   id uuid primary key default gen_random_uuid(),
   invite_code text not null unique,
@@ -292,8 +296,8 @@ create table if not exists public.wishlist_profiles (
 alter table public.wishlist_profiles enable row level security;
 revoke all on table public.wishlist_profiles from anon, authenticated;
 grant all on table public.wishlist_profiles to service_role;
-create index if not exists wishlist_profiles_telegram_id_idx
-  on public.wishlist_profiles (telegram_id);
+-- A unique index on telegram_id already supports these lookups; avoid a duplicate index.
+drop index if exists public.wishlist_profiles_telegram_id_idx;
 
 -- Связь анонимных Supabase-сессий с проверенным Telegram-аккаунтом.
 -- Таблица недоступна клиенту напрямую; запись выполняет только Edge Function.
