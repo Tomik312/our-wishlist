@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest validation run for each PR or branch.
+concurrency:
+  group: validate-ourwishlist-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   smoke-check:
     name: Frontend smoke checks
