@@ -10157,7 +10157,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           showToast(refreshFailed
             ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
             : "Желание добавлено ✨");
-          await notifyRoom("new_wish", cleanText);
+          void notifyRoom("new_wish", cleanText);
           return true;
         } catch (error) {
           console.error(error);
@@ -10253,7 +10253,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             refreshFailed = true;
             console.error("Изменение сохранено, но список не удалось обновить:", refreshError);
           }
-          await notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
+          void notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
           showToast(refreshFailed
             ? "Изменение сохранено. Список обновится при следующем открытии."
             : (nextDone ? "Желание отмечено выполненным 💗" : "Отметка снята"));
