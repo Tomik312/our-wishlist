@@ -1058,6 +1058,56 @@ test("wish priority controls expose three levels and priority sorting on mobile"
   } finally { await context.close(); }
 });
 
+for (const width of [320, 1280]) {
+  test(`add wish is beside the list title before the first card at ${width}px`, async ({ browser, browserName, page: desktop }) => {
+    const mobile = width === 320 ? await newMobilePage(browser, browserName, width) : null;
+    const page = mobile?.page ?? desktop;
+    try {
+      if (mobile) {
+        await createConnectedRoom(page);
+      } else {
+        await page.setViewportSize({ width, height: 844 });
+        await installSafeAppMocks(page);
+        await page.locator('.sidebar-link[data-view="connection"]').click();
+        await page.locator("#createRoomButton").click();
+        await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+        await page.locator('.sidebar-link[data-view="wishes"]').click();
+      }
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const trigger = page.locator("#addWishToggle");
+      const title = page.locator("#wishListTitle");
+      const firstWish = page.locator("#wishList .wish").first();
+      await expect(firstWish).toBeVisible();
+      await expect(trigger).toHaveCount(1);
+      await title.scrollIntoViewIfNeeded();
+      const [buttonBox, titleBox, wishBox] = await Promise.all([
+        trigger.boundingBox(), title.boundingBox(), firstWish.boundingBox()
+      ]);
+      expect(buttonBox).not.toBeNull();
+      expect(titleBox).not.toBeNull();
+      expect(wishBox).not.toBeNull();
+      expect(buttonBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width - 1);
+      expect(Math.abs(buttonBox.y + buttonBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(3);
+      expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(wishBox.y);
+      expect(buttonBox.width).toBeGreaterThanOrEqual(44);
+      expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+      await noHorizontalOverflow(page);
+
+      await trigger.press("Enter");
+      const composer = page.locator("#addWishComposer");
+      await expect(page.locator("#wishInput")).toBeFocused();
+      await expect(trigger).toBeHidden();
+      const formBox = await composer.boundingBox();
+      const shiftedWishBox = await firstWish.boundingBox();
+      expect(formBox.x).toBeCloseTo(titleBox.x, 0);
+      expect(formBox.x + formBox.width).toBeCloseTo(buttonBox.x + buttonBox.width, 0);
+      expect(formBox.y + formBox.height).toBeLessThanOrEqual(shiftedWishBox.y + 1);
+      await page.locator("#closeAddWishComposer").click();
+      await expect(trigger).toBeFocused();
+    } finally { await mobile?.context.close(); }
+  });
+}
+
 test("wish composer stays editable before a shared room is connected", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {

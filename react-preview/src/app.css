@@ -7023,54 +7023,70 @@
 
 
 
-    /* Bottom placement for the add-wish action, after the complete wish list. */
-    #viewWishes #wishlistSection > .add-wish-disclosure {
-      display: block;
+    /* The add action belongs to the list heading, not to the end of the cards. */
+    #wishlistSection > .wish-list-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
       grid-column: 1 / -1;
-      box-sizing: border-box;
-      width: 100%;
-      max-width: none;
+      align-items: center;
+      gap: 6px 12px;
       min-width: 0;
-      margin: 12px 0 0;
+      margin: 4px 0 8px;
     }
 
-    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle {
-      box-sizing: border-box;
+    .wish-list-heading #wishListTitle {
       display: flex;
-      width: 100%;
-      max-width: none;
+      align-items: center;
       min-height: 44px;
-      justify-content: center;
-      border-radius: 13px;
+      margin: 0;
+      overflow-wrap: anywhere;
     }
 
-    #viewWishes #wishlistSection > .add-wish-disclosure.is-composing > .add-wish-composer {
-      display: block;
+    #wishlistSection .wish-list-heading > .add-wish-disclosure {
+      margin: 0;
+    }
+
+    #wishlistSection .wish-list-heading > .add-wish-disclosure[open] {
+      grid-column: 1 / -1;
+    }
+
+    #wishlistSection .wish-list-heading .add-wish-toggle {
       box-sizing: border-box;
-      width: 100% !important;
-      max-width: none !important;
-      min-width: 0;
+      min-height: 44px;
+      min-width: 44px;
+      max-width: 100%;
+      gap: 6px;
+      padding: 6px 11px 6px 8px;
+      border-radius: 12px;
+      line-height: 1.2;
+      text-align: start;
+      touch-action: manipulation;
+    }
+
+    #wishlistSection .wish-list-heading .add-wish-toggle::marker { content: ""; }
+
+    #wishlistSection .wish-list-heading .add-wish-toggle:focus-visible {
+      outline: 2px solid var(--ios-accent-strong);
+      outline-offset: 3px;
+    }
+
+    #wishlistSection .wish-list-heading .add-wish-plus {
+      display: grid;
+      flex: 0 0 23px;
+      width: 23px;
+      height: 23px;
+      place-items: center;
+      margin: 0;
+      border-radius: 8px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    #wishlistSection .wish-list-heading .add-wish-composer {
       margin: 0;
       padding: 8px;
       border-radius: 14px;
     }
-
-    #viewWishes #wishlistSection > .add-wish-disclosure.is-composing {
-      margin-top: 12px;
-    }
-
-    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-composer .add-form {
-      width: 100%;
-      min-width: 0;
-    }
-
-    @media (max-width: 760px) {
-      #viewWishes #wishlistSection > .add-wish-disclosure {
-        width: 100%;
-        max-width: 100%;
-      }
-    }
-
 
     /* Compact wishlist controls, quieter overflow action and smaller wish rows. */
     #wishlistSection { position: relative; }
@@ -7166,35 +7182,6 @@
 
 
     /* Final mobile-first alignment and navigation refinements. */
-    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: center;
-      align-content: center;
-      gap: 10px;
-      min-height: 48px;
-      padding: 8px 14px;
-      text-align: center;
-      line-height: 1.2;
-    }
-    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle > span:last-child {
-      display: block;
-      align-self: center;
-      text-align: center;
-      line-height: 1.2;
-    }
-    #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle .add-wish-plus {
-      display: grid;
-      flex: 0 0 27px;
-      width: 27px;
-      height: 27px;
-      place-items: center;
-      align-self: center;
-      margin: 0;
-      line-height: 1;
-    }
-
     .home-participants-list { gap: 10px 18px; }
     .home-participant { align-items: center; gap: 10px; }
     .home-participant-avatar {
@@ -7214,7 +7201,6 @@
        */
       html, body { touch-action: manipulation; }
       .app-shell, .app-main, .app-content, .app-sidebar, .sidebar-backdrop { touch-action: pan-y pinch-zoom; }
-      #viewWishes #wishlistSection > .add-wish-disclosure > .add-wish-toggle { min-height: 48px; }
       .home-participants-list { gap: 11px 16px; }
     }
 

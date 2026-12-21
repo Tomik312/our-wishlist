@@ -48,9 +48,11 @@ export function WishesScreen() {
             </div>
           </div>
         </details>
-        <h2 id={"wishListTitle"} tabIndex={-1}>{"Желания"}</h2>
+        <div className="wish-list-heading">
+          <h2 id={"wishListTitle"} tabIndex={-1}>{"Желания"}</h2>
+          <WishComposer />
+        </div>
         <div className={"wish-list"} id={"wishList"} aria-live={"polite"} />
-        <WishComposer />
       </section>
     </section>
   );
