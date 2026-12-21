@@ -676,7 +676,7 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
       item.text === "Тестовое желание" && item.description === "Подробности тестового желания" &&
       item.priority === 3 && item.url === "https://example.com/product"
     ))).toBe(true);
-    await expect(page.locator("#addWishDisclosure")).not.toHaveAttribute("open", "");
+    await expect(page.locator("#addWishDisclosure")).not.toHaveAttribute("open", "", { timeout: 1000 });
     await expect(page.locator("#addForm")).toHaveAttribute("aria-busy", "false");
 
     await wish.locator(".wish-more-button").click();
