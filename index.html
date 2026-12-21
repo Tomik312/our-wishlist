@@ -9632,6 +9632,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         if (normalized.includes("failed to fetch") || normalized.includes("network") || normalized.includes("load failed")) {
           return "Нет связи с сервером. Проверь интернет и повтори попытку.";
         }
+        if (message.includes("Не удалось привязать текущий Telegram-аккаунт") || message.includes("новую сессию") || message.includes("сессию приложения")) return message;
         if (message.includes("Неверный код приглашения")) return "Код приглашения не найден. Проверь его и попробуй снова.";
         // Do not surface raw PostgREST/PostgreSQL diagnostics to end users.
         return fallback;
@@ -10129,11 +10130,63 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
       async function registerTelegramProfile() {
         if (!telegram || !telegram.initData) return null;
+
         try {
           return await apiCall("register");
         } catch (error) {
-          console.warn("Не удалось зарегистрировать Telegram-профиль:", error);
-          return null;
+          // A WebView can be reused after the user switches Telegram accounts.
+          // Retry only the exact, server-verified identity conflict.
+          const response = error && error.context;
+          const status = Number((response && response.status) || (error && error.status) || 0);
+          let payload = null;
+          if (response && typeof response.clone === "function") {
+            try {
+              payload = await response.clone().json();
+            } catch (_) {}
+          }
+          const serverMessage = payload && typeof payload.error === "string" ? payload.error : "";
+          const isTelegramAccountConflict =
+            status === 409 &&
+            serverMessage.includes("Эта сессия уже привязана к другому Telegram-аккаунту");
+
+          if (!isTelegramAccountConflict) throw error;
+
+          console.info("Обнаружена смена Telegram-аккаунта. Создаём отдельную сессию для этого устройства.");
+          const { error: signOutError } = await supabaseClient.auth.signOut({ scope: "local" });
+          if (signOutError) {
+            throw new Error("Не удалось безопасно сменить сессию приложения. Закрой и снова открой OurWishlist.");
+          }
+
+          let nextSession;
+          try {
+            const { data, error: signInError } = await supabaseClient.auth.signInAnonymously();
+            if (signInError) throw signInError;
+            nextSession = data && data.session;
+          } catch (signInError) {
+            console.error("Не удалось создать новую сессию после смены Telegram-аккаунта:", signInError);
+            throw new Error("Не удалось создать новую сессию для этого Telegram-аккаунта. Повтори открытие приложения.");
+          }
+
+          if (!nextSession || !nextSession.user || !nextSession.user.id) {
+            throw new Error("Сервер не вернул новую сессию. Закрой и снова открой OurWishlist.");
+          }
+          currentUserId = nextSession.user.id;
+
+          // Room selection is device-local. Do not carry the previous Telegram
+          // account's active room or dismissal state into the new account.
+          try {
+            localStorage.removeItem(ROOM_STORAGE_KEY);
+            localStorage.removeItem(DISMISSED_ROOM_STORAGE_KEY);
+          } catch (storageError) {
+            console.warn("Не удалось очистить локальный выбор общего списка:", storageError);
+          }
+
+          try {
+            return await apiCall("register");
+          } catch (retryError) {
+            console.error("Не удалось зарегистрировать новый Telegram-сеанс:", retryError);
+            throw new Error("Не удалось привязать текущий Telegram-аккаунт. Закрой и снова открой приложение.");
+          }
         }
       }
 
