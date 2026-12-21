@@ -15,7 +15,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, expectedConnected = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -25,7 +25,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom }) => {
     const telegramCalls = { ready: 0, expand: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     window.Telegram = {
@@ -62,6 +62,20 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       }));
       localStorage.setItem("our-wishlist-dismissed-room-v1", "previous-dismissed-room");
     }
+    if (simulateCrossDeviceRoomRestore) {
+      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
+        roomId: "older-room-one",
+        inviteCode: "STALE12345",
+        telegramId: "123456"
+      }));
+    }
+    if (simulateSavedCurrentRoom) {
+      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
+        roomId: "phone-selected-room",
+        inviteCode: "PHONE12345",
+        telegramId: "123456"
+      }));
+    }
     const testState = {
       items: [],
       channels: [],
@@ -71,6 +85,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       returnEmptyDeleteOnce: false,
       returnInsertErrorOnce: false,
       notifyDelayMs: 0,
+      activeRoomId: null,
       profiles: simulateCanonicalProfiles
         ? [
             { user_id: "canonical-telegram-user-one", display_name: "Первый аккаунт" },
@@ -233,7 +248,26 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
                     }
                   };
                 }
-                return { data: { canonicalUserId: authState.userId, rooms: [] }, error: null };
+                if (simulateCrossDeviceRoomRestore) {
+                  testState.roomId = "phone-selected-room";
+                  return {
+                    data: {
+                      canonicalUserId: "canonical-telegram-account",
+                      rooms: [
+                        { room_id: "older-room-one" },
+                        { room_id: "phone-selected-room" },
+                        { room_id: "older-room-two" }
+                      ],
+                      activeRoomId: "phone-selected-room"
+                    },
+                    error: null
+                  };
+                }
+                return { data: { canonicalUserId: authState.userId, rooms: [], activeRoomId: null }, error: null };
+              }
+              if (action === "set_active_room") {
+                testState.activeRoomId = options?.body?.roomId || null;
+                return { data: { ok: true, activeRoomId: testState.activeRoomId }, error: null };
               }
               if (action === "profiles") {
                 return {
@@ -296,10 +330,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom });
 
   await page.goto("/");
-  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+  await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
   await expect(page.locator("#premiumHeroTitle")).toBeVisible();
   if (dismissOnboarding) {
     await expect(page.locator("#onboardingOverlay")).toBeVisible();
@@ -561,6 +595,42 @@ test("canonical Telegram profiles remain visible when room memberships use separ
   await expect(page.locator("#connectionParticipantList .home-participant-name"))
     .toHaveText(["Первый аккаунт", "Второй аккаунт"]);
   await expect(page.locator("#connectionParticipantsCount")).toHaveText("2 из 2");
+});
+
+
+test("desktop restores the active shared room selected on a phone when the Telegram account has several rooms", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await installSafeAppMocks(page, {
+    simulateCrossDeviceRoomRestore: true,
+    expectedConnected: true
+  });
+
+  const state = await page.evaluate(() => ({
+    roomId: window.__ourWishlistTestState.roomId,
+    activeRoomId: window.__ourWishlistTestState.activeRoomId,
+    savedRoom: JSON.parse(localStorage.getItem("our-wishlist-room-v2") || "null"),
+    activeRoomCalls: window.__supabaseMockCalls
+      .filter(call => call.type === "invoke" && call.options?.body?.action === "set_active_room")
+      .map(call => call.options.body.roomId)
+  }));
+  expect(state.roomId).toBe("phone-selected-room");
+  expect(state.activeRoomId).toBe("phone-selected-room");
+  expect(state.savedRoom.roomId).toBe("phone-selected-room");
+  expect(state.savedRoom.telegramId).toBe("123456");
+  expect(state.activeRoomCalls).toEqual(["phone-selected-room"]);
+});
+
+test("phone shares its locally saved room with the account registration", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, {
+    simulateSavedCurrentRoom: true,
+    expectedConnected: true
+  });
+
+  const registration = await page.evaluate(() => window.__supabaseMockCalls
+    .find(call => call.type === "invoke" && call.options?.body?.action === "register"));
+  expect(registration.options.body.activeRoomId).toBe("phone-selected-room");
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
 });
 
 test("floral background motion stays subtle and respects reduced-motion settings", async ({ browser, browserName }, testInfo) => {

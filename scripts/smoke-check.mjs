@@ -22,6 +22,17 @@ assert.match(telegramWebhookSource, /AbortSignal\.timeout\(TELEGRAM_REQUEST_TIME
 assert.match(telegramWebhookSource, /\?v=d5718e9d65e5f040d74a628dbb271485a9324b29/, 'The Telegram start button and menu must target the audited main release');
 assert.match(supabaseConfig, /\[functions\.ourwishlist-api\][\s\S]*?verify_jwt = false[\s\S]*?\[functions\.ourwishlist-telegram\][\s\S]*?verify_jwt = false/, 'Both Edge Functions must explicitly preserve their custom authentication contracts');
 assert.match(apiSource, /deviceIdentity[\s\S]*?String\(deviceIdentity\.telegram_id\) !== String\(telegramUser\.id\)/, 'Non-registration API actions must match Telegram initData to the session identity');
+const registerActionStart = apiSource.indexOf('if (action === "register")');
+const registerActionEnd = apiSource.indexOf('// Every non-registration action', registerActionStart);
+assert.ok(registerActionStart >= 0 && registerActionEnd > registerActionStart, 'Telegram account registration must exist');
+const registerAction = apiSource.slice(registerActionStart, registerActionEnd);
+assert.match(registerAction, /from\("wishlist_device_identities"\)[\s\S]*?eq\("telegram_id", telegramUser\.id\)/, 'Registration must discover all verified sessions for the Telegram account');
+assert.match(registerAction, /from\("wishlist_members"\)[\s\S]*?\.in\("user_id", accountUserIds\)/, 'Registration must reconcile memberships across every device session');
+assert.match(registerAction, /active_room_id[\s\S]*?accountRoomIds\.includes/, 'The account-level active room must be restricted to a verified member room');
+assert.match(registerAction, /if \(!activeRoomId && requestedActiveRoomId/, 'A stale device cache must not overwrite an established account-level room selection');
+assert.match(registerAction, /activeRoomId,[\s\S]*?rooms:/, 'Registration must return the account-level active room and current device memberships');
+assert.match(apiSource, /if \(action === "set_active_room"\)[\s\S]*?\.eq\("telegram_id", telegramUser\.id\)/, 'Changing the active room must update only the verified Telegram profile');
+
 const profilesActionStart = apiSource.indexOf('if (action === "profiles")');
 const profilesActionEnd = apiSource.indexOf('if (action === "notify")', profilesActionStart);
 assert.ok(profilesActionStart >= 0 && profilesActionEnd > profilesActionStart, 'The room profiles action must exist');
@@ -43,6 +54,9 @@ assert.doesNotMatch(setupSql, /\bdo\s+\$(?:\r?\n|;)/i, 'Bootstrap SQL DO blocks 
 const wishUrlMigration = readFileSync(new URL('../supabase/migrations/20261220223557_add_wishlist_item_url.sql', import.meta.url), 'utf8');
 const wishPriorityMigration = readFileSync(new URL('../supabase/migrations/20261220235359_add_wishlist_item_priority.sql', import.meta.url), 'utf8');
 const grantsMigration = readFileSync(new URL('../supabase/migrations/20261221012703_harden_wishlist_table_grants.sql', import.meta.url), 'utf8');
+const activeRoomMigration = readFileSync(new URL('../supabase/migrations/20261221093000_add_account_active_room.sql', import.meta.url), 'utf8');
+assert.match(activeRoomMigration, /add column if not exists active_room_id uuid[\s\S]*?references public\.wishlist_rooms\(id\) on delete set null/i, 'The account active room migration must add a nullable room reference');
+assert.match(setupSql, /active_room_id uuid references public\.wishlist_rooms\(id\) on delete set null/, 'Fresh Supabase setup must include the account-level active room');
 assert.ok(grantsMigration.includes("revoke all on table\n  public.wishlist_rooms,") && grantsMigration.includes("from anon, authenticated;"), 'The grants hardening migration must revoke excessive table privileges');
 assert.ok(grantsMigration.includes("alter default privileges for role postgres in schema public\n  revoke all on tables from anon, authenticated;"), 'Future public tables must not inherit excess Data API grants');
 assert.ok(grantsMigration.includes("drop index if exists public.wishlist_profiles_telegram_id_idx;"), 'The redundant Telegram profile index must be removed while preserving its unique constraint');
@@ -760,7 +774,9 @@ assert.match(html, /elements\.confirmExitRoom\.addEventListener\("click"/, 'The 
 assert.match(html, /elements\.create\.focus\(\)[\s\S]*?Ты вышел из общего режима/, 'After leaving, keyboard focus must move to the available create-list action');
 assert.match(html, /localStorage\.setItem\(DISMISSED_ROOM_STORAGE_KEY, disconnectedRoomId\)[\s\S]*?localStorage\.removeItem\(ROOM_STORAGE_KEY\)/, 'The exited room must be remembered locally so it does not auto-restore');
 assert.match(html, /localStorage\.removeItem\(DISMISSED_ROOM_STORAGE_KEY\)[\s\S]*?localStorage\.setItem\(ROOM_STORAGE_KEY/, 'Connecting to a room again must clear its local dismissal marker');
-assert.match(html, /getRestorableRoom\(saved, registration && registration\.rooms, dismissedRoomId\)/, 'Startup room restoration must respect the local dismissal marker');
+assert.match(html, /registration && registration\.activeRoomId/, 'Startup must restore the room selected by the same Telegram account on another device');
+assert.match(html, /preferredRoomId && preferredRoomId !== dismissedRoomId[\s\S]*?return \{ roomId: preferredRoomId/, 'The account-level room selection must take precedence over a stale local room pointer');
+assert.match(html, /apiCall\("set_active_room", \{ roomId: id \}\)/, 'Selecting a room must persist the active room across devices');
 assert.match(html, /clearInterval\(deletionSyncTimer\)[\s\S]*?deletionSyncTimer = null/, 'Leaving must stop the background deletion-check timer');
 assert.match(html, /const previousChannel = channel;\s*channel = null;[\s\S]*?supabaseClient\.removeChannel\(previousChannel\)/, 'Leaving must detach the local realtime and presence channel');
 const disconnectFunctionMatch = html.match(/async function disconnectFromRoom\(\) \{[\s\S]*?\n      \}/);
@@ -770,12 +786,20 @@ assert.doesNotMatch(disconnectFunction, /\.from\(["'](?:wishlist_items|wishlist_
 assert.doesNotMatch(disconnectFunction, /\.delete\(|\.update\(|rpc\(/, 'Leaving must not delete or mutate any server-side data');
 assert.match(disconnectFunction, /roomId = null[\s\S]*?wishes = \[\][\s\S]*?roomProfiles = \[\][\s\S]*?presenceUsers = new Set\(\)/, 'Leaving must clear only the local room view and cached participant state');
 
-const restorableMatch = html.match(/function getRestorableRoom\(saved, registeredRooms, dismissedRoomId\) \{[\s\S]*?\n      \}/);
+const restorableMatch = html.match(/function getRestorableRoom\(saved, registeredRooms, dismissedRoomId, activeRoomId\) \{[\s\S]*?\n      \}/);
 assert.ok(restorableMatch, 'Room restoration decision must be a dedicated pure helper');
 const getRestorableRoom = new Script(`(${restorableMatch[0]})`).runInNewContext();
 assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], null))), {
   roomId: "room-A", inviteCode: "CODE-A", source: "saved"
 }, 'An ordinary saved room must still be restored');
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(
+  { roomId: "room-A", inviteCode: "CODE-A" },
+  [{ room_id: "room-A" }, { room_id: "room-B" }],
+  null,
+  "room-B"
+))), {
+  roomId: "room-B", inviteCode: null, source: "account"
+}, 'The latest account-level selection must override a stale room saved on this device');
 assert.equal(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], "room-A"), null,
   'The room explicitly left by the user must not be auto-restored from saved state or registration');
 assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(null, [{ room_id: "room-B" }], "room-A"))), {
@@ -783,6 +807,26 @@ assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(null, [{ room_id: "
 }, 'A different sole registered room may still be restored');
 assert.equal(getRestorableRoom(null, [{ room_id: "room-A" }, { room_id: "room-B" }], null), null,
   'Multiple registered rooms must not trigger an arbitrary auto-restore');
+assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom(
+  null,
+  [{ room_id: "room-A" }, { room_id: "room-B" }, { room_id: "room-C" }],
+  null,
+  "room-B"
+))), {
+  roomId: "room-B", inviteCode: null, source: "account"
+}, 'A preferred Telegram-account room must restore even when several device memberships exist');
+assert.equal(getRestorableRoom(
+  null,
+  [{ room_id: "room-A" }, { room_id: "room-B" }],
+  "room-B",
+  "room-B"
+), null, 'A device-local exit must override the account-level active room');
+assert.equal(getRestorableRoom(
+  null,
+  [{ room_id: "room-A" }, { room_id: "room-B" }],
+  null,
+  "room-C"
+), null, 'A preferred room must belong to a verified membership before it can restore');
 
 const disconnectStorage = new Map([
   ["our-wishlist-room-v2", JSON.stringify({ roomId: "room-A", inviteCode: "CODE-A" })]
