@@ -244,6 +244,16 @@ async function newMobilePage(browser, browserName, width, height = 844) {
   return { context, page };
 }
 
+async function createConnectedRoom(page) {
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+  await page.locator("#createRoomButton").click();
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="wishes"]').click();
+  await expect(page.locator("#viewWishes")).toBeVisible();
+}
+
 async function screenshot(page, testInfo, name) {
   const path = testInfo.outputPath(name);
   await mkdir(dirname(path), { recursive: true });
@@ -625,3 +635,98 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.locator("#onboardingSkip").click();
   await expect(tour).toBeHidden();
 });
+
+// End-to-end data-flow coverage uses the in-memory Supabase implementation above.
+// It exercises the real UI handlers without writing to the production backend.
+test("wish CRUD, priority and completion require confirmed database writes", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Тестовое желание");
+    await page.locator("#wishDescriptionInput").fill("Подробности тестового желания");
+    await page.locator("#wishPriorityInput").selectOption("3");
+    await page.locator("#wishUrlDisclosure > summary").click();
+    await page.locator("#wishUrlInput").fill("https://example.com/product");
+    await page.locator('#addForm button[type="submit"]').click();
+
+    let wish = page.locator("#wishList .wish").filter({ hasText: "Тестовое желание" });
+    await expect(wish).toBeVisible();
+    await expect(wish).toContainText("Подробности тестового желания");
+    await expect(wish.locator(".wish-link")).toHaveAttribute("href", "https://example.com/product");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
+      item.text === "Тестовое желание" && item.description === "Подробности тестового желания" &&
+      item.priority === 3 && item.url === "https://example.com/product"
+    ))).toBe(true);
+
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-item").filter({ hasText: "Изменить" }).click();
+    await wish.locator(".wish-edit-input").fill("Изменённое желание");
+    await wish.locator(".wish-edit-description-input").fill("Обновлённое описание");
+    await wish.locator(".wish-edit-url-input").fill("https://example.com/updated");
+    await wish.locator(".wish-edit-action.save").click();
+
+    wish = page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" });
+    await expect(wish).toBeVisible();
+    await expect(wish).toContainText("Обновлённое описание");
+    await expect(wish.locator(".wish-link")).toHaveAttribute("href", "https://example.com/updated");
+
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-priority-option").filter({ hasText: "Когда-нибудь" }).click();
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.priority)).toBe(1);
+
+    // A successful HTTP response with zero updated rows must not be reported as a save.
+    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyUpdateOnce = true; });
+    await wish.locator(".check-button").click();
+    await expect(page.locator("#toast")).toContainText("Не удалось изменить желание");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.done)).toBe(false);
+    await expect(page.locator("#wishList .wish.just-completed")).toHaveCount(0);
+
+    await wish.locator(".check-button").click();
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.done)).toBe(true);
+
+    await wish.locator(".wish-more-button").click();
+    await wish.locator(".wish-menu-item.danger").click();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
+      item.text === "Изменённое желание"
+    ))).toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test("full wish snapshots recover remote changes when Realtime is unavailable", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      state.setRealtimeStatus("CHANNEL_ERROR");
+      state.items[0].text = "Удалённое изменение от второго участника";
+      state.addRemoteWish({
+        text: "Новое желание от второго участника",
+        description: "Доставлено резервной синхронизацией",
+        priority: 3
+      });
+      // Visibility restoration triggers the same recovery path as a reopened Mini App.
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Удалённое изменение от второго участника" })).toBeVisible();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Новое желание от второго участника" })).toBeVisible();
+    await expect(page.locator("#wishList .wish").filter({ hasText: "Доставлено резервной синхронизацией" })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
