@@ -7901,6 +7901,41 @@
       .wish-priority-field select { min-height: 48px; }
     }
 
+
+    /* Single compact wishlist filter */
+    #viewWishes .wish-filter-control {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      margin: 2px 0 10px;
+    }
+    #viewWishes .wish-filter-control label {
+      flex: 0 0 auto;
+      color: var(--muted, #8b7b85);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    #viewWishes .wish-filter-control select {
+      width: auto;
+      min-width: 160px;
+      min-height: 44px;
+      padding: 0 36px 0 14px;
+      border: 1px solid var(--border, rgba(150,120,140,.22));
+      border-radius: 13px;
+      background: var(--surface, #fff);
+      color: var(--text, #382d36);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+    @media (max-width: 380px) {
+      #viewWishes .wish-filter-control { justify-content: space-between; }
+      #viewWishes .wish-filter-control select { min-width: 0; flex: 1; max-width: 220px; }
+    }
 </style>
 </head>
 <body>
@@ -7997,10 +8032,13 @@
                 </div>
               </div>
             </details>
-            <div class="wish-filters" role="group" aria-label="Фильтр желаний">
-              <button class="wish-filter active" type="button" data-filter="all" aria-pressed="true">Все <span class="filter-count">0</span></button>
-              <button class="wish-filter" type="button" data-filter="active" aria-pressed="false">Активные <span class="filter-count">0</span></button>
-              <button class="wish-filter" type="button" data-filter="done" aria-pressed="false">Выполненные <span class="filter-count">0</span></button>
+            <div class="wish-filter-control">
+              <label for="wishFilter">Фильтр</label>
+              <select id="wishFilter" aria-label="Фильтр желаний">
+                <option value="all">Все желания</option>
+                <option value="active">Невыполненные</option>
+                <option value="done">Выполненные</option>
+              </select>
             </div>
             <div class="wish-list" id="wishList" aria-live="polite"></div>
             <details class="add-wish-disclosure" id="addWishDisclosure">
@@ -8134,8 +8172,7 @@
         addWishDisclosure: $("addWishDisclosure"),
         closeAddWish: $("closeAddWishComposer"),
         sidebarWishCount: $("sidebarWishCount"),
-        filterBar: document.querySelector(".wish-filters"),
-        filterButtons: [...document.querySelectorAll(".wish-filter")],
+        filterSelect: $("wishFilter"),
         sortSelect: $("wishSort"),
         searchInput: $("wishSearch"),
         searchClear: $("wishSearchClear")
@@ -8564,24 +8601,7 @@
       }
 
       function updateFilterControls() {
-        const counts = {
-          all: wishes.length,
-          active: wishes.filter(wish => !wish.done).length,
-          done: wishes.filter(wish => wish.done).length
-        };
-        elements.filterButtons.forEach(button => {
-          const selected = button.dataset.filter === activeWishFilter;
-          button.classList.toggle("active", selected);
-          button.setAttribute("aria-pressed", String(selected));
-          const isLightTheme = document.documentElement.dataset.theme === "light";
-          button.style.backgroundColor = selected ? (isLightTheme ? "#ffffff" : "rgba(224, 139, 170, .18)") : "transparent";
-          button.style.color = selected ? (isLightTheme ? "#9a526e" : "#f7dce8") : (isLightTheme ? "#81757e" : "#c2b5c3");
-          button.style.boxShadow = selected
-            ? (isLightTheme ? "0 2px 8px rgba(151, 105, 127, .10)" : "inset 0 0 0 1px rgba(224, 139, 170, .18)")
-            : "none";
-          const count = button.querySelector(".filter-count");
-          if (count) count.textContent = String(counts[button.dataset.filter] ?? 0);
-        });
+        elements.filterSelect.value = activeWishFilter;
       }
 
       function setWishFilter(filter) {
@@ -9644,33 +9664,7 @@
         }
       }
 
-      function handleWishFilterActivation(event) {
-        const target = event.target;
-        const button = target && typeof target.closest === "function"
-          ? target.closest(".wish-filter")
-          : null;
-        if (!button || !elements.filterButtons.includes(button)) return;
-        if (event.type === "touchend") {
-          // A horizontal edge gesture beginning over a filter is navigation,
-          // not a filter tap. Let the document-level drawer handler finish it.
-          if (sidebarSwipeStart && sidebarSwipeStart.mode) return;
-          event.preventDefault();
-        }
-        setWishFilter(button.dataset.filter);
-      }
-
-      // Telegram WebViews can differ in how they synthesize click events after a touch.
-      // Handle both native touchend and click; selecting the same filter twice is harmless.
-      elements.filterButtons.forEach(button => {
-        button.style.minHeight = "48px";
-        button.style.minWidth = "0";
-        button.style.touchAction = "pan-y pinch-zoom";
-        button.style.pointerEvents = "auto";
-        button.style.position = "relative";
-        button.style.zIndex = "1";
-      });
-      elements.filterBar.addEventListener("click", handleWishFilterActivation);
-      elements.filterBar.addEventListener("touchend", handleWishFilterActivation, { passive: false });
+      elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.searchInput.addEventListener("input", () => {
         activeWishSearch = elements.searchInput.value;
