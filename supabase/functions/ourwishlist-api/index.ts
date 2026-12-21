@@ -348,7 +348,8 @@ Deno.serve(async (req: Request) => {
         const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chat_id: recipient.chat_id, text: message })
+          body: JSON.stringify({ chat_id: recipient.chat_id, text: message }),
+          signal: AbortSignal.timeout(10_000)
         });
         if (response.ok) sent++;
         else console.error("Telegram notification failed:", response.status);
