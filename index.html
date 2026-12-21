@@ -8117,7 +8117,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
     .onboarding-next:active,.onboarding-back:active,.onboarding-skip:active,.onboarding-close:active { transform:scale(.97); }
     .onboarding-skip:focus-visible,.onboarding-back:focus-visible,.onboarding-next:focus-visible,.onboarding-close:focus-visible { outline:3px solid rgba(201,101,134,.35); outline-offset:2px; }
     body.onboarding-active .app-shell { pointer-events:none; user-select:none; }
-    @keyframes onboarding-card-in { from { opacity:0; transform:translate(-50%,-47%) scale(.985); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+    @keyframes onboarding-card-in { from { opacity:0; } to { opacity:1; } }
 
     html[data-theme="dark"] .onboarding-card {
       border-color:rgba(235,190,211,.13); color:#f4edf3;
@@ -8796,6 +8796,9 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         let description = step.description;
         if (onboardingStepIndex === 1 && roomId) {
           description = "Общий список уже подключён. Здесь можно посмотреть участников и скопировать или отправить код приглашения. Все изменения видны обоим.";
+        }
+        if (onboardingStepIndex === 2 && !roomId) {
+          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить мечту», укажите название и при желании добавьте описание, ссылку или приоритет.";
         }
         if (onboardingStepIndex === 3 && !elements.list.querySelector(".wish-more-button")) {
           description = "После подключения списка добавьте желание. В меню ⋯ на его карточке можно выбрать приоритет, отредактировать или удалить запись. Поиск и сортировка помогут найти нужное.";
