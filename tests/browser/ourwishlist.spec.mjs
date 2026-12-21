@@ -43,7 +43,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         expand() { telegramCalls.expand += 1; },
         setHeaderColor(color) { telegramCalls.headerColors.push(color); },
         setBackgroundColor(color) { telegramCalls.backgroundColors.push(color); },
-        openTelegramLink() {},
+        openTelegramLink(url) {
+          telegramCalls.openedLinks ||= [];
+          telegramCalls.openedLinks.push(url);
+        },
         openLink() {},
         disableVerticalSwipes() { telegramCalls.verticalSwipesDisabled += 1; }
       }
@@ -379,6 +382,91 @@ async function noHorizontalOverflow(page) {
   }));
   expect(size.content, `horizontal overflow: ${JSON.stringify(size)}`).toBeLessThanOrEqual(size.viewport);
 }
+
+test("support opens a Telegram draft and keeps the message when changing sections", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 320);
+  try {
+    await page.locator("#sidebarToggle").tap();
+    await page.locator('[data-view="support"]').tap();
+    await expect(page.locator("#viewSupport")).toBeVisible();
+    await expect(page.locator(".app-shell")).not.toHaveClass(/sidebar-open/);
+    await expect(page.locator("#viewWishes")).toBeHidden();
+    await noHorizontalOverflow(page);
+    await screenshot(page, testInfo, "support-light-320px.png");
+    await page.locator('#supportForm button[type="submit"]').click();
+    expect(await page.evaluate(() => window.__telegramMockCalls.openedLinks || [])).toEqual([]);
+    await page.locator("#supportMessage").fill("   ");
+    await page.locator('#supportForm button[type="submit"]').click();
+    expect(await page.locator("#supportMessage").evaluate(el => el.checkValidity())).toBe(false);
+    await page.locator("#supportTopic").selectOption("idea");
+    await page.locator("#supportMessage").tap();
+    await expect(page.locator("#supportMessage")).toBeFocused();
+    await page.locator("#supportMessage").fill("Добавьте напоминания 💗\nСсылка https://example.com/?a=1&b=2");
+    await page.locator('#supportForm button[type="submit"]').click();
+    const links = await page.evaluate(() => window.__telegramMockCalls.openedLinks);
+    const link = new URL(links[0]);
+    expect(link.origin + link.pathname).toBe("https://t.me/meowwow812");
+    expect(link.searchParams.get("text")).toBe("OurWishlist — Предложить улучшение\n\nДобавьте напоминания 💗\nСсылка https://example.com/?a=1&b=2");
+    await expect(page.locator("#supportStatus")).toContainText("Отправьте его в чате Telegram");
+    await page.locator("#sidebarToggle").tap();
+    await page.locator('[data-view="wishes"]').tap();
+    await page.locator("#sidebarToggle").tap();
+    await page.locator('[data-view="support"]').tap();
+    await expect(page.locator("#supportTopic")).toHaveValue("idea");
+    await expect(page.locator("#supportMessage")).toHaveValue(/Добавьте напоминания/);
+    await toggleThemeFromSidebar(page);
+    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(43, 35, 48)");
+    await noHorizontalOverflow(page);
+    await page.locator("#appSidebar").evaluate(async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+    });
+    await screenshot(page, testInfo, "support-dark-320px.png");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('[data-view="support"]')).toBeVisible();
+    await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
+test("support handles unavailable Telegram and clipboard without losing the draft", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.locator("#sidebarToggle").tap();
+    await page.locator('[data-view="support"]').tap();
+    await page.locator("#supportTopic").selectOption("usability");
+    await page.locator("#supportMessage").fill("Неудобно выбирать приоритет");
+    await page.evaluate(() => {
+      window.Telegram.WebApp.openTelegramLink = () => { throw new Error("Unavailable"); };
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: async () => { throw new Error("Denied"); }
+      } });
+    });
+    await page.locator('#supportForm button[type="submit"]').click();
+    await expect(page.locator("#supportStatus")).toContainText("Не удалось открыть Telegram");
+    await page.locator("#supportCopy").click();
+    await expect(page.locator("#supportStatus")).toContainText("скопируйте вручную");
+    await expect(page.locator("#supportMessage")).toHaveValue("Неудобно выбирать приоритет");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+        writeText: async text => { window.__copiedSupportMessage = text; }
+      } });
+    });
+    await page.locator("#supportCopy").click();
+    await expect(page.locator("#supportStatus")).toContainText("Обращение скопировано");
+    expect(await page.evaluate(() => window.__copiedSupportMessage)).toBe("OurWishlist — Рассказать о неудобстве\n\nНеудобно выбирать приоритет");
+  } finally { await context.close(); }
+});
+
+test("support opens the recipient link from a regular browser", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installSafeAppMocks(page);
+  await page.locator('[data-view="support"]').click();
+  await page.locator("#supportMessage").fill("Ошибка при открытии списка");
+  await page.evaluate(() => { window.Telegram.WebApp.initData = ""; });
+  await page.route("https://t.me/meowwow812?**", route => route.fulfill({ contentType: "text/plain", body: "Telegram link intercepted for test" }));
+  await page.locator('#supportForm button[type="submit"]').click();
+  await expect(page).toHaveURL(/https:\/\/t\.me\/meowwow812\?text=/);
+  expect(new URL(page.url()).searchParams.get("text")).toBe("OurWishlist — Сообщить об ошибке\n\nОшибка при открытии списка");
+});
 
 test.describe("mobile viewports", () => {
   for (const width of [320, 360, 375, 390, 414, 430]) {

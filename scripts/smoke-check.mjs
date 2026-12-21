@@ -219,7 +219,7 @@ assert.match(html, /data-view="wishes"[\s\S]*?data-view="connection"/, 'Sidebar 
 assert.doesNotMatch(html, /data-view="participants"|id="viewParticipants"|id="participantList"|id="participantsCount"/, 'The separate Participants tab and screen must be removed');
 
 assert.match(html, /id="viewWishes"[\s\S]*?id="viewConnection"/, 'Each remaining navigation destination must have a matching view container');
-assert.match(html, /const appViews = \{\s*wishes: \$\("viewWishes"\),\s*connection: \$\("viewConnection"\)\s*\}/, 'Only the wishes and connection screens must remain in app navigation');
+assert.match(html, /const appViews = \{\s*wishes: \$\("viewWishes"\),\s*connection: \$\("viewConnection"\),\s*support: \$\("viewSupport"\)\s*\}/, 'Wishes, connection and support must have matching navigation views');
 
 assert.match(html, /aria-controls="appSidebar"[\s\S]*?aria-expanded="false"/, 'Mobile menu toggle must expose its controlled drawer state');
 assert.match(html, /function setAppView\(viewName\)/, 'Sidebar navigation must switch between views');
