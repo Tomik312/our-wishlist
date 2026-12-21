@@ -15,7 +15,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -25,7 +25,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount }) => {
     const telegramCalls = { ready: 0, expand: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     window.Telegram = {
@@ -49,13 +49,17 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
     };
     const supabaseCalls = [];
     const authState = {
-      userId: simulateTelegramAccountSwitch ? "previous-telegram-session" : null,
+      userId: simulateTelegramAccountSwitch ? "previous-telegram-session" : (simulateStaleRoomAccount ? "current-telegram-session" : null),
       anonymousSignIns: 0,
       signOutScopes: []
     };
     window.__authMockState = authState;
-    if (simulateTelegramAccountSwitch) {
-      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({ roomId: "previous-account-room", inviteCode: "OLDROOM123" }));
+    if (simulateTelegramAccountSwitch || simulateStaleRoomAccount) {
+      localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
+        roomId: "previous-account-room",
+        inviteCode: "OLDROOM123",
+        ...(simulateStaleRoomAccount ? { telegramId: "654321" } : {})
+      }));
       localStorage.setItem("our-wishlist-dismissed-room-v1", "previous-dismissed-room");
     }
     const testState = {
@@ -286,7 +290,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount });
 
   await page.goto("/");
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
@@ -512,6 +516,28 @@ test("switching Telegram accounts rotates only the local Supabase session and re
   expect(result.auth.anonymousSignIns).toBe(1);
   expect(result.auth.userId).toBe("fresh-telegram-session-1");
   expect(result.registrations).toEqual(["previous-telegram-session", "fresh-telegram-session-1"]);
+  expect(result.savedRoom).toBeNull();
+  expect(result.dismissedRoom).toBeNull();
+  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+});
+
+test("saved room from another Telegram account is not restored after an anonymous session reset", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, { simulateStaleRoomAccount: true });
+
+  const result = await page.evaluate(() => ({
+    auth: window.__authMockState,
+    registrations: window.__supabaseMockCalls
+      .filter(call => call.type === "invoke" && call.options?.body?.action === "register")
+      .map(call => call.userId),
+    savedRoom: localStorage.getItem("our-wishlist-room-v2"),
+    dismissedRoom: localStorage.getItem("our-wishlist-dismissed-room-v1")
+  }));
+
+  expect(result.auth.signOutScopes).toEqual([]);
+  expect(result.auth.anonymousSignIns).toBe(0);
+  expect(result.auth.userId).toBe("current-telegram-session");
+  expect(result.registrations).toEqual(["current-telegram-session"]);
   expect(result.savedRoom).toBeNull();
   expect(result.dismissedRoom).toBeNull();
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
