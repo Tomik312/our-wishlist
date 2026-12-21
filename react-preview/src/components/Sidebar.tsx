@@ -58,6 +58,16 @@ export function Sidebar() {
           </button>
         </div>
       </section>
+      <nav className={"sidebar-nav"} aria-label={"Поддержка"}>
+        <button type="button" data-view="support" {...navigationProps("support", screen)}>
+          <span className={"sidebar-icon"} aria-hidden={"true"}>{"✉"}</span>
+          <span className={"sidebar-link-copy"}>
+            <strong>{"Поддержка"}</strong>
+            <small>{"Идеи и сообщения об ошибках"}</small>
+          </span>
+          <span className={"sidebar-link-arrow"} aria-hidden={"true"}>{"↗"}</span>
+        </button>
+      </nav>
       <div className={"sidebar-bottom"} aria-label={"Напоминание о совместных мечтах"}>
         <span className={"sidebar-bottom-art"} aria-hidden={"true"}>
           <i>{"✿"}</i>
@@ -70,16 +80,6 @@ export function Sidebar() {
           <span>{"Пусть у каждой мечты будет свой счастливый момент."}</span>
         </span>
       </div>
-      <nav className={"sidebar-nav"} aria-label={"Поддержка"}>
-        <button type="button" data-view="support" {...navigationProps("support", screen)}>
-          <span className={"sidebar-icon"} aria-hidden={"true"}>{"✉"}</span>
-          <span className={"sidebar-link-copy"}>
-            <strong>{"Поддержка"}</strong>
-            <small>{"Идеи и сообщения об ошибках"}</small>
-          </span>
-          <span className={"sidebar-link-arrow"} aria-hidden={"true"}>{"↗"}</span>
-        </button>
-      </nav>
     </aside>
   );
 }

@@ -394,8 +394,14 @@ test("support sends through the bot and keeps the message when changing sections
     const supportShortcut = page.locator('#appSidebar [data-view="support"]');
     const order = await supportShortcut.evaluate(button => {
       const drawer = button.closest("#appSidebar");
+      const decorative = drawer.querySelector(".sidebar-bottom");
+      if (drawer.closest("#react-root")) {
+        return drawer.lastElementChild === decorative &&
+          Boolean(button.compareDocumentPosition(decorative) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+          Boolean(drawer.querySelector(".sidebar-utilities").compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }
       return drawer.lastElementChild.contains(button) &&
-        Boolean(drawer.querySelector(".sidebar-bottom").compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+        Boolean(decorative.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     expect(order).toBe(true);
     await supportShortcut.tap();
