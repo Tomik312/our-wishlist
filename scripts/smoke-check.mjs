@@ -804,8 +804,8 @@ assert.match(html, /@media \(max-width: 760px\)[\s\S]*?html, body \{\s*touch-act
   'Mobile root surfaces must use manipulation to prevent double-tap zoom');
 assert.match(html, /\.app-shell, \.app-main, \.app-content, \.app-sidebar, \.sidebar-backdrop \{\s*touch-action: pan-y pinch-zoom;\s*\}/,
   'Mobile app surfaces must preserve vertical scrolling and pinch zoom while custom horizontal swipes continue to work');
-assert.match(html, /button\.style\.touchAction = "pan-y pinch-zoom"/,
-  'Dynamically configured filter buttons must preserve pinch zoom');
+assert.match(html, /\.wish-filters\s*\{[^}]*touch-action:\s*pan-y pinch-zoom/s,
+  'The filter group must preserve vertical scrolling and pinch zoom');
 assert.doesNotMatch(html, /touch-action:\s*none\s*;/i,
   'The app must not globally disable touch gestures and zoom');
 assert.doesNotMatch(html, /touch-action:\s*pan-y\s*;/i,
