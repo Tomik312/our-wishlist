@@ -8926,3 +8926,17 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
     html[data-theme="dark"] .support-status { color: #cbb9c6; }
 
 #react-root { display: contents; }
+
+/* Static HTML, visible before the deferred SDKs and React have run. */
+.startup-state {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 60vh;
+  padding: 20px;
+  color: var(--ios-label);
+  text-align: center;
+}
+.startup-state strong { font-size: 20px; letter-spacing: -.025em; }
+.startup-state [role="status"] { color: var(--ios-secondary-label); font-size: 14px; }
