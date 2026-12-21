@@ -22,7 +22,7 @@
   <!-- Официальный SDK Telegram Mini Apps -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Клиент Supabase для общей синхронизации -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 
   <style>
     :root {
@@ -8838,6 +8838,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       let roomId = null;
       let inviteCode = null;
       let channel = null;
+      let realtimeSubscribed = false;
       let toastTimer = null;
       let busy = false;
       let busyAction = null;
@@ -8974,9 +8975,13 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         onboarding.description.textContent = description;
         onboarding.back.hidden = onboardingStepIndex === 0;
         onboarding.skip.hidden = onboardingStepIndex === onboardingSteps.length - 1;
-        onboarding.next.innerHTML = onboardingStepIndex === onboardingSteps.length - 1
-          ? 'Начать пользоваться <span aria-hidden="true">♡</span>'
-          : 'Далее <span aria-hidden="true">↗</span>';
+        const nextLabel = onboardingStepIndex === onboardingSteps.length - 1
+          ? "Начать пользоваться"
+          : "Далее";
+        const nextIcon = document.createElement("span");
+        nextIcon.setAttribute("aria-hidden", "true");
+        nextIcon.textContent = onboardingStepIndex === onboardingSteps.length - 1 ? "♡" : "↗";
+        onboarding.next.replaceChildren(document.createTextNode(nextLabel + " "), nextIcon);
         [...onboarding.progress.children].forEach((bar, index) => {
           bar.classList.toggle("is-complete", index <= onboardingStepIndex);
         });
@@ -9653,15 +9658,18 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
 
       async function refreshRoomProfiles() {
-        if (!roomId || !telegram || !telegram.initData) {
+        const requestedRoomId = roomId;
+        if (!requestedRoomId || !telegram || !telegram.initData) {
           renderParticipants();
           return;
         }
         try {
-          const result = await apiCall("profiles", { roomId });
+          const result = await apiCall("profiles", { roomId: requestedRoomId });
+          if (roomId !== requestedRoomId) return;
           roomProfiles = Array.isArray(result.profiles) ? result.profiles : [];
           renderParticipants();
         } catch (error) {
+          if (roomId !== requestedRoomId) return;
           console.warn("Не удалось загрузить профили участников:", error);
           renderParticipants();
         }
@@ -9730,6 +9738,32 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
       }
 
+      function normalizeWishRow(item) {
+        return {
+          id: item.id,
+          text: item.text,
+          done: Boolean(item.done),
+          url: item.url || null,
+          description: item.description || "",
+          priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
+          created_at: item.created_at || null
+        };
+      }
+
+      function wishSnapshotsEqual(first, second) {
+        return first.length === second.length && first.every((wish, index) => {
+          const other = second[index];
+          return other &&
+            wish.id === other.id &&
+            wish.text === other.text &&
+            Boolean(wish.done) === Boolean(other.done) &&
+            (wish.url || null) === (other.url || null) &&
+            (wish.description || "") === (other.description || "") &&
+            Number(wish.priority || 2) === Number(other.priority || 2) &&
+            (wish.created_at || null) === (other.created_at || null);
+        });
+      }
+
       async function loadRoomItems() {
         const requestedRoomId = roomId;
         if (!requestedRoomId) return;
@@ -9743,12 +9777,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             .order("created_at", { ascending: true });
           if (error) throw error;
           if (requestSequence !== listLoadSequence || requestedRoomId !== roomId) return;
-          wishes = (data || []).map(item => ({
-            id: item.id, text: item.text, done: item.done,
-            url: item.url || null, description: item.description || "",
-            priority: [1, 2, 3].includes(Number(item.priority)) ? Number(item.priority) : 2,
-            created_at: item.created_at || null
-          }));
+          wishes = (data || []).map(normalizeWishRow);
           render();
         } finally {
           if (requestSequence === listLoadSequence && requestedRoomId === roomId) {
@@ -9804,19 +9833,35 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
       }
 
-      // Realtime is the primary sync path; this lightweight check is a safety net
-      // for missed DELETE events or a temporarily disconnected Mini App session.
+      // Realtime is the primary sync path. While its channel is unavailable,
+      // reconcile the complete server snapshot so INSERT and UPDATE events are
+      // recovered too, not only missed DELETE events.
       async function syncDeletedWishes() {
         const requestedRoomId = roomId;
         if (!requestedRoomId || document.hidden || deletionSyncBusy) return;
+        if (!realtimeSubscribed && (editingWishId || pendingWishActions.size > 0)) return;
         deletionSyncBusy = true;
         try {
+          const useFullSnapshot = !realtimeSubscribed;
           const { data, error } = await supabaseClient
             .from("wishlist_items")
-            .select("id")
-            .eq("room_id", requestedRoomId);
+            .select(useFullSnapshot
+              ? "id, text, done, url, description, priority, created_at"
+              : "id")
+            .eq("room_id", requestedRoomId)
+            .order("created_at", { ascending: true });
           if (error) throw error;
           if (roomId !== requestedRoomId) return;
+
+          if (useFullSnapshot) {
+            const serverWishes = (data || []).map(normalizeWishRow);
+            if (!wishSnapshotsEqual(wishes, serverWishes)) {
+              wishes = serverWishes;
+              if (editingWishId && !wishes.some(item => item.id === editingWishId)) editingWishId = null;
+              render();
+            }
+            return;
+          }
 
           const existingIds = new Set((data || []).map(item => item.id));
           const remainingWishes = wishes.filter(item => existingIds.has(item.id));
@@ -9826,7 +9871,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             render();
           }
         } catch (error) {
-          console.warn("Не удалось выполнить фоновую сверку удалений:", error);
+          console.warn("Не удалось выполнить фоновую сверку списка:", error);
         } finally {
           deletionSyncBusy = false;
         }
@@ -9845,41 +9890,67 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       window.addEventListener("online", syncDeletedWishes);
 
       async function subscribeToRoom() {
-        if (channel) await supabaseClient.removeChannel(channel);
+        const requestedRoomId = roomId;
+        const previousChannel = channel;
+        channel = null;
+        realtimeSubscribed = false;
+        if (previousChannel) await supabaseClient.removeChannel(previousChannel);
+        if (!requestedRoomId || roomId !== requestedRoomId) return;
+
         presenceUsers = new Set();
-        channel = supabaseClient
-          .channel("wishlist-room-" + roomId, {
+        const roomChannel = supabaseClient
+          .channel("wishlist-room-" + requestedRoomId, {
             config: { presence: { key: presenceUserId || currentUserId || "guest" } }
-          })
+          });
+        channel = roomChannel;
+        const isCurrentChannel = () => channel === roomChannel && roomId === requestedRoomId;
+
+        roomChannel
           .on("postgres_changes", {
             event: "INSERT", schema: "public", table: "wishlist_items",
-            filter: "room_id=eq." + roomId
+            filter: "room_id=eq." + requestedRoomId
           }, payload => {
-            applyRealtimeChange(payload);
+            if (isCurrentChannel()) applyRealtimeChange(payload);
           })
           .on("postgres_changes", {
             event: "UPDATE", schema: "public", table: "wishlist_items",
-            filter: "room_id=eq." + roomId
+            filter: "room_id=eq." + requestedRoomId
           }, payload => {
-            applyRealtimeChange(payload);
+            if (isCurrentChannel()) applyRealtimeChange(payload);
           })
           .on("postgres_changes", {
             event: "DELETE", schema: "public", table: "wishlist_items"
           }, payload => {
-            applyRealtimeChange(payload);
+            if (isCurrentChannel()) applyRealtimeChange(payload);
           })
           .on("presence", { event: "sync" }, () => {
-            const state = channel.presenceState();
+            if (!isCurrentChannel()) return;
+            const state = roomChannel.presenceState();
             const ids = Object.values(state).flat().map(meta => meta.user_id).filter(Boolean);
             presenceUsers = new Set(ids);
             renderParticipants();
             refreshRoomProfiles();
           })
           .subscribe(async status => {
-            if (status === "SUBSCRIBED" && currentUserId) {
+            if (!isCurrentChannel()) return;
+            const wasSubscribed = realtimeSubscribed;
+            realtimeSubscribed = status === "SUBSCRIBED";
+
+            if (realtimeSubscribed && !wasSubscribed) {
+              try {
+                await loadRoomItems();
+                await refreshRoomProfiles();
+              } catch (error) {
+                console.warn("Не удалось восстановить список после подключения Realtime:", error);
+              }
+            } else if (!realtimeSubscribed && ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+              console.warn("Realtime временно недоступен; включена полная фоновая сверка списка.");
+            }
+
+            if (realtimeSubscribed && currentUserId) {
               try {
                 const profile = roomProfiles.find(item => item.user_id === (presenceUserId || currentUserId));
-                await channel.track({
+                await roomChannel.track({
                   user_id: presenceUserId || currentUserId,
                   display_name: profile ? profile.display_name : "Участник",
                   online_at: new Date().toISOString()
@@ -9968,6 +10039,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
 
         const previousChannel = channel;
         channel = null;
+        realtimeSubscribed = false;
         if (previousChannel && supabaseClient) {
           try {
             await supabaseClient.removeChannel(previousChannel);
@@ -10105,9 +10177,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         render();
 
         try {
-          const { error } = await supabaseClient
-            .from("wishlist_items").update({ priority: nextPriority }).eq("id", id).eq("room_id", targetRoomId);
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ priority: nextPriority })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           showToast("Приоритет изменён");
         } catch (error) {
           console.error(error);
@@ -10137,6 +10215,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         }
         const wish = wishes.find(item => item.id === id);
         if (!wish || pendingWishActions.has(id)) return;
+        const targetRoomId = roomId;
         const nextDone = !wish.done;
         const originButton = nextDone
           ? Array.from(elements.list.querySelectorAll(".wish"))
@@ -10150,9 +10229,15 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         pendingWishActions.add(id);
         render();
         try {
-          const { error } = await supabaseClient
-            .from("wishlist_items").update({ done: nextDone }).eq("id", id).eq("room_id", roomId);
+          const { data: updatedRow, error } = await supabaseClient
+            .from("wishlist_items")
+            .update({ done: nextDone })
+            .eq("id", id)
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           changeSaved = true;
 
           let refreshFailed = false;
@@ -10256,8 +10341,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             .from("wishlist_items")
             .update({ text: cleanText, url: nextUrl, description: nextDescription || null })
             .eq("id", id)
-            .eq("room_id", targetRoomId);
+            .eq("room_id", targetRoomId)
+            .select("id")
+            .maybeSingle();
           if (error) throw error;
+          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           showToast("Желание изменено ✨");
         } catch (error) {
           console.error(error);
