@@ -164,7 +164,7 @@ assert.match(html, /menuPopover\.className = "wish-menu-popover"/, 'Wish action 
 assert.match(html, /edit\.className = "wish-menu-item"/, 'Wish edit action must be inside the ellipsis menu');
 assert.match(html, /edit\.textContent = "✎ Изменить"/, 'Wish action menu must preserve the edit label');
 assert.match(html, /remove\.className = "wish-menu-item danger"/, 'Wish delete action must be inside the ellipsis menu and marked as destructive');
-assert.match(html, /menuPopover\.append\(edit, remove\)/, 'The contextual menu must include both edit and delete actions');
+assert.match(html, /menuPopover\.append\(priorityGroup, edit, remove\)/, "The contextual menu must include priority, edit and delete actions");
 assert.match(html, /className = "wish-edit-input"/, 'Inline wish editor must be available');
 assert.match(html, /editor\.maxLength = 500/, 'Edited wishes must retain the 500 character limit');
 assert.match(html, /event\.key === "Enter"/, 'Enter must save an edited wish');
