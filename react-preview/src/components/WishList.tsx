@@ -142,7 +142,7 @@ function WishRow({ row, actions }: { row: RowState; actions: Actions }) {
             aria-label={"Открыть ссылку для желания: " + wish.text}
             onClick={event => actions.openLink(event, url)}>Открыть ссылку ↗</a>}
         </div>
-        <WishMenu wish={wish} priority={priority.value} pending={pending} actions={actions} />
+        <WishMenu key={wish.done ? "done" : "active"} wish={wish} priority={priority.value} pending={pending} actions={actions} />
       </>}
   </article>;
 }
