@@ -225,6 +225,19 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Every non-registration action must use the Telegram identity bound to this
+    // Supabase session during registration. A valid but unrelated initData must
+    // never be enough to act as another Telegram participant.
+    const { data: deviceIdentity, error: deviceIdentityError } = await admin
+      .from("wishlist_device_identities")
+      .select("telegram_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (deviceIdentityError) throw deviceIdentityError;
+    if (!deviceIdentity || String(deviceIdentity.telegram_id) !== String(telegramUser.id)) {
+      return json({ error: "Telegram identity does not match this session" }, 403);
+    }
+
     const roomId = typeof body.roomId === "string" ? body.roomId : "";
     if (!roomId) return json({ error: "Room is required" }, 400);
     const { data: ownMembership, error: membershipError } = await admin
