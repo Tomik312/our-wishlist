@@ -1080,18 +1080,41 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
     )?.priority)).toBe(1);
 
     // A successful HTTP response with zero updated rows must not be reported as a save.
-    await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyUpdateOnce = true; });
+    await page.evaluate(() => {
+      window.__ourWishlistTestState.returnEmptyUpdateOnce = true;
+      window.__completionHaptics = [];
+      window.Telegram.WebApp.HapticFeedback = {
+        notificationOccurred(kind) {
+          window.__completionHaptics.push(kind);
+          throw new Error("Intentional unsupported Telegram SDK behavior");
+        }
+      };
+    });
     await wish.locator(".check-button").click();
     await expect(page.locator("#toast")).toContainText("Не удалось изменить желание");
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
       item.text === "Изменённое желание"
     )?.done)).toBe(false);
     await expect(page.locator("#wishList .wish.just-completed")).toHaveCount(0);
+    const check = wish.locator(".check-button");
+    await expect(check).toHaveAttribute("aria-busy", "false");
+    expect(await page.evaluate(() => window.__completionHaptics)).toEqual([]);
 
-    await wish.locator(".check-button").click();
+    await check.click();
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
       item.text === "Изменённое желание"
     )?.done)).toBe(true);
+    // The failed native vibration does not undo the confirmed save.
+    await expect.poll(() => page.evaluate(() => window.__completionHaptics)).toEqual(["success"]);
+    await expect(check).toHaveAttribute("aria-pressed", "true");
+    await expect(check).toHaveAttribute("aria-busy", "false");
+
+    await check.click();
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
+      item.text === "Изменённое желание"
+    )?.done)).toBe(false);
+    await expect(check).toHaveAttribute("aria-busy", "false");
+    expect(await page.evaluate(() => window.__completionHaptics)).toEqual(["success"]);
 
     await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyDeleteOnce = true; });
     await wish.locator(".wish-more-button").click();
