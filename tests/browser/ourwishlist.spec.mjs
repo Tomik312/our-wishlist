@@ -419,7 +419,7 @@ test("support sends through the bot and keeps the message when changing sections
     await expect(page.locator("#supportTopic")).toHaveValue("idea");
     await expect(page.locator("#supportMessage")).toHaveValue("");
     await toggleThemeFromSidebar(page);
-    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(43, 35, 48)");
+    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(39, 39, 48)");
     await noHorizontalOverflow(page);
     await page.locator("#appSidebar").evaluate(async el => {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
@@ -560,11 +560,11 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
       topbar: read(".app-topbar")
     };
   });
-  expect(surfaces.connectionPanel).toBe("rgb(36, 30, 41)");
+  expect(surfaces.connectionPanel).toBe("rgb(28, 28, 34)");
   expect(surfaces.membersPanel).not.toBe("rgb(255, 255, 255)");
-  expect(surfaces.connectionParticipant).toBe("rgb(51, 42, 54)");
-  expect(surfaces.homeParticipant).toBe("rgb(51, 42, 54)");
-  expect(surfaces.wishList).toBe("rgb(33, 27, 37)");
+  expect(surfaces.connectionParticipant).toBe("rgb(39, 39, 48)");
+  expect(surfaces.homeParticipant).toBe("rgb(39, 39, 48)");
+  expect(surfaces.wishList).toBe("rgb(28, 28, 34)");
   expect(surfaces.topbar).not.toBe("rgb(255, 255, 255)");
 
   await expect(connectionCard.locator(".home-participant-name")).toHaveCSS("color", "rgb(243, 234, 240)");
@@ -581,7 +581,7 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
 test("shared visual shell uses our wording and soft block boundaries", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
-  await expect(page.locator(".premium-hero-eyebrow")).toHaveText("НАШЕ ПРОСТРАНСТВО ДЛЯ МЕЧТ");
+  await expect(page.locator("#premiumHeroTitle")).toHaveText("Наше");
   const heroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
   expect(heroBorder).not.toBe("rgb(255, 255, 255)");
   const shellBorder = await page.locator(".app-shell").evaluate(el => getComputedStyle(el).borderTopColor);
@@ -604,9 +604,11 @@ test("theme toggle changes the welcome hero for both themes", async ({ page }, t
   await toggleThemeFromSidebar(page);
   await expect(root).toHaveAttribute("data-theme", "dark");
   const darkTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
-  const darkBackground = await hero.evaluate(el => getComputedStyle(el).backgroundImage);
+  const darkBackground = await hero.evaluate(el => getComputedStyle(el).backgroundColor);
   expect(darkTitle).not.toBe(lightTitle);
-  expect(darkBackground).toContain("39, 31, 40");
+  expect(darkBackground).toBe("rgb(28, 28, 34)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(16, 16, 20)");
+  await expect(page.locator("#homeWishAction")).toHaveCSS("color", "rgb(240, 141, 181)");
   await screenshot(page, testInfo, "welcome-hero-dark-theme.png");
   await toggleThemeFromSidebar(page);
   await expect(root).toHaveAttribute("data-theme", "light");
@@ -920,6 +922,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 
     await page.locator("#wishlistTools").evaluate(el => { el.open = true; });
     const sort = page.locator("#wishSort");
+    await expect(sort).toHaveValue("priority-first");
     await expect(sort.locator('option[value="priority-first"]')).toHaveText("Сначала важные");
     await expect(sort).toBeVisible();
     await expect(priority).toHaveCSS("min-height", "40px");
@@ -1358,3 +1361,57 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
   } finally { await context.close(); }
 });
 
+
+test("Наше: empty mobile home opens the existing wish composer", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 320);
+  try {
+    await expect(page.getByRole("heading", { name: "Наше", exact: true })).toBeVisible();
+    await expect(page.locator("#homeActiveCount")).toHaveText("0");
+    await expect(page.locator("#homeDoneCount")).toHaveText("0");
+    await expect(page.locator("#homeHighlights")).toBeHidden();
+    await noHorizontalOverflow(page);
+    await page.keyboard.press("Tab");
+    await page.locator("#homeWishAction").focus();
+    await expect(page.locator("#homeWishAction")).toHaveCSS("outline-color", "rgb(152, 61, 99)");
+    await page.locator("#homeWishAction").tap();
+    await expect(page.locator("#addWishToggle")).toBeHidden();
+    await expect(page.locator("#wishInput")).toBeFocused();
+  } finally { await context.close(); }
+});
+
+test("Наше: totals, important and recent wishes link to the current list", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await createConnectedRoom(page);
+    await expect(page.locator("#homeActiveCount")).toHaveText("6");
+    const title = "Первое важное желание";
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill(title);
+    await page.locator("#wishPriorityInput").selectOption("3");
+    await page.locator('#addForm button[type="submit"]').click();
+    const card = page.locator("#wishList .wish").filter({ hasText: title });
+    await expect(page.locator("#homeActiveCount")).toHaveText("7");
+    await page.locator("#homeActiveFilter").click();
+    await expect(page.locator("#wishFilter")).toHaveValue("active");
+    await expect(page.locator("#wishListTitle")).toBeFocused();
+    await expect(page.locator("#homeRecentList button").first()).toHaveText(title);
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Добавлено позже, обычный приоритет");
+    await page.locator('#addForm button[type="submit"]').click();
+    await expect(page.locator("#homeRecentList button").first()).toHaveText("Добавлено позже, обычный приоритет");
+    await expect(page.locator("#wishList .wish").first()).toContainText(title);
+    const important = page.locator("#homePriorityWish");
+    await expect(important).toHaveText(title);
+    await important.click();
+    await expect(card).toBeFocused();
+    await card.locator(".check-button").click();
+    await expect(page.locator("#homeDoneCount")).toHaveText("1");
+    await expect(page.locator("#homeActiveCount")).toHaveText("7");
+    await expect(important).not.toHaveText(title);
+    await page.locator("#homeDoneFilter").click();
+    await expect(page.locator("#wishFilter")).toHaveValue("done");
+    await expect(card).toBeVisible();
+    await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
