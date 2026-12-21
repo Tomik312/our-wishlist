@@ -8771,6 +8771,14 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       );
     }
 
+    @media (max-width: 760px) {
+      .toast {
+        bottom: max(22px, calc(var(--our-safe-area-bottom) + 10px));
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+    }
+
     #wishlistTools > .wishlist-tools-popover[hidden] {
       display: none !important;
     }
