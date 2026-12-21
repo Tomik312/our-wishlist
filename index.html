@@ -8778,6 +8778,59 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
     }
 
+    /* Mobile interaction reliability: editable drafts, deterministic popovers and Telegram safe areas. */
+    :root {
+      --our-safe-area-bottom: max(
+        env(safe-area-inset-bottom, 0px),
+        var(--tg-safe-area-inset-bottom, 0px),
+        var(--tg-viewport-safe-area-inset-bottom, 0px),
+        var(--tg-content-safe-area-inset-bottom, 0px),
+        var(--tg-viewport-content-safe-area-inset-bottom, 0px)
+      );
+    }
+
+    #wishlistTools > .wishlist-tools-popover[hidden] {
+      display: none !important;
+    }
+
+    .wish-room-hint {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--ios-separator);
+      border-radius: 12px;
+      color: var(--ios-secondary-label);
+      background: var(--ios-secondary-surface);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .wish-room-hint[hidden] { display: none !important; }
+
+    @media (max-width: 760px) {
+      body {
+        padding-bottom: calc(24px + var(--our-safe-area-bottom)) !important;
+      }
+
+      .app-content {
+        padding-bottom: calc(44px + var(--our-safe-area-bottom)) !important;
+      }
+
+      #viewWishes .add-wish-composer,
+      #viewWishes .wish-url-disclosure,
+      #viewWishes .wish-url-input,
+      #viewWishes .wish-priority-field,
+      #viewWishes .wish-input {
+        scroll-margin-bottom: calc(44px + var(--our-safe-area-bottom));
+      }
+
+      #viewWishes .add-wish-composer input,
+      #viewWishes .add-wish-composer textarea,
+      #viewWishes .add-wish-composer select,
+      #viewWishes .wish-url-disclosure > summary {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -8876,8 +8929,8 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
               </div>
             </section>
             <details class="wishlist-tools" id="wishlistTools">
-              <summary class="wishlist-tools-toggle" aria-label="Фильтр, поиск и сортировка желаний" title="Настройки списка">···</summary>
-              <div class="wishlist-tools-popover">
+              <summary class="wishlist-tools-toggle" aria-label="Фильтр, поиск и сортировка желаний" aria-expanded="false" title="Настройки списка">···</summary>
+              <div class="wishlist-tools-popover" hidden>
                 <div class="wish-search">
                   <label for="wishSearch">Найти желание</label>
                   <div class="wish-search-control">
@@ -8928,6 +8981,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
                     </select>
                   </label>
                 </form>
+                <p class="wish-room-hint" id="wishRoomHint" role="status" hidden>Подключи общий список во вкладке «Общий доступ», чтобы сохранить мечту. Пока можно заполнить поля — они останутся на месте.</p>
                 <details class="wish-url-disclosure" id="wishUrlDisclosure">
                   <summary id="wishUrlToggle" aria-controls="wishUrlInput">Добавить ссылку (необязательно)</summary>
                   <input class="wish-url-input" id="wishUrlInput" type="text" inputmode="url" maxlength="2048" placeholder="Ссылка на товар или сайт" autocomplete="url" aria-label="Ссылка на желание">
@@ -9068,7 +9122,8 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         filterSelect: $("wishFilter"),
         sortSelect: $("wishSort"),
         searchInput: $("wishSearch"),
-        searchClear: $("wishSearchClear")
+        searchClear: $("wishSearchClear"),
+        wishRoomHint: $("wishRoomHint")
       };
       elements.submit = elements.form.querySelector('button[type="submit"]');
 
@@ -9224,13 +9279,28 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           syncSidebarAccessibility();
         });
       }
+      const wishlistTools = $("wishlistTools");
+      const wishlistToolsToggle = wishlistTools ? wishlistTools.querySelector(":scope > summary") : null;
+      const wishlistToolsPopover = wishlistTools ? wishlistTools.querySelector(":scope > .wishlist-tools-popover") : null;
+      function syncWishlistToolsPopover() {
+        if (!wishlistTools || !wishlistToolsPopover) return;
+        const isOpen = wishlistTools.open;
+        wishlistToolsPopover.hidden = !isOpen;
+        if (wishlistToolsToggle) wishlistToolsToggle.setAttribute("aria-expanded", String(isOpen));
+      }
+      if (wishlistTools) wishlistTools.addEventListener("toggle", syncWishlistToolsPopover);
+      syncWishlistToolsPopover();
+
       function closeTransientMenus(restoreFocus = false) {
         const selector = "#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]";
         const activeOwner = document.activeElement && document.activeElement.closest
           ? document.activeElement.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure")
           : null;
         const openDetails = [...document.querySelectorAll(selector)];
-        openDetails.forEach(details => { details.open = false; });
+        openDetails.forEach(details => {
+          details.open = false;
+          if (details.id === "wishlistTools") syncWishlistToolsPopover();
+        });
         if (restoreFocus && activeOwner) {
           const summary = activeOwner.querySelector(":scope > summary");
           if (summary) summary.focus({ preventScroll: true });
@@ -9251,6 +9321,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
             activeElement.blur();
           }
           details.open = false;
+          if (details.id === "wishlistTools") syncWishlistToolsPopover();
         });
       }, true);
 
@@ -9611,11 +9682,16 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
         elements.join.textContent = busy && busyAction === "join" ? "Подключаемся…" : "Войти";
         elements.copyInvite.textContent = copyBusy ? "Копируем…" : "Копировать";
         elements.shareInvite.textContent = shareBusy ? "Открываем…" : "Поделиться";
-        elements.submit.disabled = addBusy || !roomId;
-        elements.input.disabled = addBusy || !roomId;
-        elements.wishUrlInput.disabled = addBusy || !roomId;
-        elements.descriptionInput.disabled = addBusy || !roomId;
-        elements.priorityInput.disabled = addBusy || !roomId;
+        // Keep the composer editable even before a shared room is connected.
+        // This lets users prepare a wish first; saving still requires roomId.
+        elements.submit.disabled = addBusy || disabled;
+        elements.input.disabled = addBusy;
+        elements.wishUrlInput.disabled = addBusy;
+        elements.descriptionInput.disabled = addBusy;
+        elements.priorityInput.disabled = addBusy;
+        if (elements.wishRoomHint) {
+          elements.wishRoomHint.hidden = !appReady || Boolean(roomId) || busy || disconnectBusy;
+        }
         const submitGlyph = elements.submit.querySelector("span");
         if (submitGlyph) {
           submitGlyph.textContent = addBusy ? "…" : "✓";
@@ -11189,6 +11265,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
           try {
             telegram.ready();
             telegram.expand();
+            // The Telegram bottom-sheet swipe competes with vertical page scrolling.
+            // Keep the app expanded while allowing users to close it from Telegram's header.
+            if (typeof telegram.disableVerticalSwipes === "function") {
+              telegram.disableVerticalSwipes();
+            }
             applyTelegramTheme();
           } catch (error) {
             console.warn("Telegram WebApp init:", error);
