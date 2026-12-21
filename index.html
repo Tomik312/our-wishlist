@@ -8976,7 +8976,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
                     <option value="oldest">Сначала старые</option>
                     <option value="active-first">Сначала активные</option>
                     <option value="done-first">Сначала выполненные</option>
-                    <option value="priority-first">Сначала важные</option>
+                    <option value="priority-first" selected>Сначала важные</option>
                   </select>
                 </div>
               </div>
@@ -9518,7 +9518,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       let supabaseClient = null;
       let wishes = [];
       let activeWishFilter = "all";
-      let activeWishSort = "newest";
+      let activeWishSort = elements.sortSelect.value;
       let activeWishSearch = "";
       let roomId = null;
       let inviteCode = null;

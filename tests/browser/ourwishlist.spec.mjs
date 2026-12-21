@@ -922,6 +922,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 
     await page.locator("#wishlistTools").evaluate(el => { el.open = true; });
     const sort = page.locator("#wishSort");
+    await expect(sort).toHaveValue("priority-first");
     await expect(sort.locator('option[value="priority-first"]')).toHaveText("Сначала важные");
     await expect(sort).toBeVisible();
     await expect(priority).toHaveCSS("min-height", "40px");
@@ -1392,13 +1393,18 @@ test("Наше: totals, important and recent wishes link to the current list", a
     await expect(page.locator("#wishFilter")).toHaveValue("active");
     await expect(page.locator("#wishListTitle")).toBeFocused();
     await expect(page.locator("#homeRecentList button").first()).toHaveText(title);
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Добавлено позже, обычный приоритет");
+    await page.locator('#addForm button[type="submit"]').click();
+    await expect(page.locator("#homeRecentList button").first()).toHaveText("Добавлено позже, обычный приоритет");
+    await expect(page.locator("#wishList .wish").first()).toContainText(title);
     const important = page.locator("#homePriorityWish");
     await expect(important).toHaveText(title);
     await important.click();
     await expect(card).toBeFocused();
     await card.locator(".check-button").click();
     await expect(page.locator("#homeDoneCount")).toHaveText("1");
-    await expect(page.locator("#homeActiveCount")).toHaveText("6");
+    await expect(page.locator("#homeActiveCount")).toHaveText("7");
     await expect(important).not.toHaveText(title);
     await page.locator("#homeDoneFilter").click();
     await expect(page.locator("#wishFilter")).toHaveValue("done");
