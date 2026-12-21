@@ -676,6 +676,32 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
     await expect(filter).toHaveValue("done");
     await screenshot(page, testInfo, "mobile-filter-inside-tools-popover.png");
 
+    // Tapping outside must close the popover and release focus from its hidden controls.
+    await page.locator("#premiumHeroTitle").click();
+    await expect(tools).not.toHaveAttribute("open", "");
+    await expect(filter).toBeHidden();
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest("#wishlistTools")))).toBe(false);
+
+    // Closing by tapping the trigger must not leave a visible focus outline.
+    await trigger.click();
+    await expect(tools).toHaveAttribute("open", "");
+    await trigger.click();
+    await expect(tools).not.toHaveAttribute("open", "");
+    const triggerFocusStyle = await trigger.evaluate(el => ({
+      outlineStyle: getComputedStyle(el).outlineStyle,
+      boxShadow: getComputedStyle(el).boxShadow
+    }));
+    expect(triggerFocusStyle.outlineStyle).toBe("none");
+    expect(triggerFocusStyle.boxShadow).toBe("none");
+
+    // Keyboard dismissal still returns focus to the trigger for accessibility.
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(tools).toHaveAttribute("open", "");
+    await page.keyboard.press("Escape");
+    await expect(tools).not.toHaveAttribute("open", "");
+    await expect(trigger).toBeFocused();
+
     await toggleThemeFromSidebar(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const darkFilterSurface = await filter.evaluate(el => getComputedStyle(el).backgroundColor);
