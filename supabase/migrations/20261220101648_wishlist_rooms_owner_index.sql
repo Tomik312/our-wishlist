@@ -1,0 +1,1 @@
+create index if not exists wishlist_rooms_created_by_idx on public.wishlist_rooms (created_by);
