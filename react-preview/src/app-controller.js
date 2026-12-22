@@ -1,3 +1,4 @@
+import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
 import { isPlanDay,missingPlanColumn } from "./wish-plans";
 import { paintPlans } from "./components/WishPlans";
@@ -113,6 +114,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function setAppView(viewName) {
         if (!appViews[viewName]) return;
+        if(trashBuild && viewName!=="wishes"){trash.close();trash.dismiss();}
         selectScreen(viewName);
         closeAppSidebar();
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -386,6 +388,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let presenceReady = false;
       let profileFlight = null;
       let roomSession = 0;
+      if (trashBuild) {
+        bindTrash({context:()=>({room:roomId,session:roomSession}),id:createId,
+          rpc:(name,args)=>supabaseClient.rpc(name,args),sync:()=>loadRoomItems()});
+        // No startup query. A deliberate action menu open only probes membership/capability.
+        document.addEventListener("toggle",e=>{
+          const el=e.target;
+          if(el instanceof HTMLDetailsElement&&el.open&&el.matches("#wishlistTools,.wish-menu")) void trash.probe();
+        },true);
+      }
       let listLoadSequence = 0;
       let fullSyncVersion = 0;
       let needsFullSync = true;
@@ -890,6 +901,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function clearPlanSession() {
+        if(trashBuild) trash.reset();
         planMissingInSession=false;setPlanAvailability(false);
         const host=$("sharedPlanHost"); if(host) host.hidden=true;
       }
@@ -1175,6 +1187,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function applyRealtimeChange(payload) {
+        if(trashBuild && ["DELETE","INSERT"].includes(payload?.eventType)) trash.changed();
         const change = resolveWishChange(wishes, payload, hasCategories(), hasPlans(), {withPrice:hasPrices()});
         if (change.kind === "refresh") {
           loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
@@ -1270,6 +1283,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const inactive = isAppInactive();
         if (inactive === wasInactive) return;
         wasInactive = inactive;
+        if(trashBuild){if(inactive){trash.close();trash.dismiss();}else trash.changed();}
         if (inactive || !roomId) return;
         void requestRecoverySnapshot();
       }
@@ -1335,6 +1349,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             realtimeSubscribed = status === "SUBSCRIBED";
 
             if (realtimeSubscribed && !wasSubscribed) {
+              if(trashBuild) trash.changed();
               await requestRecoverySnapshot();
               if (!isCurrentChannel() || !realtimeSubscribed) return;
               await refreshRoomProfiles();
@@ -2009,6 +2024,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       async function deleteWish(id) {
+        if(trashBuild){
+          const row=wishes.find(w=>w.id===id);
+          if(trashMovesEnabled && row && !pendingWishActions.has(id)) trash.ask(row);
+          return; // A trash intent never downgrades to a hard delete, even on an old server.
+        }
         if (!roomId) {
           showToast("Сначала подключи общий список");
           return;

@@ -9,7 +9,7 @@ export function WishPriceField({inputRef,initial,adding,disabled}:{
   const id = adding ? "wishPriceInput" : unique;
   return <div className="wish-price-field">
     <label htmlFor={id}>Примерная цена, ₽</label>
-    <input ref={inputRef} id={id} type="text" inputMode="decimal" maxLength={32}
+    <input ref={inputRef} id={id} form={adding ? "addForm" : undefined} type="text" inputMode="decimal" maxLength={32}
       className="wish-price-input" defaultValue={editWishPrice(initial)}
       autoComplete="off" placeholder="Не указана" disabled={disabled}
       onInput={e=>{e.currentTarget.setCustomValidity("");e.currentTarget.removeAttribute("aria-invalid");}} />

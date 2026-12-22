@@ -72,7 +72,7 @@ start_fixture() {
 check_rows() {
   local db="$1" result
   result=$(sql "$db" < "$harness/verify.sql")
-  if [[ "$result" != $'catalog-ok\nowner-ok\npartner-ok\noutsider-ok' ]]; then
+  if [[ "$result" != $'catalog-ok\nowner-ok\npartner-ok\noutsider-ok\ntrash-private-ok\ntrash-snapshot-ok\ntrash-restore-ok\ntrash-fields-ok' ]]; then
     printf 'Synthetic check labels received for %s:\n%s\n' "$db" "$result" >&2; return 1
   fi
 }
@@ -105,6 +105,7 @@ dump_schema "$src" > "$work/schema.before"
 client pg_dump --format=custom --dbname="$src" > "$work/synthetic.dump"
 [[ -s "$work/synthetic.dump" ]]
 native pg_restore --list < "$work/synthetic.dump" > "$work/archive.list"
+grep -q 'TABLE DATA owl_trash_private entries' "$work/archive.list"
 grep -q 'TABLE DATA public wishlist_items' "$work/archive.list"
 grep -q 'POLICY public wishlist_items' "$work/archive.list"
 stage=shut-down-source

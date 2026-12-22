@@ -113,7 +113,6 @@ export function WishComposer() {
         </label>
         {withCategories && <CategoryField mode="add" inputRef={category} />}
         {withPlans && <PlanField id="wishPlannedFor" inputRef={date} />}
-        {withPrices && <WishPriceField adding inputRef={price}/>}
       </form>
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».
@@ -123,6 +122,7 @@ export function WishComposer() {
         <input ref={url} className="wish-url-input" id="wishUrlInput" type="text" inputMode="url"
           maxLength={2048} placeholder="Ссылка на товар или сайт" autoComplete="url" aria-label="Ссылка на желание" />
       </details>
+      {withPrices && <WishPriceField adding inputRef={price}/>}
     </section>
   </details>
   {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>

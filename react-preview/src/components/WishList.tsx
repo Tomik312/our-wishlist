@@ -1,3 +1,5 @@
+import {TrashMove} from "./WishTrash";
+import {trashBuild} from "../trash-rollout";
 import { usePlans } from "../plan-rollout";
 import { formatDay,isPlanDay } from "../wish-plans";
 import { PlanField } from "./WishPlans";
@@ -93,9 +95,9 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
         defaultValue={wish.description} readOnly={pending} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
       <input ref={link} className="wish-edit-url-input" type="text" inputMode="url" maxLength={2048}
         defaultValue={url} readOnly={pending} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
+      {withPrices && <WishPriceField inputRef={price} initial={initialPrice.current} disabled={pending}/>}
       {withCategories && <CategoryField mode="edit" inputRef={category} initial={initialCategory.current} disabled={pending} />}
       {withPlans && <PlanField inputRef={date} initial={initialDate.current} disabled={pending} />}
-      {withPrices && <WishPriceField inputRef={price} initial={initialPrice.current} disabled={pending}/>}
     </div>
     <div className="wish-edit-actions" onKeyDown={onKeyDown}>
       <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" title="Сохранить желание" disabled={pending} onClick={save}><DuetIcon name="check" size={18} /></button>
@@ -158,8 +160,8 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
           )}
         </div>
         <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}><DuetIcon name="pencil" size={16} />Изменить</button>
-        <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
-          onClick={() => actions.remove(wish.id)}><DuetIcon name="trash" size={16} />{pending ? "Удаление…" : "Удалить"}</button>
+        {trashBuild ? <TrashMove disabled={pending} onClick={()=>actions.remove(wish.id)} /> : <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
+          onClick={() => actions.remove(wish.id)}><DuetIcon name="trash" size={16} />{pending ? "Удаление…" : "Удалить"}</button>}
       </div>}
     </details>
   </div>;

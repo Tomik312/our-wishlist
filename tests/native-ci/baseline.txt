@@ -13,3 +13,4 @@
 20261222155512_validate_wishlist_item_planned_for.sql
 20261222161003_add_wishlist_item_estimated_price.sql
 20261222161010_validate_wishlist_item_estimated_price.sql
+20261222171139_wish_trash_without_auto_purge.sql
