@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import production from "../playwright.config.mjs";
 
 process.env.OWL_TEST_REACT = "1";
@@ -17,7 +18,7 @@ export default {
     ...production.webServer,
     url: "http://127.0.0.1:4173/our-wishlist/",
     command: "npm run serve:react -- --port 4173 --strictPort --base /our-wishlist/",
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     reuseExistingServer: false
   }
 };

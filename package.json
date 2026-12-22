@@ -15,12 +15,22 @@
     "dev:react": "vite --config react-preview/vite.config.ts",
     "build:react": "tsc -p react-preview/tsconfig.json && vite build --config react-preview/vite.config.ts",
     "test:react": "npm run build:react && playwright test -c react-preview/playwright.config.mjs",
-    "serve:react": "vite preview --config react-preview/vite.config.ts"
+    "serve:react": "vite preview --config react-preview/vite.config.ts",
+    "lint": "eslint scripts tests *.mjs",
+    "format:check": "prettier --check eslint.config.mjs .prettierrc.json",
+    "audit:dependencies": "npm audit --audit-level=high",
+    "audit:lighthouse": "npm run build:react && lhci autorun"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@lhci/cli": "0.18.0",
     "@playwright/test": "1.66.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
     "typescript": "7.1.2",
     "vite": "8.4.5"
   },

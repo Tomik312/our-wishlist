@@ -227,7 +227,7 @@ assert.match(html, /aria-controls="appSidebar"[\s\S]*?aria-expanded="false"/, 'M
 assert.match(html, /function setAppView\(viewName\)/, 'Sidebar navigation must switch between views');
 assert.match(html, /appSidebar\.inert = hiddenOnMobile/, 'Closed mobile drawer must not remain keyboard-focusable');
 assert.match(html, /if \(event\.key !== "Escape"\) return;[\s\S]{0,100}closeAppSidebar\(\);[\s\S]{0,80}closeTransientMenus\(true\)/, 'Escape must close the mobile drawer and restore focus from open popovers');
-const popoverPointerHandler = html.match(/document\.addEventListener\("pointerdown", event => \{([\s\S]*?)\n      \}, true\);/)?.[1] || "";
+const popoverPointerHandler = html.match(/document\.addEventListener\("pointerdown", event => \{([\s\S]*?)\n {6}\}, true\);/)?.[1] || "";
 assert.match(popoverPointerHandler, /#wishlistTools\[open\]/, 'Outside-tap handler must monitor open wishlist popovers');
 assert.match(popoverPointerHandler, /details\.open = false/, 'Outside taps must close open wishlist popovers');
 assert.match(html, /function syncWishlistToolsPopover\(\)[\s\S]*?wishlistToolsPopover\.hidden = !isOpen[\s\S]*?wishlistToolsToggle\.setAttribute\("aria-expanded", String\(isOpen\)\)/, 'The search popover visibility and expanded state must follow the native disclosure state');
@@ -304,7 +304,7 @@ assert.doesNotMatch(html, /id="wishSearch"[^>]*type="search"/, "Search must not 
 
 assert.match(html, /id="shareInviteButton"[\s\S]*?Поделиться/, 'Room invitation must provide a share action');
 assert.match(html, /typeof navigator\.share === "function"[\s\S]*?navigator\.share\(\{ title: "Приглашение в OurWishlist 💗", text: inviteMessage \}\)/, 'Share action must use the native share sheet when available');
-const inviteBuilderMatch = html.match(/function buildInviteMessage\(code\) \{[\s\S]*?\n      \}/);
+const inviteBuilderMatch = html.match(/function buildInviteMessage\(code\) \{[\s\S]*?\n {6}\}/);
 assert.ok(inviteBuilderMatch, 'A dedicated invitation message builder must exist');
 const inviteBuilder = inviteBuilderMatch[0];
 assert.match(inviteBuilder, /Давай вести общий список желаний вместе в OurWishlist/, 'Invite copy must have a clear and friendly opening');
@@ -688,7 +688,7 @@ assert.match(homeMarkup, /<details class="wishlist-tools" id="wishlistTools">[\s
 assert.match(html, /\.app-view \.wish\s*\{[^}]*min-height:\s*54px/s, 'Wish cards must use a more compact row height');
 assert.match(html, /\.app-view \.wish-more-button\s*\{[^}]*border:\s*0 !important[^}]*background:\s*transparent !important[^}]*box-shadow:\s*none !important/s, 'Wish overflow control must not have a highlighted tile');
 assert.match(homeMarkup, /id="homeParticipantList"/, 'Participant avatars and online status must be visible on the home screen');
-assert.match(html, /function renderParticipants\(\)\s*\{\s*const nodes = \[\$\("homeParticipantList"\), \$\("connectionParticipantList"\)\]\.filter\(Boolean\);[\s\S]*?nodes\.forEach\(node => \{[\s\S]*?node\.appendChild\(card\);[\s\S]*?\n      \}/, 'Participant profiles and presence must render in sync on the home and sharing screens');
+assert.match(html, /function renderParticipants\(\)\s*\{\s*const nodes = \[\$\("homeParticipantList"\), \$\("connectionParticipantList"\)\]\.filter\(Boolean\);[\s\S]*?nodes\.forEach\(node => \{[\s\S]*?node\.appendChild\(card\);[\s\S]*?\n {6}\}/, 'Participant profiles and presence must render in sync on the home and sharing screens');
 assert.match(html, /node\.hidden = !isActive;[\s\S]*?node\.setAttribute\("aria-hidden", String\(!isActive\)\);[\s\S]*?node\.inert = !isActive;/, 'View switching must hide and deactivate every inactive view');
 assert.match(html, /#viewWishes\[hidden\],[\s\S]*?#viewConnection\[hidden\]\s*\{\s*display:\s*none !important/s, 'Hidden navigation views must remain hidden despite later layout styles');
 
@@ -760,7 +760,7 @@ assert.match(setupSql, /https\?:\/\/\[\^\/@\?#\[:space:\]\]/, 'New installations
 
 
 
-const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n      \}/);
+const urlNormalizerMatch = html.match(/function normalizeWishUrl\(value\) \{[\s\S]*?\n {6}\}/);
 assert.ok(urlNormalizerMatch, 'A dedicated URL normalizer must exist for unit-level validation');
 const normalizeWishUrl = new Script(`(${urlNormalizerMatch[0]})`).runInNewContext({ URL });
 assert.equal(normalizeWishUrl(""), "", 'A blank wish URL must remain optional');
@@ -793,14 +793,14 @@ assert.match(html, /preferredRoomId && preferredRoomId !== dismissedRoomId[\s\S]
 assert.match(html, /apiCall\("set_active_room", \{ roomId: id \}\)/, 'Selecting a room must persist the active room across devices');
 assert.match(html, /clearInterval\(deletionSyncTimer\)[\s\S]*?deletionSyncTimer = null/, 'Leaving must stop the background deletion-check timer');
 assert.match(html, /const previousChannel = channel;\s*channel = null;[\s\S]*?supabaseClient\.removeChannel\(previousChannel\)/, 'Leaving must detach the local realtime and presence channel');
-const disconnectFunctionMatch = html.match(/async function disconnectFromRoom\(\) \{[\s\S]*?\n      \}/);
+const disconnectFunctionMatch = html.match(/async function disconnectFromRoom\(\) \{[\s\S]*?\n {6}\}/);
 assert.ok(disconnectFunctionMatch, 'The local disconnect routine must exist');
 const disconnectFunction = disconnectFunctionMatch[0];
 assert.doesNotMatch(disconnectFunction, /\.from\(["'](?:wishlist_items|wishlist_rooms|wishlist_members)["']\)/, 'Leaving must not access shared room, membership or wish tables');
 assert.doesNotMatch(disconnectFunction, /\.delete\(|\.update\(|rpc\(/, 'Leaving must not delete or mutate any server-side data');
 assert.match(disconnectFunction, /roomId = null[\s\S]*?wishes = \[\][\s\S]*?roomProfiles = \[\][\s\S]*?presenceUsers = new Set\(\)/, 'Leaving must clear only the local room view and cached participant state');
 
-const restorableMatch = html.match(/function getRestorableRoom\(saved, registeredRooms, dismissedRoomId, activeRoomId\) \{[\s\S]*?\n      \}/);
+const restorableMatch = html.match(/function getRestorableRoom\(saved, registeredRooms, dismissedRoomId, activeRoomId\) \{[\s\S]*?\n {6}\}/);
 assert.ok(restorableMatch, 'Room restoration decision must be a dedicated pure helper');
 const getRestorableRoom = new Script(`(${restorableMatch[0]})`).runInNewContext();
 assert.deepEqual(JSON.parse(JSON.stringify(getRestorableRoom({ roomId: "room-A", inviteCode: "CODE-A" }, [{ room_id: "room-A" }], null))), {
@@ -1015,7 +1015,7 @@ assert.doesNotMatch(html, /mobile-bottom-nav/, "No bottom navigation markup or s
 
 
 
-const sparkleFunctionMatch = html.match(/function sparkleAt\(targetOrRect\) \{[\s\S]*?\n      \}/);
+const sparkleFunctionMatch = html.match(/function sparkleAt\(targetOrRect\) \{[\s\S]*?\n {6}\}/);
 assert.ok(sparkleFunctionMatch, "A dedicated completion particle function must exist");
 function emittedParticles({ compact = false, reduced = false, visibilityState = "visible" } = {}) {
   const particleNodes = [];
@@ -1054,7 +1054,7 @@ assert.equal(emittedParticles({ visibilityState: "hidden" }).length, 0, "Hidden 
 
 // Priority ordering unit checks.
 
-const priorityComparatorMatch = html.match(/function compareWishPriority\(a, b\) \{[\s\S]*?\n      \}/);
+const priorityComparatorMatch = html.match(/function compareWishPriority\(a, b\) \{[\s\S]*?\n {6}\}/);
 assert.ok(priorityComparatorMatch, 'A deterministic wish-priority comparator must exist');
 const compareWishPriority = new Script(`(${priorityComparatorMatch[0]})`).runInNewContext();
 assert.equal(compareWishPriority({ priority: 3 }, { priority: 2 }), -1, 'High priority must sort before normal');

@@ -1,0 +1,5 @@
+# Keep Pages build inputs and generated outputs byte-identical across Windows and Linux.
+/react-preview/index.html text eol=lf
+/index.html text eol=lf
+/react-assets/*.js text eol=lf
+/react-assets/*.css text eol=lf
