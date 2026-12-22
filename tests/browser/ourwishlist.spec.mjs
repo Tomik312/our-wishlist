@@ -1044,7 +1044,7 @@ async function assertToolsPopoverPaint(page) {
   if (layout.mobile && layout.rowTop !== null) {
     expect(layout.panelBottom, "mobile tools must not overpaint wish rows").toBeLessThanOrEqual(layout.rowTop + 1);
   }
-  for (const selector of ["#wishSearch", "#wishFilter", "#wishSort"]) {
+  for (const selector of ["#wishFilter", "#wishSort", ".wish-idea button:first-child"]) {
     const control = page.locator(selector);
     await control.scrollIntoViewIfNeeded();
     const hit = await control.evaluate(el => {
@@ -1064,7 +1064,7 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
     const filter = page.locator("#wishFilter");
 
     await expect(trigger).toBeVisible();
-    await expect(trigger).toHaveAttribute("aria-label", "Фильтр, поиск и сортировка желаний");
+    await expect(trigger).toHaveAttribute("aria-label", "Фильтр, сортировка и идеи желаний");
     await expect(tools).not.toHaveAttribute("open", "");
     await expect(filter).toBeHidden();
     await expect(page.locator("#wishlistSection > .wish-filter-control")).toHaveCount(0);
@@ -1134,8 +1134,8 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
 test("search stays reachable when a mobile keyboard reduces the viewport", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
-    await page.locator("#wishlistTools > summary").click();
     const search = page.locator("#wishSearch");
+    await expect(page.locator("#wishlistTools")).not.toHaveAttribute("open", "");
     await expect(search).toBeVisible();
     await search.focus();
     await expect(search).toBeFocused();
@@ -1993,7 +1993,7 @@ test("list, priority and recent agree for wishes created within one millisecond"
 });
 
 for (const width of [320, 1024]) {
-  test(`random wish at ${width}px only highlights a visible active wish and never writes`, async ({ browser, browserName }) => {
+  test(`idea generator at ${width}px previews, skips and saves only on explicit submit`, async ({ browser, browserName }) => {
     const mobile = width === 320;
     const context = await browser.newContext({
       viewport: { width, height: 800 }, hasTouch: mobile, isMobile: mobile && browserName !== "firefox"
@@ -2004,64 +2004,80 @@ for (const width of [320, 1024]) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
       const tools = page.locator("#wishlistTools");
-      const toggle = tools.locator("summary");
-      const random = page.getByRole("button", { name: "Случайное желание", exact: true });
-      await toggle.click();
-      await expect(random).toBeDisabled();
-      await page.evaluate(() => {
-        const state = window.__ourWishlistTestState;
-        for (const [id, text, done] of [
-          ["pick-me", "Вечер дома", false], ["finished", "Вечер в парке", true], ["outside", "Прогулка", false]
-        ]) state.emitDatabaseChange("INSERT", state.addRemoteWish({ id, text, done }));
-      });
-      const row = page.locator('[data-wish-id="pick-me"].wish');
-      const search = page.locator("#wishSearch");
-      await search.fill("Вечер");
-      await page.locator("#wishSort").selectOption("oldest");
-      await expect(page.locator("#wishList .wish")).toHaveCount(2);
-      await expect(random).toBeEnabled();
+      const toggle = tools.locator("summary"), preview = page.locator("#wishIdeaPreview");
+      const generate = page.getByRole("button", { name: "Придумать желание", exact: true });
+      const again = page.getByRole("button", { name: "Другая идея", exact: true });
+      const use = page.getByRole("button", { name: "В форму добавления", exact: true });
+      const writes = () => page.evaluate(() => window.__ourWishlistTestState.wishWriteCount);
+      const activate = el => mobile ? el.tap() : el.press("Enter");
+      const before = await writes();
+      await activate(toggle); await activate(generate);
+      await expect(preview).not.toBeEmpty();
+      const first = await preview.textContent();
+      await activate(again);
+      await expect(preview).not.toHaveText(first);
+      const second = await preview.textContent();
+      expect(second.trim().length).toBeGreaterThan(5);
       await noHorizontalOverflow(page);
-      const snapshot = () => page.evaluate(() => ({
-        rows: window.__ourWishlistTestState.items, writes: window.__ourWishlistTestState.wishWriteCount
-      }));
-      const before = await snapshot();
-      if (mobile) await random.tap();
-      else { await random.focus(); await page.keyboard.press("Enter"); }
+      // Cancelling must not add anything or retain the preview after reopening.
+      await page.keyboard.press("Escape");
       await expect(tools).not.toHaveAttribute("open", "");
-      await expect(row).toBeFocused();
-      await expect(row).toHaveAttribute("data-preview-target", "");
-      await expect(search).toHaveValue("Вечер");
-      await expect(page.locator("#wishFilter")).toHaveValue("all");
-      await expect(page.locator("#wishSort")).toHaveValue("oldest");
-      expect(await snapshot()).toEqual(before);
-
-      await toggle.click();
-      await page.locator("#wishFilter").selectOption("done");
-      await expect(random).toBeDisabled();
-      await page.locator("#wishFilter").selectOption("all");
-      await search.fill("нет совпадений");
-      await expect(random).toBeDisabled();
-      await search.fill("Вечер");
-      await expect(random).toBeEnabled();
-      await page.evaluate(() => {
-        const state = window.__ourWishlistTestState;
-        const index = state.items.findIndex(item => item.id === "pick-me");
-        state.emitDatabaseChange("DELETE", state.items.splice(index, 1)[0]);
-      });
-      await expect(row).toHaveCount(0);
-      await expect(random).toBeDisabled();
-      await search.fill("");
-      await expect(random).toBeEnabled();
-      await page.evaluate(() => {
-        const state = window.__ourWishlistTestState;
-        const remaining = state.items.find(item => item.id === "outside");
-        remaining.done = true;
-        state.emitDatabaseChange("UPDATE", remaining);
-      });
-      await expect(random).toBeDisabled();
+      await expect(toggle).toBeFocused();
+      expect(await writes()).toBe(before);
+      await activate(toggle); await activate(generate);
+      const title = await preview.textContent();
+      expect([first, second]).not.toContain(title);
+      await activate(use);
+      await expect(tools).not.toHaveAttribute("open", "");
+      await expect(page.locator("#wishInput")).toHaveValue(title);
+      await expect(page.locator("#wishInput")).toBeFocused();
+      expect(await writes()).toBe(before);
+      const customTitle = title + " в субботу";
+      await page.locator("#wishInput").fill(customTitle);
+      const submit = page.locator('#addForm button[type="submit"]');
+      await activate(submit);
+      await expect(page.locator("#wishList .wish-text")).toHaveText([customTitle]);
+      await expect.poll(writes).toBe(before + 1);
     } finally { await context.close(); }
   });
 }
+
+test("idea generator protects an existing draft and rechecks partner changes before save", async ({ page }) => {
+  await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+  await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+  const input = page.locator("#wishInput"), tools = page.locator("#wishlistTools > summary");
+  const generate = page.getByRole("button", { name: "Придумать желание" });
+  const use = page.getByRole("button", { name: "В форму добавления" });
+  const preview = page.locator("#wishIdeaPreview"), hint = page.locator("#wishIdeaHint");
+  const writes = () => page.evaluate(() => window.__ourWishlistTestState.wishWriteCount);
+  async function partnerAdd(title, id) {
+    await page.evaluate(({title, id}) => {
+      const s = window.__ourWishlistTestState;
+      s.emitDatabaseChange("INSERT", s.addRemoteWish({ id, text: title, done: true }));
+    }, { title, id });
+    await expect(page.locator(`#wishList .wish[data-wish-id="${id}"]`)).toBeVisible();
+  }
+  const before = await writes();
+  await page.locator("#addWishToggle").click();
+  await input.fill("Мой черновик");
+  await page.locator("#closeAddWishComposer").click();
+  await tools.click(); await generate.click(); await use.click();
+  await expect(input).toHaveValue("Мой черновик");
+  await expect(hint).toContainText("уже есть черновик");
+  await tools.click(); await page.locator("#addWishToggle").click(); await input.fill("");
+  await page.locator("#closeAddWishComposer").click();
+  await tools.click(); await generate.click();
+  await partnerAdd(await preview.textContent(), "partner-one");
+  await use.click(); await expect(hint).toContainText("уже в списке");
+  await page.getByRole("button", { name: "Другая идея" }).click();
+  const next = await preview.textContent();
+  await use.click(); await expect(input).toHaveValue(next);
+  await partnerAdd(next, "partner-two");
+  await page.locator('#addForm button[type="submit"]').click();
+  await expect(page.locator("#toast")).toContainText("уже в списке");
+  await expect(input).toHaveValue(next);
+  expect(await writes()).toBe(before);
+});
 
 test("250 wishes: clearing search and dashboard links keep distant cards reachable", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
@@ -2092,6 +2108,7 @@ test("250 wishes: clearing search and dashboard links keep distant cards reachab
     await tools.tap();
     await assertToolsPopoverPaint(page);
     await page.locator("#wishSort").selectOption("oldest");
+    await tools.tap();
     await search.fill("Желание 249");
     await expect(rows).toHaveCount(1);
     await expect(distant).toBeVisible();
@@ -2101,6 +2118,7 @@ test("250 wishes: clearing search and dashboard links keep distant cards reachab
     await expect(rows.first()).toContainText("Желание 000");
     await expect(rows.last()).toContainText("Желание 249");
 
+    await tools.tap();
     await page.locator("#wishFilter").selectOption("done");
     await expect(rows).toHaveCount(125);
     await expect(distant).toHaveCount(0);
@@ -2855,7 +2873,7 @@ test("an obsolete local room does not override verified Telegram membership", as
 });
 
 // Duet uses actual room profiles. The action in the vacant slot is not a participant.
-test("Duet: no fabricated member when disconnected or alone; search opens the original filter", async ({ page }) => {
+test("Duet: no fabricated member when disconnected or alone; top search filters without opening tools", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
   await expect(page.getByRole("heading", { name: "Вместе", exact: true })).toBeVisible();
@@ -2869,10 +2887,18 @@ test("Duet: no fabricated member when disconnected or alone; search opens the or
   await page.locator('.sidebar-link[data-view="wishes"]').click();
   await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(1);
   await expect(page.locator("#homeParticipantList").getByRole("button", { name: "Пригласить" })).toBeVisible();
-  await page.getByRole("button", { name: "Найти желание", exact: true }).click();
+  await expect(page.locator("#wishlistTools input")).toHaveCount(0);
+  const search = page.getByRole("textbox", { name: "Поиск по желаниям" });
+  await expect(search).toHaveCount(1);
+  await search.scrollIntoViewIfNeeded();
+  const top = await page.evaluate(() => window.scrollY);
+  await search.click();
   await expect(page.locator("#wishSearch")).toBeFocused();
-  await page.locator("#wishSearch").fill("пикник");
+  await search.fill("пикник");
   await expect(page.locator("#wishList .wish")).toHaveCount(1);
+  await expect(page.locator("#wishSearchStatus")).toHaveText("Найдено: 1");
+  await expect(page.locator("#wishlistTools")).not.toHaveAttribute("open", "");
+  expect(Math.abs(await page.evaluate(() => window.scrollY) - top)).toBeLessThanOrEqual(1);
   await page.keyboard.press("Escape");
   await expect(page.locator("#wishlistTools")).not.toHaveAttribute("open", "");
   await noHorizontalOverflow(page);
@@ -2968,11 +2994,11 @@ for (const nativeGraphemes of [true, false]) {
   });
 }
 
-test("Duet: Escape restores the actual search opener and shrinking the keyboard viewport keeps the field visible", async ({ page }) => {
+test("Duet: top search preserves focus and shrinking the keyboard viewport keeps the field visible", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
   await createConnectedRoom(page);
-  const shortcut = page.locator("#duetFindWish"), summary = page.locator("#wishlistTools > summary");
+  const summary = page.locator("#wishlistTools > summary");
   const search = page.locator("#wishSearch"), url = page.locator("#wishUrlInput");
   async function beforeKeyboard(field) {
     await field.focus();
@@ -2989,15 +3015,16 @@ test("Duet: Escape restores the actual search opener and shrinking the keyboard 
       return r.top >= document.querySelector(".app-topbar").getBoundingClientRect().bottom && r.bottom <= bottom;
     })).toBe(true);
   }
-  await shortcut.press("Enter");
+  await search.click();
   await beforeKeyboard(search);
   await page.setViewportSize({ width: 390, height: 390 });
   await visiblyFocused(search);
   await page.keyboard.press("Escape");
-  await expect(shortcut).toBeFocused();
-  await expect(shortcut).toBeInViewport();
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await expect(page.locator("#wishlistTools")).not.toHaveAttribute("open", "");
   await page.setViewportSize({ width: 390, height: 844 });
-  await summary.press("Enter"); await search.focus(); await page.keyboard.press("Escape");
+  await summary.press("Enter"); await page.locator("#wishFilter").focus(); await page.keyboard.press("Escape");
   await expect(summary).toBeFocused();
   await page.locator("#addWishToggle").click();
   await page.locator("#wishInput").fill("Черновик для проверки");

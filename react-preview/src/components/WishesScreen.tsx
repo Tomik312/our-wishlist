@@ -1,3 +1,4 @@
+import { WishIdeaGenerator } from "./WishIdeaGenerator";
 import { WishComposer } from "./WishComposer";
 import { Dashboard, ListFilters } from "./Dashboard";
 import { DuetIcon } from "./DuetIcon";
@@ -12,15 +13,8 @@ export function WishesScreen() {
         <WishComposer />
         <div className="duet-full-head"><h2 id="wishListTitle" tabIndex={-1}>Все желания</h2></div>
         <details className={"wishlist-tools"} id={"wishlistTools"}>
-          <summary className={"wishlist-tools-toggle"} aria-label={"Фильтр, поиск и сортировка желаний"} aria-expanded={"false"} title={"Настройки списка"}><DuetIcon name="ellipsis" size={22} /></summary>
+          <summary className={"wishlist-tools-toggle"} aria-label={"Фильтр, сортировка и идеи желаний"} aria-expanded={"false"} title={"Настройки списка"}><DuetIcon name="ellipsis" size={22} /></summary>
           <div className={"wishlist-tools-popover"} hidden>
-            <div className={"wish-search"}>
-              <label htmlFor={"wishSearch"}>{"Найти желание"}</label>
-              <div className={"wish-search-control"}>
-                <input id={"wishSearch"} type={"text"} inputMode={"search"} maxLength={500} placeholder={"Начни вводить название…"} autoComplete={"off"} aria-label={"Поиск по желаниям"} />
-                <button id={"wishSearchClear"} className={"wish-search-clear"} type={"button"} aria-label={"Очистить поиск"} title={"Очистить поиск"} hidden><DuetIcon name="close" size={17} /></button>
-              </div>
-            </div>
             <div className={"wish-tools-filter"}>
               <label htmlFor={"wishFilter"}>{"Показывать"}</label>
               <select id={"wishFilter"} aria-label={"Фильтр желаний"}>
@@ -39,12 +33,7 @@ export function WishesScreen() {
                 <option value={"priority-first"}>{"Сначала важные"}</option>
               </select>
             </div>
-            <div className="duet-random-action">
-              <button id="randomWish" type="button" aria-describedby="randomWishHint" disabled>
-                <DuetIcon name="shuffle" size={18} />Случайное желание
-              </button>
-              <small id="randomWishHint">В списке пока нет желаний.</small>
-            </div>
+            <WishIdeaGenerator />
           </div>
         </details>
         <ListFilters />

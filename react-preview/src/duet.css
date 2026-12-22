@@ -44,7 +44,17 @@ html[data-theme] #wishProgress #homeParticipantList .home-participant-state.onli
 .duet-empty-pair button { display:inline-flex; min-height:44px; gap:6px; padding:6px; align-items:center; color:var(--duet-ink); font-weight:650; }
 #viewWishes #progressTrack { position:relative; grid-column:1/-1; box-sizing:border-box; height:3px; padding:0; width:100%; border:0; border-radius:999px; overflow:hidden; background:var(--duet-line); box-shadow:none; }
 #viewWishes #progressFill { width:100%; height:100%; border-radius:inherit; background:var(--duet-meter); transition:transform .23s ease; }
-.duet-home .duet-find { display:flex; align-items:center; gap:13px; width:100%; min-height:54px; padding:11px 16px; border-radius:15px; color:var(--duet-sub); background:var(--duet-field); text-align:start; font-size:16px; }
+.duet-home .duet-find { display:flex; align-items:center; box-sizing:border-box; width:100%; min-height:54px; padding:0 6px 0 16px; border-radius:15px; color:var(--duet-sub); background:var(--duet-field); }
+.duet-find label { display:flex; align-items:center; gap:13px; flex:1; min-width:0; cursor:text; }
+.duet-find svg { flex:none; }
+#viewWishes .duet-find input { flex:1; min-width:0; width:100%; min-height:50px; padding:0; border:0; border-radius:0; outline:0; box-shadow:none; background:transparent; color:var(--duet-fg); font:inherit; font-size:16px; }
+.duet-find input::placeholder { opacity:1; color:var(--duet-sub); }
+.duet-find:focus-within { outline:2px solid var(--duet-ink); outline-offset:2px; }
+.duet-find button { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border-radius:12px; }
+.duet-find button[hidden] { display:none; }
+.duet-search-status { margin:8px 0 0; color:var(--duet-sub); font-size:13px; }
+.duet-search-status:empty { margin:0; }
+#viewWishes[data-searching] :is(.duet-preview-head,.duet-previews,#addWishDisclosure:not([open])) { display:none; }
 .duet-preview-head,.duet-full-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:28px; }
 .duet-preview-head h2,#wishlistSection .duet-full-head h2 { margin:0; color:var(--duet-fg); font:700 25px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:-.045em; }
 .duet-home .duet-all { display:inline-flex; align-items:center; gap:7px; padding:3px 0 3px 10px; min-height:44px; color:var(--duet-sub); font-size:14px; }

@@ -49,7 +49,14 @@ export function Dashboard() {
         <div id="progressFill" style={{ transform: `translateX(${(fraction - 1) * 100}%)` }} /></div>
       <span id="progressNote" className="duet-sr" aria-live="polite">{total ? `Исполнено ${completed} из ${total}` : "Добавьте первую общую мечту"}</span>
     </section>
-    <button className="duet-find" id="duetFindWish" type="button" aria-controls="wishlistTools"><DuetIcon name="search" size={21} />Найти желание</button>
+    <div className="duet-find" role="search" aria-label="Поиск желаний">
+      <label htmlFor="wishSearch"><DuetIcon name="search" size={21} />
+        <input id="wishSearch" type="text" inputMode="search" enterKeyHint="search" maxLength={500}
+          autoComplete="off" placeholder="Найти желание" aria-label="Поиск по желаниям" aria-controls="wishList" />
+      </label>
+      <button id="wishSearchClear" type="button" aria-label="Очистить поиск" hidden><DuetIcon name="close" size={18} /></button>
+    </div>
+    <p id="wishSearchStatus" className="duet-search-status" role="status" />
     <div className="duet-preview-head"><h2>Желания</h2><button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button></div>
     <div className="duet-previews" id="homeHighlights" hidden={!total}>
       <div id="homePriorityGroup" hidden={!priority}>{priority && <PreviewRow id="homePriorityWish" wish={priority} />}</div>
