@@ -2621,14 +2621,23 @@ for (const width of [390, 1280]) {
       await url.press("Enter");
       await expect(row.locator(".wish-link")).toHaveAttribute("href", "https://example.com/wish");
 
-      await edit();
-      await title.fill("Не сохранять");
-      // Cancelling from the keyboard must not scroll an offscreen card into view.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await page.keyboard.press("Escape");
-      await expect(menu).toBeFocused();
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      await expect(row.locator(".wish-text")).toHaveText("Новое название");
+      const paintedScrollY = () => page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.scrollY)))));
+      for (const top of [0, 96]) {
+        await edit();
+        await title.fill("Не сохранять");
+        // Firefox can finish scrolling the newly typed caret into view at the next paint.
+        // Set the reader's scroll *after* that, with the input still focused and offscreen.
+        await paintedScrollY();
+        await page.evaluate(y => window.scrollTo({ top: y, behavior: "instant" }), top);
+        expect(await paintedScrollY()).toBe(top);
+        await expect(title).toBeFocused();
+        expect(await title.evaluate(input => input.getBoundingClientRect().top >= window.innerHeight)).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeFocused();
+        expect(await paintedScrollY()).toBe(top);
+        await expect(row.locator(".wish-text")).toHaveText("Новое название");
+      }
       await edit();
       await row.getByRole("button", { name: "Отменить редактирование" }).click();
       await expect(menu).toBeFocused();
