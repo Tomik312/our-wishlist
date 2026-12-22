@@ -17,7 +17,7 @@
 .memory-description { color:var(--duet-sub); font-size:13px; line-height:1.38; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
 .memory-page > svg { color:var(--duet-sub); }
 #viewMemories .memory-more { display:block; width:auto; min-height:44px; margin:14px auto 0; padding:8px 16px; border:0; border-radius:24px; background:var(--duet-field); color:var(--duet-fg); line-height:1.2; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
-#viewMemories button:focus-visible { outline:2px solid var(--duet-ink); outline-offset:2px; }
+#viewMemories button:focus-visible, .memory-pages > li:focus-visible { outline:2px solid var(--duet-ink); outline-offset:2px; }
 .memory-note { margin:12px 0; padding:24px 18px; border-radius:17px; background:var(--duet-field); text-align:center; color:var(--duet-sub); }
 .memory-note > svg { color:var(--duet-ink); }
 .memory-note h2 { margin:8px 0 5px; font-size:19px; line-height:1.2; color:var(--duet-fg); }

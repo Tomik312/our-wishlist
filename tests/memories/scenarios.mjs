@@ -6,6 +6,35 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
     if(!await link.isVisible() || await link.evaluate(el=>Boolean(el.closest("[inert]")))) await page.locator("#sidebarToggle").click();
     await link.click();
   };
+  for (const width of [390,1280]) test(`album keeps a safe keyboard position after the focused memory disappears at ${width}px`, async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await jump(page,"memories");
+    const screen=page.locator("#viewMemories"), heading=screen.locator("h1"), entries=screen.locator(".memory-page");
+    await page.evaluate(()=>{
+      const s=window.__ourWishlistTestState;
+      for(const text of ["Альбом А","Альбом Б","Альбом В","Альбом Г"]){
+        const row=s.addRemoteWish({text,done:true}); s.emitDatabaseChange("INSERT",row);
+      }
+    });
+    await expect(entries).toHaveCount(4);
+    const revert=text=>page.evaluate(text=>{const s=window.__ourWishlistTestState;
+      const row=s.items.find(r=>r.text===text); row.done=false; s.emitDatabaseChange("UPDATE",row);
+    },text);
+    await heading.focus(); await revert("Альбом А"); await expect(entries).toHaveCount(3);
+    await expect(heading).toBeFocused(); // Never steal focus outside the disappearing row.
+    const middle=entries.filter({hasText:"Альбом В"}); await middle.focus(); await expect(middle).toBeFocused();
+    await revert("Альбом В"); await expect(entries).toHaveCount(2);
+    expect(await page.evaluate(()=>document.activeElement?.tagName), "Focus must not fall through to the document body").not.toBe("BODY");
+    const next=entries.filter({hasText:"Альбом Г"});
+    await expect(next.locator("..")).toBeFocused();
+    await page.keyboard.press("Enter"); await expect(screen).toBeVisible(); // No adjacent action invoked by Enter.
+    await page.keyboard.press("Tab"); await expect(next).toBeFocused();
+    await revert("Альбом Г"); await expect(entries).toHaveCount(1);
+    await expect(entries.first().locator("..")).toBeFocused();
+    await page.keyboard.press("Tab"); await expect(entries.first()).toBeFocused();
+    await revert("Альбом Б"); await expect(entries).toHaveCount(0); await expect(heading).toBeFocused();
+  });
   for (const width of [320,390,1280]) test(`shared memories album at ${width}px opens exact wish and follows the current room`, async({browser,browserName})=>{
     const context=await browser.newContext({viewport:{width,height:844},hasTouch:width<600,isMobile:width<600 && browserName!=="firefox",serviceWorkers:"block"});
     try {

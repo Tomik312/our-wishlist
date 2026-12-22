@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { openSharedAccess, screenProps, useScreen } from "../navigation";
 import { useRoomUi } from "../room-ui";
 import { categories, normalizeCategory } from "../wish-categories";
@@ -12,6 +12,25 @@ function Album({ entries }: { entries: Memory[] }) {
   const [limit, setLimit] = useState(pageSize);
   const list = useRef<HTMLUListElement>(null);
   const nextIndex = useRef<number | null>(null);
+  const removedFocus = useRef<{ next: Element | null; prev: Element | null } | null>(null);
+  const trackRow = useCallback((row: HTMLLIElement | null) => {
+    if (!row) return;
+    // React runs this ref cleanup before removing the focused record from the DOM.
+    return () => {
+      if (row.contains(row.ownerDocument.activeElement)) {
+        removedFocus.current = { next: row.nextElementSibling, prev: row.previousElementSibling };
+      }
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const origin = removedFocus.current;
+    removedFocus.current = null;
+    if (!origin || document.activeElement !== document.body) return;
+    const target = [origin.next, origin.prev].find((item): item is HTMLLIElement =>
+      item instanceof HTMLLIElement && item.parentElement === list.current && item.isConnected);
+    // The row, not its button: a pending Enter must not open another wish.
+    (target ?? document.getElementById("memoriesHeading"))?.focus({ preventScroll: true });
+  }, [entries]);
   useLayoutEffect(() => {
     const index = nextIndex.current;
     nextIndex.current = null;
@@ -26,7 +45,7 @@ function Album({ entries }: { entries: Memory[] }) {
     <ul ref={list} className="memory-pages" aria-label="Исполненные желания">
       {entries.slice(0, limit).map(entry => {
         const category = normalizeCategory(entry.category);
-        return <li key={entry.id}><button type="button" className="memory-page" onClick={()=>openMemory(entry.id)}
+        return <li key={entry.id} tabIndex={-1} ref={trackRow}><button type="button" className="memory-page" onClick={()=>openMemory(entry.id)}
           aria-label={`Открыть желание: ${entry.text}`}>
           <span className="memory-stamp" data-cool={category === "travel" || category === "outdoors" || undefined}>
             <WishCover category={category} done priority={2}/></span>
