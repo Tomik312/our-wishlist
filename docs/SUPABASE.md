@@ -94,3 +94,6 @@ Two additive migrations expand `public.wishlist_items.category_id` and then vali
 ### Shared plan day
 
 `public.wishlist_items.planned_for` is an optional calendar date with no default or backfill. The two forward migrations add the column with a bounded CHECK and validate that CHECK separately, both with a two-second lock timeout. Existing categories, grants, RLS and Realtime publication are unchanged. Roll back the client, not people's assignments. See [calendar release and tests](../tests/plans-fixture/README.md).
+
+### Optional wish estimate (RUB)
+`public.wishlist_items.estimated_price_kopecks` is nullable integer with no default, measured in whole kopecks, constrained to 0…999999999. Add and validate are separate forward migrations with a bounded lock timeout. Zero is distinct from NULL; title/date/category-only clients do not overwrite existing estimates. No grants, policies, publication, storage or payments are introduced. To roll back the client, disable the build flag and retain people's values. See [price rollout and verification](../tests/price-fixture/README.md).

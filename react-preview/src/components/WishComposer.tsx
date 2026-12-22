@@ -1,5 +1,7 @@
 import { usePlans } from "../plan-rollout";
 import { PlanField } from "./WishPlans";
+import {WishPriceField,priceFromField} from "./WishPrice";
+import {usePrices} from "../price-rollout";
 import { useCategories } from "../category-rollout";
 import { CategoryField } from "./WishCategory";
 import { createPortal } from "react-dom";
@@ -14,6 +16,8 @@ export function WishComposer() {
   const dock = useRef<HTMLDivElement>(null);
   const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
   const screen = useScreen();
+  const withPrices = usePrices();
+  const price = useRef<HTMLInputElement>(null);
   const withCategories = useCategories();
   useLayoutEffect(() => { setDockHost(view.current?.closest(".app-main") ?? null); }, []);
   const input = useRef<HTMLInputElement>(null);
@@ -69,7 +73,10 @@ export function WishComposer() {
     event.preventDefault();
     const form = event.currentTarget;
     if (!input.current || !description.current || !priority.current || !url.current) return;
-    const persisted = await submitNewWish(input.current.value, url.current.value, description.current.value, priority.current.value, category.current?.value,date.current?.value);
+    const amount = priceFromField(price.current);
+    if (!amount) return;
+    const persisted = await submitNewWish({title:input.current.value,url:url.current.value,description:description.current.value,
+      priority:priority.current.value,category:category.current?.value,plannedFor:date.current?.value,...amount});
     if (!persisted) return;
     form.reset();
     url.current.value = "";
@@ -106,6 +113,7 @@ export function WishComposer() {
         </label>
         {withCategories && <CategoryField mode="add" inputRef={category} />}
         {withPlans && <PlanField id="wishPlannedFor" inputRef={date} />}
+        {withPrices && <WishPriceField adding inputRef={price}/>}
       </form>
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».

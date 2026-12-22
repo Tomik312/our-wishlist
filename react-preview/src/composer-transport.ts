@@ -1,8 +1,9 @@
-type Save = (title: string, url: string, description: string, priority: string, category?: string, plannedFor?: string) => Promise<boolean>;
+export type WishDraft = {title:string;url:string;description:string;category?:string;plannedFor?:string;estimatedPrice?:number|null};
+type Save = (draft: WishDraft & {priority:string}) => Promise<boolean>;
 let saveWish: Save | undefined;
 export const bindWishComposer = (save: Save) => { saveWish = save; };
-export const submitNewWish: Save = (title, url, description, priority, category, plannedFor) =>
-  saveWish?.(title, url, description, priority, category, plannedFor) ?? Promise.resolve(false);
+export const submitNewWish: Save = draft =>
+  saveWish?.(draft) ?? Promise.resolve(false);
 
 // Read at interaction time; a Realtime update can arrive while a suggestion is open.
 export interface IdeaContext { session: number; titles: string[] }

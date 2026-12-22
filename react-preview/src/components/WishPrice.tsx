@@ -1,0 +1,25 @@
+import {useId,type RefObject} from "react";
+import {editWishPrice,parseWishPrice} from "../wish-price";
+import "./wish-price.css";
+
+export function WishPriceField({inputRef,initial,adding,disabled}:{
+  inputRef: RefObject<HTMLInputElement|null>;initial?:number|null;adding?:boolean;disabled?:boolean;
+}) {
+  const unique = useId();
+  const id = adding ? "wishPriceInput" : unique;
+  return <div className="wish-price-field">
+    <label htmlFor={id}>Примерная цена, ₽</label>
+    <input ref={inputRef} id={id} type="text" inputMode="decimal" maxLength={32}
+      className="wish-price-input" defaultValue={editWishPrice(initial)}
+      autoComplete="off" placeholder="Не указана" disabled={disabled}
+      onInput={e=>{e.currentTarget.setCustomValidity("");e.currentTarget.removeAttribute("aria-invalid");}} />
+  </div>;
+}
+// Validate before calling the controller. An unmounted rollout contributes no field.
+export function priceFromField(field: HTMLInputElement|null): {estimatedPrice?:number|null}|false {
+  if (!field) return {};
+  const value = parseWishPrice(field.value);
+  if (value !== undefined) return {estimatedPrice:value};
+  field.setCustomValidity("Введите сумму от 0 до 9 999 999,99 ₽, не больше двух цифр после запятой.");
+  field.setAttribute("aria-invalid","true");field.focus();field.reportValidity();return false;
+}
