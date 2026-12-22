@@ -21,6 +21,11 @@ export function selectScreen(next: Screen) {
 export function bindScreenNavigation(navigate: (next: Screen) => void) {
   onIntent = navigate;
 }
+// A shortcut may itself disappear as soon as the target opens.
+export function openSharedAccess() {
+  onIntent("connection");
+  document.getElementById("connectionHeading")?.focus({ preventScroll: true });
+}
 export function navigationProps(target: Screen, active: Screen) {
   const selected = target === active;
   return { className: selected ? "sidebar-link is-active" : "sidebar-link",

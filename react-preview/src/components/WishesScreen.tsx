@@ -1,5 +1,5 @@
 import { WishComposer } from "./WishComposer";
-import { Dashboard, WishProgress } from "./Dashboard";
+import { Dashboard, ListFilters } from "./Dashboard";
 import { screenProps, useScreen } from "../navigation";
 
 export function WishesScreen() {
@@ -8,16 +8,8 @@ export function WishesScreen() {
     <section className={"app-view"} id={"viewWishes"} data-app-view={"wishes"} {...screenProps("wishes", screen)}>
       <Dashboard />
       <section className="panel list-card" id="wishlistSection">
-        <WishProgress />
-        <section className={"home-presence"} aria-label={"Участники общего списка"}>
-          <div className={"home-presence-heading"}>
-            <span>{"Вместе"}</span>
-            <span id={"homeParticipantsCount"}>{"0 из 2"}</span>
-          </div>
-          <div className={"home-participants-list"} id={"homeParticipantList"}>
-            <span className={"home-presence-empty"}>{"Участники появятся после входа в общий список"}</span>
-          </div>
-        </section>
+        <WishComposer />
+        <div className="duet-full-head"><h2 id="wishListTitle" tabIndex={-1}>Все желания</h2></div>
         <details className={"wishlist-tools"} id={"wishlistTools"}>
           <summary className={"wishlist-tools-toggle"} aria-label={"Фильтр, поиск и сортировка желаний"} aria-expanded={"false"} title={"Настройки списка"}>{"···"}</summary>
           <div className={"wishlist-tools-popover"} hidden>
@@ -48,10 +40,7 @@ export function WishesScreen() {
             </div>
           </div>
         </details>
-        <div className="wish-list-heading">
-          <h2 id={"wishListTitle"} tabIndex={-1}>{"Желания"}</h2>
-          <WishComposer />
-        </div>
+        <ListFilters />
         <div className={"wish-list"} id={"wishList"} aria-live={"polite"} />
       </section>
     </section>

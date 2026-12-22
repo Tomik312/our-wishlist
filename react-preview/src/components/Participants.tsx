@@ -1,26 +1,48 @@
 import { useState } from "react";
+import { openSharedAccess } from "../navigation";
+import { DuetIcon } from "./DuetIcon";
 import { renderInRegion } from "./renderInRegion";
 
 type Profile = { user_id: string; display_name?: string; photo_url?: string };
 
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+function firstInitial(part: string) {
+  // The iterator fallback consumes a Unicode code point, never half a surrogate pair.
+  const initial = graphemes?.segment(part)[Symbol.iterator]().next().value?.segment ?? part[Symbol.iterator]().next().value ?? "";
+  return /^[\uD800-\uDFFF]$/u.test(initial) ? "" : initial;
+}
+
 function Participant({ profile, online, known }: { profile: Profile; online: boolean; known: boolean }) {
   const [unavailablePhoto, setUnavailablePhoto] = useState<string>();
-  const initials = (profile.display_name || "У").trim().split(" ").filter(Boolean).slice(0, 2)
-    .map(part => part[0] || "").join("").toUpperCase() || "💗";
+  const name = profile.display_name?.trim() || "Участник";
+  const parts = name.split(/\s+/u).slice(0, 2);
+  const initials = parts.map(firstInitial).join("").toUpperCase() || "У";
   return <div className="home-participant">
-    <div className="home-participant-avatar">
+    <div className="home-participant-avatar" aria-hidden="true" data-initials={parts.length}>
       {profile.photo_url && profile.photo_url !== unavailablePhoto
         ? <img src={profile.photo_url} alt="" referrerPolicy="no-referrer" onError={() => setUnavailablePhoto(profile.photo_url)} />
         : initials}
     </div>
     <div className="home-participant-info">
-      <div className="home-participant-name">{profile.display_name || "Участник"}</div>
+      <div className="home-participant-name">{name}</div>
       <div className={"home-participant-state" + (online ? " online" : "")}>{online ? "● Сейчас онлайн" : known ? "Не в приложении" : "Статус недоступен"}</div>
     </div>
   </div>;
 }
 
-export function paintParticipants(host: HTMLElement, profiles: Profile[], online: Set<string>, known: boolean) {
+export function EmptyPair({ connected = false }: { connected?: boolean }) {
+  return <div className="duet-empty-pair"><span>{connected ? "Профили участников пока недоступны" : "Ваш общий список ещё не подключён"}</span>
+    <button type="button" onClick={openSharedAccess}>{connected ? "Общий доступ" : "Подключить список"}<DuetIcon name="arrow" size={15} /></button></div>;
+}
+
+export function paintParticipants(host: HTMLElement, profiles: Profile[], online: Set<string>, known: boolean, connected: boolean) {
+  if (host.id === "homeParticipantList") {
+    renderInRegion(host, profiles.length ? <>
+      {profiles.slice(0, 2).map(profile => <Participant key={profile.user_id} profile={profile} online={online.has(profile.user_id)} known={known} />)}
+      {profiles.length === 1 && <button className="duet-invite" type="button" onClick={openSharedAccess}><span aria-hidden="true"><DuetIcon name="plus" size={23} /></span>Пригласить</button>}
+    </> : <EmptyPair connected={connected} />);
+    return;
+  }
   renderInRegion(host, profiles.length
     ? <>{profiles.map(profile => <Participant key={profile.user_id} profile={profile} online={online.has(profile.user_id)} known={known} />)}</>
     : <div className="home-presence-empty">Участники появятся после подключения общего списка</div>);

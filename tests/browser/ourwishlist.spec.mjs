@@ -552,7 +552,7 @@ test.describe("mobile viewports", () => {
     test(`${width}px portrait: no clipping and original sidebar navigation`, async ({ browser, browserName }, testInfo) => {
       const { context, page } = await newMobilePage(browser, browserName, width);
       try {
-        await expect(page.locator(".premium-hero")).toBeVisible();
+        await expect(page.locator(".duet-home")).toBeVisible();
         await expect(page.locator("#sidebarToggle")).toBeVisible();
         await expect(page.locator(".mobile-bottom-nav")).toHaveCount(0);
         await noHorizontalOverflow(page);
@@ -564,7 +564,7 @@ test.describe("mobile viewports", () => {
   test("landscape: content remains inside the viewport", async ({ browser, browserName }, testInfo) => {
     const { context, page } = await newMobilePage(browser, browserName, 844, 390);
     try {
-      await expect(page.locator(".premium-hero")).toBeVisible();
+      await expect(page.locator(".duet-home")).toBeVisible();
       // At 844 CSS pixels the app intentionally switches to its wide sidebar layout.
       await expect(page.locator(".app-sidebar")).toBeVisible();
       await expect(page.locator("#sidebarToggle")).toBeHidden();
@@ -648,7 +648,7 @@ test("desktop layout keeps the sidebar and has no horizontal overflow", async ({
   await installSafeAppMocks(page);
   await expect(page.locator(".app-sidebar")).toBeVisible();
   await expect(page.locator("#sidebarToggle")).toBeHidden();
-  await expect(page.locator(".premium-hero")).toBeVisible();
+  await expect(page.locator(".duet-home")).toBeVisible();
   await expect(page.locator(".mobile-bottom-nav")).toHaveCount(0);
   await noHorizontalOverflow(page);
   await screenshot(page, testInfo, "desktop-1440x900.png");
@@ -724,12 +724,12 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
   expect(surfaces.connectionPanel).toBe("rgb(28, 28, 34)");
   expect(surfaces.membersPanel).not.toBe("rgb(255, 255, 255)");
   expect(surfaces.connectionParticipant).toBe("rgb(39, 39, 48)");
-  expect(surfaces.homeParticipant).toBe("rgb(39, 39, 48)");
-  expect(surfaces.wishList).toBe("rgb(28, 28, 34)");
+  expect(surfaces.homeParticipant).toBe("rgba(0, 0, 0, 0)");
+  expect(surfaces.wishList).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.topbar).not.toBe("rgb(255, 255, 255)");
 
   await expect(connectionCard.locator(".home-participant-name")).toHaveCSS("color", "rgb(243, 234, 240)");
-  await expect(homeCard.locator(".home-participant-state")).toHaveCSS("color", "rgb(139, 209, 170)");
+  await expect(homeCard.locator(".home-participant-state")).toHaveCSS("color", "rgb(163, 196, 176)");
   await screenshot(page, testInfo, "shared-participants-dark-theme.png");
 
   await toggleThemeFromSidebar(page);
@@ -742,15 +742,15 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
 test("shared visual shell uses our wording and soft block boundaries", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
-  await expect(page.locator("#premiumHeroTitle")).toHaveText("Наше");
-  const heroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
+  await expect(page.locator("#premiumHeroTitle")).toHaveText("Вместе");
+  const heroBorder = await page.locator(".duet-home").evaluate(el => getComputedStyle(el).borderTopColor);
   expect(heroBorder).not.toBe("rgb(255, 255, 255)");
   const shellBorder = await page.locator(".app-shell").evaluate(el => getComputedStyle(el).borderTopColor);
   expect(shellBorder).not.toBe("rgb(255, 255, 255)");
   await screenshot(page, testInfo, "our-space-organic-light.png");
   await toggleThemeFromSidebar(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const darkHeroBorder = await page.locator(".premium-hero").evaluate(el => getComputedStyle(el).borderTopColor);
+  const darkHeroBorder = await page.locator(".duet-home").evaluate(el => getComputedStyle(el).borderTopColor);
   expect(darkHeroBorder).not.toBe("rgb(255, 255, 255)");
   await screenshot(page, testInfo, "our-space-organic-dark.png");
 });
@@ -759,7 +759,7 @@ test("theme toggle changes the welcome hero for both themes", async ({ page }, t
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
   const root = page.locator("html");
-  const hero = page.locator(".premium-hero");
+  const hero = page.locator(".duet-home");
   await expect(root).toHaveAttribute("data-theme", "light");
   const lightTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
   await toggleThemeFromSidebar(page);
@@ -767,9 +767,9 @@ test("theme toggle changes the welcome hero for both themes", async ({ page }, t
   const darkTitle = await hero.locator("h1").evaluate(el => getComputedStyle(el).color);
   const darkBackground = await hero.evaluate(el => getComputedStyle(el).backgroundColor);
   expect(darkTitle).not.toBe(lightTitle);
-  expect(darkBackground).toBe("rgb(28, 28, 34)");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(16, 16, 20)");
-  await expect(page.locator("#homeWishAction")).toHaveCSS("color", "rgb(240, 141, 181)");
+  expect(darkBackground).toBe("rgba(0, 0, 0, 0)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(32, 33, 34)");
+  await expect(page.locator("#homeWishAction")).toHaveCSS("color", "rgb(189, 184, 185)");
   await screenshot(page, testInfo, "welcome-hero-dark-theme.png");
   await toggleThemeFromSidebar(page);
   await expect(root).toHaveAttribute("data-theme", "light");
@@ -910,75 +910,21 @@ test("phone shares its locally saved room with the account registration", async 
   await expect(page.locator("#shareInviteButton")).toBeVisible();
 });
 
-test("floral background motion stays subtle and respects reduced-motion settings", async ({ browser, browserName }, testInfo) => {
+test("Duet rests on a flat surface without continuously animating offscreen decorations", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
-    const garden = page.locator("#ambientGarden");
-    await expect(garden).toBeAttached();
-    await expect(garden).toHaveAttribute("aria-hidden", "true");
-    await expect(garden.locator(".garden-glow")).toHaveCount(2);
-    const glow = garden.locator(".garden-glow-one");
-    const petal = garden.locator(".garden-petal-one");
-    await expect(garden).toHaveCSS("position", "fixed");
-    await expect(garden).toHaveCSS("pointer-events", "none");
-    const layerOrder = await garden.evaluate(el => [
-      Number(getComputedStyle(el).zIndex), Number(getComputedStyle(document.getElementById("appShell")).zIndex)
-    ]);
-    expect(layerOrder[0]).toBeLessThan(layerOrder[1]);
-    // The shell must not paint an opaque layer over the decoration.
-    await expect(page.locator("#appShell")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(glow).toHaveCSS("animation-name", "garden-glide");
-    await expect(petal).toHaveCSS("animation-name", "garden-petal-fall");
-    expect(await garden.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(2);
-
-    await page.evaluate(() => {
-      Object.defineProperty(document, "hidden", { configurable: true, value: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await expect(glow).toHaveCSS("animation-play-state", "paused");
-    await expect(petal).toHaveCSS("animation-play-state", "paused");
-    await page.evaluate(() => {
-      delete document.hidden;
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await expect(glow).toHaveCSS("animation-play-state", "running");
-
-    // Telegram can minimize a Mini App while the WebView itself stays visible.
-    await page.evaluate(() => window.__setTelegramMockActive(false));
-    expect(await page.evaluate(() => document.hidden)).toBe(false);
-    await expect(glow).toHaveCSS("animation-play-state", "paused");
-    await expect(petal).toHaveCSS("animation-play-state", "paused");
-    await page.evaluate(() => window.__setTelegramMockActive(true));
-    await expect(glow).toHaveCSS("animation-play-state", "running");
-
-    const lightColor = await petal.evaluate(el => getComputedStyle(el).backgroundColor);
-    await screenshot(page, testInfo, "mobile-ambient-garden-light.png");
-    await toggleThemeFromSidebar(page);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    expect(await petal.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(lightColor);
-    await screenshot(page, testInfo, "mobile-ambient-garden-dark.png");
-
+    for (const [theme, background] of [["light", "rgb(247, 243, 238)"], ["dark", "rgb(32, 33, 34)"]]) {
+      if (theme === "dark") await toggleThemeFromSidebar(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator("#appShell")).toHaveCSS("background-color", background);
+      await expect(page.locator("#ambientGarden")).toHaveCount(0);
+      const continuous = await page.locator("#viewWishes").evaluate(el =>
+        el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations === Infinity).length);
+      expect(continuous).toBe(0);
+    }
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(glow).toHaveCSS("animation-name", "none");
-    await expect(petal).toHaveCSS("animation-name", "none");
-    await expect(petal).toBeHidden();
+    await expect(page.locator("#progressFill")).toHaveCSS("transition-property", "none");
     await noHorizontalOverflow(page);
-    const desktop = await browser.newPage({ viewport: { width: 1365, height: 900 } });
-    try {
-      await installSafeAppMocks(desktop);
-      const glow = desktop.locator(".garden-glow-one");
-      const petal = desktop.locator(".garden-petal-one");
-      await expect(glow).toHaveCSS("animation-name", "garden-glide");
-      await expect(petal).toHaveCSS("animation-name", "garden-petal-fall");
-      await desktop.locator('.sidebar-link[data-view="connection"]').click();
-      await expect(glow).toHaveCSS("animation-play-state", "paused");
-      await desktop.locator('.sidebar-link[data-view="wishes"]').click();
-      await expect(glow).toHaveCSS("animation-play-state", "running");
-
-      await desktop.emulateMedia({ reducedMotion: "reduce" });
-      await expect(glow).toHaveCSS("animation-name", "none");
-      await expect(petal).toHaveCSS("animation-name", "none");
-    } finally { await desktop.close(); }
   } finally { await context.close(); }
 });
 
@@ -1173,7 +1119,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 });
 
 for (const width of [320, 1280]) {
-  test(`add wish is beside the list title before the first card at ${width}px`, async ({ browser, browserName, page: desktop }) => {
+  test(`Duet add wish is centered before the full list and opens the full-width form at ${width}px`, async ({ browser, browserName, page: desktop }) => {
     const mobile = width === 320 ? await newMobilePage(browser, browserName, width) : null;
     const page = mobile?.page ?? desktop;
     try {
@@ -1200,8 +1146,9 @@ for (const width of [320, 1280]) {
       expect(buttonBox).not.toBeNull();
       expect(titleBox).not.toBeNull();
       expect(wishBox).not.toBeNull();
-      expect(buttonBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width - 1);
-      expect(Math.abs(buttonBox.y + buttonBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(3);
+      const sectionBox = await page.locator("#wishlistSection").boundingBox();
+      expect(Math.abs(buttonBox.x + buttonBox.width / 2 - sectionBox.x - sectionBox.width / 2)).toBeLessThan(2);
+      expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(titleBox.y);
       expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(wishBox.y);
       expect(buttonBox.width).toBeGreaterThanOrEqual(44);
       expect(buttonBox.height).toBeGreaterThanOrEqual(44);
@@ -1214,7 +1161,7 @@ for (const width of [320, 1280]) {
       const formBox = await composer.boundingBox();
       const shiftedWishBox = await firstWish.boundingBox();
       expect(formBox.x).toBeCloseTo(titleBox.x, 0);
-      expect(formBox.x + formBox.width).toBeCloseTo(buttonBox.x + buttonBox.width, 0);
+      expect(formBox.x + formBox.width).toBeCloseTo(sectionBox.x + sectionBox.width, 0);
       expect(formBox.y + formBox.height).toBeLessThanOrEqual(shiftedWishBox.y + 1);
       await page.locator("#closeAddWishComposer").click();
       await expect(trigger).toBeFocused();
@@ -1299,6 +1246,7 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewWishes")).toBeVisible();
   await expect(page.locator("#onboardingTitle")).toHaveText("Записывайте всё, чего хочется");
+  await expect(page.locator("#onboardingDescription")).toContainText("«Добавить желание»");
   await expect(page.locator("#addWishToggle")).toBeVisible();
 
   await page.locator("#onboardingNext").click();
@@ -1736,7 +1684,7 @@ test("mobile wish composer uses three compact rows and the centered header has s
     expect(brandBounds).toBeTruthy();
     expect(Math.abs((brandBounds.x + brandBounds.width / 2) - 160)).toBeLessThanOrEqual(3);
     await expect(brand.locator(".app-topbar-brand-mark")).toBeVisible();
-    await expect(brand.locator("strong")).toHaveText("OurWishlist");
+    await expect(brand.locator("strong")).toHaveText("Наш вишлист");
     await expect(brand.locator(".app-topbar-brand-mark")).toHaveCSS("animation-name", "brand-bloom");
     await expect(brand.locator(".app-topbar-brand-mark")).toHaveCSS("animation-iteration-count", "1");
 
@@ -1869,24 +1817,24 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
 });
 
 
-test("Наше: empty mobile home opens the existing wish composer", async ({ browser, browserName }) => {
+test("Дуэт: empty mobile home opens the existing wish composer", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 320);
   try {
-    await expect(page.getByRole("heading", { name: "Наше", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Вместе", exact: true })).toBeVisible();
     await expect(page.locator("#homeActiveCount")).toHaveText("0");
     await expect(page.locator("#homeDoneCount")).toHaveText("0");
     await expect(page.locator("#homeHighlights")).toBeHidden();
     await noHorizontalOverflow(page);
     await page.keyboard.press("Tab");
     await page.locator("#homeWishAction").focus();
-    await expect(page.locator("#homeWishAction")).toHaveCSS("outline-color", "rgb(152, 61, 99)");
+    await expect(page.locator("#homeWishAction")).toHaveCSS("outline-color", "rgb(128, 71, 91)");
     await page.locator("#homeWishAction").tap();
     await expect(page.locator("#addWishToggle")).toBeHidden();
     await expect(page.locator("#wishInput")).toBeFocused();
   } finally { await context.close(); }
 });
 
-test("Наше: totals, important and recent wishes link to the current list", async ({ browser, browserName }) => {
+test("Дуэт: totals, important and recent wishes link to the current list", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 320);
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -2115,7 +2063,7 @@ test("progress numbers react once to confirmed changes and respect reduced motio
     const done = page.locator("#homeDoneCount");
     const fill = page.locator("#progressFill");
     await expect(fill).toHaveCSS("transition-property", "transform");
-    await expect(count).toHaveText("0/6");
+    await expect(count).toHaveText("0 из 6");
     await expect(done).toHaveText("0");
     await page.evaluate(() => {
       window.__progressMotion = [];
@@ -2133,19 +2081,22 @@ test("progress numbers react once to confirmed changes and respect reduced motio
     await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyUpdateOnce = true; });
     await check.click();
     await expect(page.locator("#toast")).toContainText("Не удалось");
-    await expect(count).toHaveText("0/6");
+    await expect(count).toHaveText("0 из 6");
     expect(await page.evaluate(() => window.__progressMotion)).toEqual([]);
 
     await check.click();
-    await expect(count).toHaveText("1/6");
+    await expect(count).toHaveText("1 из 6");
     await expect(done).toHaveText("1");
-    await expect(fill).toHaveAttribute("style", /scaleX\(0\.17\)/);
+    await expect.poll(() => fill.evaluate(el => {
+      const track = el.parentElement.getBoundingClientRect();
+      return (el.getBoundingClientRect().right - track.left) / track.width;
+    })).toBeCloseTo(1 / 6, 3);
     await expect.poll(() => page.evaluate(() => [...window.__progressMotion].sort())).toEqual(["homeDoneCount", "progressCount"]);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(fill).toHaveCSS("transition-property", "none");
     await check.click();
-    await expect(count).toHaveText("0/6");
+    await expect(count).toHaveText("0 из 6");
     await expect(done).toHaveText("0");
     expect(await page.evaluate(() => [...window.__progressMotion].sort())).toEqual(["homeDoneCount", "progressCount"]);
   } finally { await context.close(); }
@@ -2739,4 +2690,167 @@ test("an obsolete local room does not override verified Telegram membership", as
   const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("our-wishlist-room-v2")));
   expect(persisted.roomId).toBe("verified-room");
   expect(persisted.inviteCode).toBe("ABCDEF1234");
+});
+
+// Duet uses actual room profiles. The action in the vacant slot is not a participant.
+test("Duet: no fabricated member when disconnected or alone; search opens the original filter", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await expect(page.getByRole("heading", { name: "Вместе", exact: true })).toBeVisible();
+  await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(0);
+  await page.locator("#homeParticipantList").getByRole("button", { name: "Подключить список" }).click();
+  await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect(page.locator("#connectionHeading")).toBeFocused();
+  await page.locator("#createRoomButton").click();
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  await page.locator("#sidebarToggle").click();
+  await page.locator('.sidebar-link[data-view="wishes"]').click();
+  await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(1);
+  await expect(page.locator("#homeParticipantList").getByRole("button", { name: "Пригласить" })).toBeVisible();
+  await page.getByRole("button", { name: "Найти желание", exact: true }).click();
+  await expect(page.locator("#wishSearch")).toBeFocused();
+  await page.locator("#wishSearch").fill("пикник");
+  await expect(page.locator("#wishList .wish")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wishlistTools")).not.toHaveAttribute("open", "");
+  await noHorizontalOverflow(page);
+});
+
+test("Duet: two supplied profiles surround progress, retaining independently accessible names", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page,{ simulateCanonicalProfiles: true });
+  await createConnectedRoom(page);
+  const members=page.locator("#homeParticipantList .home-participant");
+  await expect(members).toHaveCount(2);
+  await expect(members.nth(0)).toContainText("Первый аккаунт");
+  await expect(members.nth(1)).toContainText("Второй аккаунт");
+  await expect(page.locator("#homeParticipantList").getByRole("button",{name:"Пригласить"})).toHaveCount(0);
+  const [a,c,b]=await Promise.all([members.first().locator('.home-participant-avatar').boundingBox(),page.locator('#progressCount').boundingBox(),members.last().locator('.home-participant-avatar').boundingBox()]);
+  expect(a.x+a.width).toBeLessThan(c.x); expect(c.x+c.width).toBeLessThan(b.x);
+  expect(Math.abs(a.y-b.y)).toBeLessThanOrEqual(2);
+  await noHorizontalOverflow(page);
+});
+
+test("Duet: one continuous progress track gives the exact fraction for empty and large lists", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installSafeAppMocks(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const meter = page.locator("#progressTrack");
+  const count = page.locator("#progressCount");
+  const assertProgress = async (done, total) => {
+    await expect(count).toHaveText(`${done} из ${total}`);
+    expect(await count.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const ratio = total ? done / total : 0;
+    await expect(meter).toHaveAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+    await expect(meter).toHaveAttribute("aria-valuetext", new RegExp(`^${done} из ${total} `));
+    const metrics = await meter.evaluate(el => {
+      const fill = el.querySelector("#progressFill"), bar = el.getBoundingClientRect(), ink = fill.getBoundingClientRect();
+      const overlap = Math.max(0, Math.min(ink.right, bar.right) - Math.max(ink.left, bar.left));
+      return { relative: overlap / bar.width, height: bar.height, divider: getComputedStyle(el, "::after").backgroundImage,
+        track: getComputedStyle(el).backgroundColor, ink: getComputedStyle(fill).backgroundColor,
+        radius: parseFloat(getComputedStyle(el).borderRadius), fillRadius: parseFloat(getComputedStyle(fill).borderRadius),
+        border: getComputedStyle(el).borderTopWidth, shadow: getComputedStyle(el).boxShadow };
+    });
+    expect(metrics.divider).toBe("none");
+    expect(metrics.relative).toBeCloseTo(ratio, 4);
+    expect(metrics.height).toBe(3);
+    expect(metrics.radius).toBeGreaterThanOrEqual(metrics.height / 2);
+    expect(metrics.fillRadius).toBeGreaterThanOrEqual(metrics.height / 2);
+    expect(metrics.border).toBe("0px"); expect(metrics.shadow).toBe("none");
+    expect(textContrast(metrics.ink, metrics.track)).toBeGreaterThanOrEqual(3);
+    await noHorizontalOverflow(page);
+  };
+  await assertProgress(0, 0);
+  await toggleThemeFromSidebar(page);
+  await assertProgress(0, 0);
+  await toggleThemeFromSidebar(page);
+  await createConnectedRoom(page);
+  for (const done of [0, 133, 250]) {
+    await page.evaluate(done => {
+      const state = window.__ourWishlistTestState;
+      state.items.length = 0;
+      for (let i = 0; i < 250; i++) state.addRemoteWish({ id: `scale-${done}-${i}`, text: `Пример ${i + 1}`, done: i < done });
+      window.__setTelegramMockActive(false);
+      window.__setTelegramMockActive(true);
+    }, done);
+    for (const theme of ["light", "dark"]) {
+      if (await page.locator("html").getAttribute("data-theme") !== theme) await toggleThemeFromSidebar(page);
+      await assertProgress(done, 250);
+    }
+  }
+});
+
+for (const nativeGraphemes of [true, false]) {
+  test(`Duet: long names fit at 320px and initials preserve ${nativeGraphemes ? "graphemes" : "whole Unicode code points"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    if (!nativeGraphemes) await page.addInitScript(() => Object.defineProperty(Intl, "Segmenter", { value: undefined, configurable: true }));
+    await installSafeAppMocks(page);
+    await page.evaluate(() => { window.__ourWishlistTestState.profiles = [
+      { user_id: "ourwishlist-playwright-user", display_name: "👩🏽‍💻 Екатерина-ДлинноеДемонстрационноеИмя" },
+      { user_id: "demo-second", display_name: "ДемонстрационноеИмяБезПробелов" }
+    ]; });
+    await createConnectedRoom(page);
+    const people = page.locator("#homeParticipantList .home-participant");
+    await expect(people).toHaveCount(2);
+    await expect(people.first().locator(".home-participant-avatar")).toHaveText(nativeGraphemes ? "👩🏽‍💻Е" : "👩Е");
+    await expect(people.first().locator(".home-participant-avatar")).toHaveAttribute("aria-hidden", "true");
+    for (const person of await people.all()) {
+      const limits = await person.boundingBox();
+      for (const part of [".home-participant-info", ".home-participant-name", ".home-participant-state"]) {
+        const box = await person.locator(part).boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(limits.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(limits.x + limits.width + 1);
+      }
+    }
+    await noHorizontalOverflow(page);
+  });
+}
+
+test("Duet: Escape restores the actual search opener and shrinking the keyboard viewport keeps the field visible", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page);
+  await createConnectedRoom(page);
+  const shortcut = page.locator("#duetFindWish"), summary = page.locator("#wishlistTools > summary");
+  const search = page.locator("#wishSearch"), url = page.locator("#wishUrlInput");
+  async function beforeKeyboard(field) {
+    await field.focus();
+    // Put the focused control in a real, visible position which the keyboard will cover.
+    await field.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 460, behavior: "instant" }));
+    const r = await field.boundingBox();
+    expect(r.y + r.height).toBeGreaterThan(390); expect(r.y + r.height).toBeLessThan(845);
+  }
+  async function visiblyFocused(field) {
+    await expect(field).toBeFocused();
+    await expect.poll(() => field.evaluate(el => {
+      const r = el.getBoundingClientRect(), vv = window.visualViewport;
+      const bottom = (vv?.offsetTop ?? 0) + (vv?.height ?? innerHeight);
+      return r.top >= document.querySelector(".app-topbar").getBoundingClientRect().bottom && r.bottom <= bottom;
+    })).toBe(true);
+  }
+  await shortcut.press("Enter");
+  await beforeKeyboard(search);
+  await page.setViewportSize({ width: 390, height: 390 });
+  await visiblyFocused(search);
+  await page.keyboard.press("Escape");
+  await expect(shortcut).toBeFocused();
+  await expect(shortcut).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await summary.press("Enter"); await search.focus(); await page.keyboard.press("Escape");
+  await expect(summary).toBeFocused();
+  await page.locator("#addWishToggle").click();
+  await page.locator("#wishInput").fill("Черновик для проверки");
+  await page.locator("#wishUrlToggle").click();
+  await beforeKeyboard(url);
+  await page.setViewportSize({ width: 390, height: 414 });
+  await visiblyFocused(url);
+  // An ordinary small resize while the field is visible must not move the document.
+  await url.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 110, behavior: "instant" }));
+  const before = await page.evaluate(() => window.scrollY);
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(1);
+  await page.locator("#closeAddWishComposer").click();
+  await expect(page.locator("#addWishToggle")).toBeFocused();
+  await page.locator("#addWishToggle").click();
+  await expect(page.locator("#wishInput")).toHaveValue("Черновик для проверки");
 });
