@@ -98,6 +98,8 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
     const testState = {
       items: [],
       wishReads: [],
+      wishInsertCount: 0,
+      wishLookups: [],
       channels: [],
       roomId: null,
       nextWishId: 1,
@@ -179,6 +181,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         if (table !== "wishlist_items") return { data: [], error: null };
         let rows = testState.items.filter(matches);
         if (operation === "select") {
+          if (filters.some(([key]) => key === "id")) {
+            testState.wishLookups.push(Object.fromEntries(filters));
+            if (testState.failWishLookup) return { data: null, error: { code: "42501", message: "Lookup denied" } };
+          }
           rows = rows.map(row => ({ ...row }));
           if (ordering) {
             rows.sort((a, b) => String(a[ordering.column] || "").localeCompare(String(b[ordering.column] || "")) * (ordering.ascending ? 1 : -1));
@@ -193,11 +199,15 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           return { data: rows.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "insert") {
+          if (!Array.isArray(payload)) testState.wishInsertCount += 1;
           if (testState.returnInsertErrorOnce) {
             testState.returnInsertErrorOnce = false;
-            return { data: null, error: { message: "mock starter insert failure" } };
+            return { data: null, error: { code: "23514", message: "mock insert rejection" } };
           }
           const values = Array.isArray(payload) ? payload : [payload];
+          if (values.some(value => value.id && testState.items.some(row => row.id === value.id))) {
+            return { data: null, error: { code: "23505", message: "Duplicate primary key" } };
+          }
           const inserted = values.map(value => ({
             id: "wish-" + testState.nextWishId++,
             created_at: new Date().toISOString(),
@@ -207,6 +217,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }));
           testState.items.push(...inserted);
           inserted.forEach(row => emitDatabaseChange("INSERT", row));
+          if (testState.loseWishInsertReplyOnce) {
+            const empty = testState.loseWishInsertReplyOnce === "empty";
+            testState.loseWishInsertReplyOnce = false;
+            return { data: null, error: empty ? null : { message: "Failed to fetch" } };
+          }
           return { data: inserted.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "update") {
@@ -1315,6 +1330,155 @@ test("first-run onboarding guides the user, persists completion and can be repla
 
 // End-to-end data-flow coverage uses the in-memory Supabase implementation above.
 // It exercises the real UI handlers without writing to the production backend.
+test.describe("wish insert retries", () => {
+  const submit = page => page.locator('#addForm button[type="submit"]');
+  const rowsWithTitle = (page, title) => page.evaluate(text =>
+    window.__ourWishlistTestState.items.filter(item => item.text === text), title);
+  const notifications = page => page.evaluate(() => window.__supabaseMockCalls
+    .map(call => call.options?.body).filter(body => body?.action === "notify" && body.event === "new_wish"));
+  const writes = page => page.evaluate(() => window.__ourWishlistTestState.wishInsertCount);
+
+  async function submitWithoutReply(page, title, mode = true) {
+    await page.evaluate(value => { window.__ourWishlistTestState.loseWishInsertReplyOnce = value; }, mode);
+    await submit(page).click();
+    await expect(page.locator("#wishInput")).toHaveValue(title);
+  }
+
+  test("one lost reply creates only one wish; a later identical submission is separate", async ({ browser, browserName }) => {
+    const { context, page } = await newMobilePage(browser, browserName, 390);
+    try {
+      await createConnectedRoom(page);
+      const title = "Билеты в планетарий";
+      await page.locator("#addWishToggle").tap();
+      await page.locator("#wishInput").fill(title);
+      await submitWithoutReply(page, title);
+      const [first] = await rowsWithTitle(page, title);
+      expect(first).toBeDefined();
+      expect(await notifications(page)).toHaveLength(0);
+
+      // If the original row cannot be verified, no new write is permitted.
+      await page.evaluate(() => { window.__ourWishlistTestState.failWishLookup = true; });
+      await submit(page).click();
+      expect(await writes(page)).toBe(1);
+      await expect(page.locator("#wishInput")).toBeVisible();
+      await expect(page.locator("#wishInput")).toHaveValue(title);
+      expect(await notifications(page)).toHaveLength(0);
+
+      // Another member can change the committed row before the sender retries.
+      await page.evaluate(id => {
+        window.__ourWishlistTestState.failWishLookup = false;
+        window.__ourWishlistTestState.items.find(item => item.id === id).done = true;
+      }, first.id);
+      await submit(page).click();
+      await expect(page.locator("#addWishToggle")).toBeVisible();
+      expect(await writes(page)).toBe(1);
+      expect(await rowsWithTitle(page, title)).toEqual([{ ...first, done: true }]);
+      await expect(page.locator("#wishList .wish").filter({ hasText: title })).toHaveCount(1);
+      expect(await notifications(page)).toHaveLength(1);
+
+      await page.locator("#addWishToggle").tap();
+      await page.locator("#wishInput").fill(title);
+      await submit(page).click();
+      await expect(page.locator("#addWishToggle")).toBeVisible();
+      const rows = await rowsWithTitle(page, title);
+      expect(rows).toHaveLength(2);
+      expect(rows[1].id).not.toBe(first.id);
+      expect(await notifications(page)).toHaveLength(2);
+    } finally { await context.close(); }
+  });
+
+  test("a rejected write can be retried; changing only the draft description starts another wish", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+    await page.locator('.sidebar-link[data-view="wishes"]').click();
+    await page.locator("#addWishToggle").click();
+    const title = "Поездка";
+    await page.locator("#wishInput").fill(title);
+    await page.locator("#wishDescriptionInput").fill("В лес");
+    await page.evaluate(() => {
+      // Some older WebViews expose getRandomValues, but not randomUUID.
+      Object.defineProperty(window.crypto, "randomUUID", { configurable: true, value: undefined });
+      window.__ourWishlistTestState.returnInsertErrorOnce = true;
+    });
+    await submit(page).click();
+    await expect(page.locator("#toast")).toContainText("Не удалось добавить желание");
+    expect(await rowsWithTitle(page, title)).toHaveLength(0);
+    await expect(page.locator("#wishDescriptionInput")).toHaveValue("В лес");
+    await submitWithoutReply(page, title);
+    expect(await rowsWithTitle(page, title)).toHaveLength(1);
+    await expect(page.locator("#toast")).toContainText("Сохранение не подтверждено");
+    await page.locator("#wishDescriptionInput").fill("К морю");
+    await submit(page).click();
+    expect(await rowsWithTitle(page, title)).toHaveLength(1);
+    await expect(page.locator("#wishDescriptionInput")).toHaveValue("К морю");
+    await expect(page.locator("#wishRoomHint")).toContainText("уже сохранено");
+    await expect(submit(page)).toHaveAccessibleName("Добавить отдельное желание");
+    await submit(page).click();
+    await expect(page.locator("#addWishToggle")).toBeVisible();
+    const rows = await rowsWithTitle(page, title);
+    expect(rows.map(row => row.description)).toEqual(["В лес", "К морю"]);
+    for (const row of rows) expect(row.id).toMatch(/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i);
+    expect(rows[1].id).not.toBe(rows[0].id);
+  });
+
+  test("checking an unconfirmed save never resurrects a wish deleted by a partner", async ({ browser, browserName }) => {
+    const { context, page } = await newMobilePage(browser, browserName, 390);
+    try {
+      await createConnectedRoom(page);
+      const title = "Вечер кино";
+      await page.locator("#addWishToggle").tap();
+      await page.locator("#wishInput").fill(title);
+      await submitWithoutReply(page, title, "empty"); // No error, but also no saved ID.
+      const [original] = await rowsWithTitle(page, title);
+      await page.evaluate(id => {
+        const state = window.__ourWishlistTestState;
+        const row = state.items.find(item => item.id === id);
+        state.items = state.items.filter(item => item !== row);
+        state.emitDatabaseChange("DELETE", row);
+      }, original.id);
+      await submit(page).click();
+      expect(await rowsWithTitle(page, title)).toHaveLength(0);
+      expect(await writes(page)).toBe(1);
+      await expect(page.locator("#wishRoomHint")).toContainText("пока не найдено");
+      await expect(submit(page)).toHaveAccessibleName("Отправить желание заново");
+      expect(await notifications(page)).toHaveLength(0);
+
+      // A late original commit and this explicitly approved resend must still
+      // converge on a single ID, without undoing any state of the existing row.
+      await page.evaluate(row => window.__ourWishlistTestState.items.push({ ...row, done: true }), original);
+      await submit(page).click();
+      await expect(page.locator("#addWishToggle")).toBeVisible();
+      expect(await rowsWithTitle(page, title)).toEqual([{ ...original, done: true }]);
+      expect(await notifications(page)).toHaveLength(1);
+    } finally { await context.close(); }
+  });
+
+  test("the same draft is independent after switching rooms", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+    await page.locator('.sidebar-link[data-view="wishes"]').click();
+    await page.locator("#addWishToggle").click();
+    const title = "Встреча в субботу";
+    await page.locator("#wishInput").fill(title);
+    await submitWithoutReply(page, title);
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+    await page.locator("#exitRoomButton").click();
+    await page.locator("#confirmExitRoomButton").click();
+    await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+    await page.locator("#createRoomButton").click();
+    await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+    await page.locator('.sidebar-link[data-view="wishes"]').click();
+    await expect(page.locator("#wishInput")).toHaveValue(title);
+    await submit(page).click();
+    await expect(page.locator("#addWishToggle")).toBeVisible();
+    const rows = await rowsWithTitle(page, title);
+    expect(rows.map(row => row.room_id)).toEqual(["phone-selected-room", "ourwishlist-test-room"]);
+    expect(rows[1].id).not.toBe(rows[0].id);
+    expect((await notifications(page)).map(body => body.roomId)).toEqual(["ourwishlist-test-room"]);
+    expect(await page.evaluate(() => window.__ourWishlistTestState.wishLookups)).toEqual([]);
+  });
+});
+
 test("wish CRUD, priority and completion require confirmed database writes", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
@@ -2457,14 +2621,23 @@ for (const width of [390, 1280]) {
       await url.press("Enter");
       await expect(row.locator(".wish-link")).toHaveAttribute("href", "https://example.com/wish");
 
-      await edit();
-      await title.fill("Не сохранять");
-      // Cancelling from the keyboard must not scroll an offscreen card into view.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await page.keyboard.press("Escape");
-      await expect(menu).toBeFocused();
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      await expect(row.locator(".wish-text")).toHaveText("Новое название");
+      const paintedScrollY = () => page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.scrollY)))));
+      for (const top of [0, 96]) {
+        await edit();
+        await title.fill("Не сохранять");
+        // Firefox can finish scrolling the newly typed caret into view at the next paint.
+        // Set the reader's scroll *after* that, with the input still focused and offscreen.
+        await paintedScrollY();
+        await page.evaluate(y => window.scrollTo({ top: y, behavior: "instant" }), top);
+        expect(await paintedScrollY()).toBe(top);
+        await expect(title).toBeFocused();
+        expect(await title.evaluate(input => input.getBoundingClientRect().top >= window.innerHeight)).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeFocused();
+        expect(await paintedScrollY()).toBe(top);
+        await expect(row.locator(".wish-text")).toHaveText("Новое название");
+      }
       await edit();
       await row.getByRole("button", { name: "Отменить редактирование" }).click();
       await expect(menu).toBeFocused();

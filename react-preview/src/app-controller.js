@@ -353,6 +353,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let busyAction = null;
       let appReady = false;
       let addBusy = false;
+      let pendingWishInsert = null;
+      const defaultRoomHint = elements.wishRoomHint?.textContent || "";
+      const insertPrompts = {
+        verify: ["Проверить сохранение желания", "Сохранение не подтверждено. Нажми ↻, чтобы проверить, появилось ли желание."],
+        missing: ["Отправить желание заново", "Предыдущее желание пока не найдено. Первая отправка ещё может завершиться. Нажми ✓ ещё раз, чтобы отправить желание заново."],
+        separate: ["Добавить отдельное желание", "Предыдущее желание уже сохранено. Нажми ✓ ещё раз, чтобы добавить этот черновик как отдельное желание."],
+        missingSeparate: ["Добавить отдельное желание", "Предыдущее желание пока не найдено, но первая отправка ещё может завершиться. Нажми ✓ ещё раз, чтобы добавить изменённый черновик как отдельное желание."]
+      };
       let copyBusy = false;
       let shareBusy = false;
       let disconnectBusy = false;
@@ -624,19 +632,29 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function createId() {
-        return window.crypto && crypto.randomUUID
-          ? crypto.randomUUID()
-          : "wish-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        if (window.crypto.randomUUID) return window.crypto.randomUUID();
+        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        return Array.from(bytes, (byte, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") +
+          byte.toString(16).padStart(2, "0")).join("");
       }
 
       function makeStarterWishes() {
-        return STARTER_WISHES.map(text => ({ id: createId(), text, done: false, priority: 2 }));
+        return STARTER_WISHES.map(text => ({ text, done: false, priority: 2 }));
       }
 
       function showToast(message) {
         updateExperience({ toast: message, toastVisible: true });
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => updateExperience({ toastVisible: false }), 2200);
+      }
+
+      function currentWishInsert() {
+        if (pendingWishInsert && (pendingWishInsert.room !== roomId || pendingWishInsert.session !== roomSession)) {
+          pendingWishInsert = null;
+        }
+        return pendingWishInsert;
       }
 
       function updateActionButtons() {
@@ -651,16 +669,21 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         elements.wishUrlInput.disabled = addBusy;
         elements.descriptionInput.disabled = addBusy;
         elements.priorityInput.disabled = addBusy;
+        const phase = currentWishInsert()?.phase;
+        const prompt = insertPrompts[phase];
         if (elements.wishRoomHint) {
-          elements.wishRoomHint.hidden = !appReady || Boolean(roomId) || busy || disconnectBusy;
+          const hint = prompt?.[1] || defaultRoomHint;
+          if (elements.wishRoomHint.textContent !== hint) elements.wishRoomHint.textContent = hint;
+          elements.wishRoomHint.hidden = !appReady || (Boolean(roomId) && !prompt) || busy || disconnectBusy;
         }
         const submitGlyph = elements.submit.querySelector("span");
-        if (submitGlyph) {
-          submitGlyph.textContent = addBusy ? "…" : "✓";
-        } else {
-          elements.submit.textContent = addBusy ? "…" : "✓";
-        }
-        elements.submit.setAttribute("aria-label", addBusy ? "Добавляем желание" : "Добавить желание");
+        (submitGlyph || elements.submit).textContent = addBusy ? "…" : phase === "verify" ? "↻" : "✓";
+        const label = addBusy ? (phase === "verify" ? "Проверяем сохранение" : "Добавляем желание")
+          : prompt?.[0] || "Добавить желание";
+        elements.submit.setAttribute("aria-label", label);
+        elements.submit.title = label;
+        if (prompt) elements.submit.setAttribute("aria-describedby", "wishRoomHint");
+        else elements.submit.removeAttribute("aria-describedby");
       }
 
       function setBusy(value, action = null) {
@@ -1490,6 +1513,17 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         window.setTimeout(clear, 350);
       }
 
+      function readWishReceipt(attempt) {
+        return supabaseClient.from("wishlist_items").select("id")
+          .eq("room_id", attempt.room).eq("id", attempt.id).maybeSingle();
+      }
+
+      function requestSeparateOrResend(attempt, draft, found) {
+        attempt.phase = found ? "separate" : draft === attempt.draft ? "missing" : "missingSeparate";
+        attempt.reviewedDraft = draft;
+        showToast(insertPrompts[attempt.phase][1]);
+      }
+
       async function addWish(textValue, urlValue = "", descriptionValue = "", priorityValue = 2) {
         const cleanText = String(textValue || "").trim().slice(0, 500);
         const cleanDescription = String(descriptionValue || "").trim().slice(0, 1200);
@@ -1509,23 +1543,63 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           return false;
         }
         if (addBusy) return false;
+        const session = roomSession;
+        const targetRoomId = roomId;
+        const isCurrent = () => session === roomSession && roomId === targetRoomId;
         setAddBusy(true);
         try {
-          const targetRoomId = roomId;
-          const { data: inserted, error } = await supabaseClient.from("wishlist_items").insert({
+          const row = {
             room_id: targetRoomId, text: cleanText, done: false, url: cleanUrl || null,
             description: cleanDescription || null, priority: cleanPriority
-          }).select("id").maybeSingle();
-          if (error) throw error;
+          };
+          const draft = JSON.stringify(row);
+          let attempt = currentWishInsert();
+          if (attempt?.phase === "verify") {
+            // Read only: a partner may already have edited or deleted the wish.
+            const receipt = await readWishReceipt(attempt);
+            if (!isCurrent()) return false;
+            if (receipt.error) throw receipt.error;
+            if (receipt.data && receipt.data.id !== attempt.id) throw new Error("Неожиданный ответ при проверке желания.");
+            if (!receipt.data || draft !== attempt.draft) {
+              if (receipt.data) void notifyRoom("new_wish", attempt.text);
+              requestSeparateOrResend(attempt, draft, Boolean(receipt.data));
+              return false;
+            }
+          } else {
+            if (attempt && attempt.reviewedDraft !== draft) {
+              // The warning must cover the draft that will actually be sent.
+              requestSeparateOrResend(attempt, draft, attempt.phase === "separate");
+              return false;
+            }
+            const resend = attempt?.phase === "missing"; // explicit, unchanged draft
+            const id = resend ? attempt.id : createId();
+            attempt = { room: targetRoomId, session, draft, text: cleanText, id, phase: "verify" };
+            pendingWishInsert = attempt;
+            let result = await supabaseClient.from("wishlist_items").insert({ ...row, id }).select("id").maybeSingle();
+            if (!isCurrent()) return false;
+            if (resend && result.error?.code === "23505") {
+              // The original POST can still commit after an empty read. Reusing
+              // its UUID prevents a duplicate; never update the existing row.
+              result = await readWishReceipt(attempt);
+            } else if (!resend && /^(?:22|23|42)[A-Z0-9]{3}$/.test(result.error?.code || "")) {
+              // PostgreSQL explicitly rejected this fresh statement. Nothing to reconcile.
+              pendingWishInsert = null;
+            }
+            if (result.error) throw result.error;
+            if (result.data?.id !== id) throw new Error("Сохранение желания не подтверждено.");
+          }
+          if (!isCurrent()) return false;
 
           let refreshFailed = false;
           try {
             await loadRoomItems();
-            if (roomId === targetRoomId) animateWishArrival(inserted?.id);
+            if (isCurrent()) animateWishArrival(attempt.id);
           } catch (refreshError) {
             refreshFailed = true;
             console.error("Желание сохранено, но список не удалось обновить:", refreshError);
           }
+          if (!isCurrent()) return false;
+          pendingWishInsert = null;
           showToast(refreshFailed
             ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
             : "Желание добавлено ✨");
@@ -1533,7 +1607,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           return true;
         } catch (error) {
           console.error(error);
-          showToast("Не удалось добавить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
+          if (isCurrent()) showToast(currentWishInsert()?.phase === "verify"
+            ? "Сохранение не подтверждено. " + getFriendlyError(error, "Нажми ↻, чтобы проверить.")
+            : "Не удалось добавить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
           return false;
         } finally {
           setAddBusy(false);

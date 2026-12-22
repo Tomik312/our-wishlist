@@ -11,6 +11,8 @@
 
 > Основные исправления находятся в `main`. PR #92 и PR #93 прошли CI и слиты. Миграция прав применена и проверена. Обе Edge Functions активны: `ourwishlist-api` version 7, `ourwishlist-telegram` version 24; их live source совпадает с `main`. GitHub Pages после PR #93 успешно развёрнут (run `50708256947`). Post-merge CI для текущего `main` выполняется (run `50708258063` на момент обновления отчёта).
 
+> **Уточнение от 22 декабря 2026 г.** Ниже сохранён исторический аудит PR #92–93; описание vanilla JS и SHA относятся к тому релизу, а не к текущему интерфейсу. После миграции на React + TypeScript текущий срез и доказательства находятся в [PROJECT_STATE.md](../PROJECT_STATE.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [TESTING.md](TESTING.md) и [NEXT_TASKS.md](../NEXT_TASKS.md). Не считать старый production-снимок повторной проверкой текущей сборки.
+
 ## 1. Краткое резюме
 
 OurWishlist — мобильное приложение и Telegram Mini App, построенное на одном HTML-файле с vanilla JavaScript, Supabase Auth/PostgreSQL/Realtime и двумя серверными Edge Functions. Десктопная адаптация вторична.
