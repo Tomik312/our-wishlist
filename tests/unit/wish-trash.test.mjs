@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {TrashController, trashSnapshot} from "../../react-preview/src/wish-trash.ts";
+const row={id:"wish",text:"Прогулка",done:false,priority:3,description:"",url:null,category_id:"travel",planned_for:"2027-01-03",estimated_price_kopecks:0};
+const later=()=>Promise.withResolvers();
+function setup(fn){let room="r",session=1,calls=[],refresh=0;
+ const t=new TrashController({context:()=>({room,session}),rpc:async(name,args)=>{calls.push([name,args]);return name==="wish_trash_available"?{data:true}:fn(name,args);},id:()=>"token",sync:async()=>{refresh++;}});
+ return {t,calls,refresh:()=>refresh,switch:()=>{session++;t.reset();}};
+}
+test("snapshots include zero, optional fields and exact original text",()=>{assert.deepEqual(trashSnapshot(row),{text:"Прогулка",description:null,url:null,done:false,priority:3,category_id:"travel",planned_for:"2027-01-03",estimated_price_kopecks:0});});
+test("no startup RPC; closed panel never loads titles, probe deduplicates",async()=>{const {t,calls}=setup(()=>{throw Error()});await Promise.all([t.probe(),t.probe()]);await t.probe();t.changed();assert.equal(calls.length,1);assert.equal(calls[0][0],"wish_trash_available");});
+test("lost ACK retries exact entry and snapshot, never re-deletes restored row",async()=>{let attempt=0;const {t,calls}=setup(()=>++attempt===1?{error:{}}:{data:"restored"});await t.probe();t.ask(row);await t.move();assert.equal(t.state().retry,true);await t.move();assert.deepEqual(calls[1],calls[2]);assert.equal(calls[1][1].p_entry,"token");assert.equal(t.state().undo,null);});
+test("late response from previous session never leaks titles or creates undo (including same UUID)",async()=>{const wait=later();const {t,switch:reset}=setup(()=>wait.promise);await t.probe();const pending=t.open();reset();wait.resolve({data:[{entry_id:"archived",title:"secret",deleted_at:"2027-01-03T10:00:00Z"}]});await pending;assert.deepEqual(t.state().items,[]);assert.equal(t.state().available,false);});
+test("a conflicting move preserves live item, does not offer Undo",async()=>{const {t}=setup(()=>({data:"conflict"}));await t.probe();t.ask(row);await t.move();assert.equal(t.state().undo,null);assert.equal(t.state().draft,null);assert.match(t.state().notice,/измен/);});
+test("closing the panel invalidates outstanding reads and removes titles",async()=>{const wait=later();const {t}=setup(()=>wait.promise);await t.probe();const req=t.open();t.close();wait.resolve({data:[{entry_id:"entry",title:"do not retain",deleted_at:"2028-01-03"}]});await req;assert.deepEqual(t.state().items,[]);});
+test("undo sends archive entry ID rather than wish id; handles repeated restore",async()=>{const {t,calls}=setup(n=>({data:n==="move_wish_to_trash"?"moved":"restored"}));await t.probe();t.ask(row);await t.move();assert.equal(t.state().undo,"token");await t.restore(t.state().undo);assert.deepEqual(calls.at(-1),["restore_trashed_wish",{p_room:"r",p_entry:"token"}]);assert.equal(t.state().undo,null);});
+test("pagination uses exact raw timestamp and uuid, drops titles on errors",async()=>{const page=Array.from({length:30},(_,i)=>({entry_id:String(i),title:"T",deleted_at:"2028-01-03T00:00:00.123456Z"}));let n=0;const {t,calls}=setup(()=>++n===1?{data:page}:{error:{code:"42501"}});await t.probe();await t.open();assert.equal(t.state().items.length,30);await t.read(true);assert.deepEqual(calls.at(-1)[1],{p_room:"r",p_before:page.at(-1).deleted_at,p_before_id:"29"});assert.deepEqual(t.state().items,[]);});

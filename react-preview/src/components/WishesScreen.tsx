@@ -1,3 +1,5 @@
+import {TrashLink,WishTrash} from "./WishTrash";
+import {trashBuild} from "../trash-rollout";
 import { planBuild } from "../plan-rollout";
 import { useCategories } from "../category-rollout";
 import { CategoryField } from "./WishCategory";
@@ -40,11 +42,13 @@ export function WishesScreen() {
               </select>
             </div>
             <WishIdeaGenerator />
+            {trashBuild && <TrashLink />}
           </div>
         </details>
         <ListFilters extra={withCategories && <button type="button" className="wish-category-clear" id="clearWishCategory" hidden aria-label="Сбросить фильтр категории" />} />
         <div className={"wish-list"} id={"wishList"} aria-live={"polite"} />
       </section>
+      {trashBuild && <WishTrash />}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import {runTrashScenarios} from "../trash-fixture/scenarios.mjs";
 
 
 async function toggleThemeFromSidebar(page) {
@@ -397,6 +398,16 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           },
           async rpc(name, args) {
             supabaseCalls.push({ type: "rpc", name, args });
+            if (window.__trashFixtureRpc && ["wish_trash_available","list_wish_trash","move_wish_to_trash","restore_trashed_wish"].includes(name)) return window.__trashFixtureRpc(name,args);
+            // Shared smoke fixtures exercise the shipped confirmation flow. The dedicated
+            // trash suite models idempotent retry, partner concurrency and recovery separately.
+            if (name === "wish_trash_available") return {data:args.p_room===testState.roomId};
+            if (name === "move_wish_to_trash") {
+              const wish=testState.items.find(w=>w.id===args.p_item && w.room_id===args.p_room);
+              const deleted=await createQuery("wishlist_items").delete().eq("id",args.p_item).eq("room_id",args.p_room).select("id").maybeSingle();
+              if(wish&&deleted.data)(testState.archived??=new Map()).set(args.p_entry,wish);
+              return {data:deleted.data?"moved":"unavailable"};
+            }
             if (name === "create_wishlist_room") {
               testState.roomId = "ourwishlist-test-room";
               return { data: [{ room_id: testState.roomId, invite_code: "WISH123456" }], error: null };
@@ -1651,15 +1662,17 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
 
     await page.evaluate(() => { window.__ourWishlistTestState.returnEmptyDeleteOnce = true; });
     await wish.locator(".wish-more-button").click();
-    await wish.locator(".wish-menu-item.danger").click();
-    await expect(page.locator("#toast")).toContainText("Не удалось удалить желание");
+    await wish.getByRole("button",{name:"В корзину",exact:true}).click();
+    await page.getByRole("dialog").getByRole("button",{name:"Переместить",exact:true}).click();
+    await expect(page.getByRole("status").filter({hasText:"Желание или список недоступны"})).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
       item.text === "Изменённое желание"
     ))).toBe(true);
     await expect(page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" })).toBeVisible();
 
     await wish.locator(".wish-more-button").click();
-    await wish.locator(".wish-menu-item.danger").click();
+    await wish.getByRole("button",{name:"В корзину",exact:true}).click();
+    await page.getByRole("dialog").getByRole("button",{name:"Переместить",exact:true}).click();
     await expect(page.locator("#wishList .wish").filter({ hasText: "Изменённое желание" })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.some(item =>
       item.text === "Изменённое желание"
@@ -2758,14 +2771,18 @@ test("a confirmed delete is not resurrected by an older full response", async ({
       state.missDeleteEvent = true;
     });
     await removed.locator(".wish-more-button").click();
-    await removed.locator(".wish-menu-item.danger").click();
-    await expect(removed).toHaveCount(0);
+    await removed.getByRole("button",{name:"В корзину",exact:true}).click();
+    await page.getByRole("dialog").getByRole("button",{name:"Переместить",exact:true}).click();
+    await expect(removed).toHaveCount(1); // No optimistic removal before the server commits.
     await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseDelete))).toBe(true);
-    await page.evaluate(() => { window.__ourWishlistTestState.holdWishRead = "full"; });
-    await first.locator(".check-button").click();
+    await page.evaluate(() => {
+      window.__ourWishlistTestState.holdWishRead = "full";
+      window.__setTelegramMockActive(false);window.__setTelegramMockActive(true);
+    });
     await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
     await page.evaluate(() => window.__ourWishlistTestState.releaseDelete());
-    await expect(page.locator("#toast")).toContainText("Желание удалено");
+    await expect(page.getByRole("status").filter({hasText:"Желание в корзине"})).toBeVisible();
+    await expect(removed).toHaveCount(0);
     await page.evaluate(async () => {
       window.__ourWishlistTestState.releaseWishRead();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -3324,6 +3341,12 @@ test("startup: metadata arriving after leaving a room cannot restore its code or
 
 
 if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () => {
+  async function expectPriceBelow(link, price) {
+    await expect(price).toBeVisible();
+    expect(await link.evaluate(el => el.nextElementSibling?.classList.contains("wish-price-field"))).toBe(true);
+    const [above, below] = await Promise.all([link.boundingBox(), price.boundingBox()]);
+    expect(below.y).toBeGreaterThanOrEqual(above.y + above.height - 1);
+  }
   for (const [width,theme] of [[320,"dark"],[390,"light"],[1280,"light"]]) test("create, edit, clear, conflict at "+width+" "+theme, async ({page})=>{
     await page.setViewportSize({width,height:820});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
     await page.addInitScript(t=>localStorage.setItem("our-wishlist-theme-v1",t),theme);
@@ -3332,10 +3355,21 @@ if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () 
     const price=page.getByLabel("Примерная цена, ₽",{exact:true});
     await page.locator("#wishInput").fill("Пикник в парке");await page.locator("#wishCategoryInput").selectOption("outdoors");
     await page.locator("#wishPlannedFor").fill("2028-08-03");
+    const disclosure=page.locator("#wishUrlDisclosure"), toggle=page.locator("#wishUrlToggle"), url=page.locator("#wishUrlInput");
+    await expect(url).toBeHidden();await expectPriceBelow(disclosure,price);
+    await toggle.click();await url.fill("https://example.com/picnic");await expectPriceBelow(disclosure,price);
+    await url.press("Tab");await expect(price).toBeFocused();
+    if (width < 400) {
+      await price.fill("1 200,50");await price.blur();
+      await page.locator("#addWishComposer").screenshot({path:test.info().outputPath("price-below-link.png"),animations:"disabled"});
+    }
+    await toggle.click();await expect(url).toBeHidden();await expectPriceBelow(disclosure,price);
+
     await expect(price).toBeVisible(); const box=await price.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
     await price.fill("12,149");await page.locator("#addForm button[type=submit]").click();
     await expect(price).toBeFocused();expect(await page.evaluate(()=>window.__ourWishlistTestState.wishInsertCount)).toBe(0);
     await price.fill("1 200,50");await page.locator("#addForm button[type=submit]").click();
+    await expect(price).toHaveValue("");await expect(url).toHaveValue("");
     const row=page.locator("#wishList .wish").filter({hasText:"Пикник в парке"});
     await expect(row.locator(".wish-price-note")).toHaveText(/≈\s*1\s*200,50\s*₽/);
     await expect(row.locator(".wish-category-tag")).toHaveText("Прогулки");
@@ -3347,7 +3381,10 @@ if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () 
     const cancel=()=>card.getByRole("button",{name:"Отменить редактирование"}).click();
     const partner=(value,emit)=>page.evaluate(({id,value,emit})=>{const s=window.__ourWishlistTestState,w=s.items.find(w=>w.id===id);
       w.estimated_price_kopecks=value;if(emit)s.emitDatabaseChange("UPDATE",w);},{id,value,emit});
-    const p=await edit();await expect(p).toHaveValue("1200,50");await p.fill("0");await save();
+    const p=await edit(), editLink=card.getByLabel("Изменить ссылку желания");
+    await expect(editLink).toHaveValue("https://example.com/picnic");await expectPriceBelow(editLink,p);
+    await editLink.press("Tab");await expect(p).toBeFocused();
+    await expect(p).toHaveValue("1200,50");await p.fill("0");await save();
     await expect(card.locator(".wish-price-note")).toHaveText(/≈\s*0\s*₽/);expect((await data()).estimated_price_kopecks).toBe(0);
     await (await edit()).fill("");await save();await expect(card.locator(".wish-text")).toBeVisible();await expect(card.locator(".wish-price-note")).toHaveCount(0);expect((await data()).estimated_price_kopecks).toBeNull();
     await (await edit()).fill("52");await partner(1340,true);await save();await expect(card.getByLabel("Примерная цена, ₽")).toHaveValue("52");expect((await data()).estimated_price_kopecks).toBe(1340);await cancel();
@@ -3548,7 +3585,8 @@ for (const [width, theme, reducedMotion] of [[320, "light", "reduce"], [390, "da
     // Delete a middle row with the keyboard. Do not select or invoke the
     // adjacent destructive action; focus a neutral row instead.
     await row("b").locator(".wish-more-button").press("Enter");
-    await row("b").getByRole("button", { name: "Удалить", exact:true }).press("Enter");
+    await row("b").getByRole("button", { name: "В корзину", exact:true }).press("Enter");
+    await page.getByRole("dialog").getByRole("button",{name:"Переместить",exact:true}).press("Enter");
     await expect(row("b")).toHaveCount(0);
     await expect(row("c")).toBeFocused();
     await expect(row("c")).toHaveAccessibleName("Третье");
@@ -3659,3 +3697,5 @@ if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
     }finally{await c.close();}
   });
 });
+
+if(process.env.OWL_TRASH_FIXTURE==="1")runTrashScenarios(test,expect,installSafeAppMocks);

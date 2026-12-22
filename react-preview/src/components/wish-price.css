@@ -3,3 +3,4 @@
 #viewWishes .wish-price-field input{min-width:0;width:100%;min-height:44px;font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--duet-line);border-radius:9px;color:var(--duet-fg);background:var(--duet-field)}
 #viewWishes .wish-price-note{display:block;font-variant-numeric:tabular-nums;margin:2px 0}
 #viewWishes .wish-price-input[aria-invalid=true]{outline:2px solid var(--duet-ink)}
+#wishUrlDisclosure[open] + .wish-price-field{margin-block-start:9px}

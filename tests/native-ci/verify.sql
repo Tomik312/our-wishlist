@@ -24,3 +24,25 @@ select 'partner-ok' from public.wishlist_items where id='00000000-0000-4000-8000
 set request.jwt.claim.sub='00000000-0000-4000-8000-000000000003';
 select 'outsider-ok' where not exists(select 1 from public.wishlist_items)
  and not exists(select 1 from public.wishlist_rooms) and not exists(select 1 from public.wishlist_members);
+
+-- Verify the private archive is restorable before dump AND after cold restore.
+-- Roll back so both checks see the same archived fixture and the dump contains it.
+begin;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
+select room_id from public.wishlist_members limit 1 \gset
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000003';
+select 'trash-private-ok' where not exists(select 1 from public.list_wish_trash(:'room_id'))
+ and public.restore_trashed_wish(:'room_id','00000000-0000-4000-8000-000000000097')='unavailable';
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
+select 'trash-snapshot-ok' where exists(
+ select 1 from public.list_wish_trash(:'room_id') where entry_id='00000000-0000-4000-8000-000000000097'
+ and title='Synthetic archived fixture')
+ and not exists(select 1 from public.wishlist_items where id='00000000-0000-4000-8000-000000000098');
+select 'trash-restore-ok' where public.restore_trashed_wish(:'room_id','00000000-0000-4000-8000-000000000097')='restored';
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000002';
+select 'trash-fields-ok' from public.wishlist_items where id='00000000-0000-4000-8000-000000000098' and room_id=:'room_id'
+ and text='Synthetic archived fixture' and description='Saved note' and priority=3 and done
+ and url='https://example.test/fixture' and category_id='culture' and planned_for=DATE '2028-02-29'
+ and estimated_price_kopecks=0 and created_at=TIMESTAMPTZ '2026-01-02T03:04:05.123456Z'
+ and not exists(select 1 from public.list_wish_trash(:'room_id'));
+rollback;
