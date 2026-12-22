@@ -1176,7 +1176,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 });
 
 for (const width of [320, 1280]) {
-  test(`Duet add wish is centered before the full list and opens the full-width form at ${width}px`, async ({ browser, browserName, page: desktop }) => {
+  test(`Duet heart-plus add action docks safely at bottom right and opens the full-width form at ${width}px`, async ({ browser, browserName, page: desktop }) => {
     const mobile = width === 320 ? await newMobilePage(browser, browserName, width) : null;
     const page = mobile?.page ?? desktop;
     try {
@@ -1196,19 +1196,39 @@ for (const width of [320, 1280]) {
       const firstWish = page.locator("#wishList .wish").first();
       await expect(firstWish).toBeVisible();
       await expect(trigger).toHaveCount(1);
-      await title.scrollIntoViewIfNeeded();
-      const [buttonBox, titleBox, wishBox] = await Promise.all([
-        trigger.boundingBox(), title.boundingBox(), firstWish.boundingBox()
-      ]);
-      expect(buttonBox).not.toBeNull();
-      expect(titleBox).not.toBeNull();
-      expect(wishBox).not.toBeNull();
+      await expect(trigger).toHaveText("Добавить");
+      await expect(trigger).toHaveAccessibleName("Добавить желание");
+      await expect(trigger.locator("svg")).toHaveAttribute("aria-hidden", "true");
+      await expect(trigger.locator("path")).toHaveAttribute("d", /ZM12 8.4v5.5/);
+      // A Telegram bottom inset reserves extra room for the home indicator.
+      await page.evaluate(() => document.documentElement.style.setProperty("--tg-content-safe-area-inset-bottom", "24px"));
+      await page.evaluate(() => window.scrollTo({top:0, behavior:"instant"}));
+
+
+      await expect(trigger).toBeInViewport({ ratio: 1 });
       const sectionBox = await page.locator("#wishlistSection").boundingBox();
-      expect(Math.abs(buttonBox.x + buttonBox.width / 2 - sectionBox.x - sectionBox.width / 2)).toBeLessThan(2);
-      expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(titleBox.y);
-      expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(wishBox.y);
-      expect(buttonBox.width).toBeGreaterThanOrEqual(44);
+      const buttonBox = await trigger.boundingBox();
+      expect(buttonBox.width).toBeCloseTo(124, 0);
       expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+      expect(sectionBox.x + sectionBox.width - buttonBox.x - buttonBox.width).toBeCloseTo(0, 0);
+      expect(await page.evaluate(() => innerHeight) - buttonBox.y - buttonBox.height).toBeGreaterThanOrEqual(34);
+      await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight, behavior:"instant"}));
+      const lastWish = page.locator("#wishList .wish").last();
+      const last = await lastWish.boundingBox();
+      const dock = await page.locator(".wish-action-dock").boundingBox();
+      expect(last.y + last.height).toBeLessThanOrEqual(dock.y + 1);
+      expect((await trigger.boundingBox()).y).toBeCloseTo(buttonBox.y, 0);
+      const toggle = page.locator("#wishlistTools > summary");
+      await toggle.click(); await expect(trigger).toBeHidden();
+      await toggle.click(); await expect(trigger).toBeVisible();
+      const menu = firstWish.locator(".wish-more-button");
+      await menu.click(); await expect(trigger).toBeHidden();
+      await page.keyboard.press("Escape"); await expect(trigger).toBeVisible();
+      const search = page.locator("#wishSearch");
+      await search.fill("пикник"); await expect(trigger).toBeHidden();
+      await page.locator("#wishSearchClear").click(); await expect(trigger).toBeHidden();
+      await search.blur(); await expect(trigger).toBeVisible();
+      const titleBox = await title.boundingBox();
       await noHorizontalOverflow(page);
 
       await trigger.press("Enter");
@@ -1303,12 +1323,12 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewWishes")).toBeVisible();
   await expect(page.locator("#onboardingTitle")).toHaveText("Записывайте всё, чего хочется");
-  await expect(page.locator("#onboardingDescription")).toContainText("«Добавить желание»");
-  await expect(page.locator("#addWishToggle")).toBeVisible();
+  await expect(page.locator("#onboardingDescription")).toContainText("«Добавить» внизу справа");
+  await expect(page.locator("#addWishToggle")).toBeInViewport({ ratio: 1 });
 
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#onboardingTitle")).toHaveText("Выделяйте самые желанные идеи");
-  await expect(page.locator("#addWishToggle")).toBeVisible();
+  await expect(page.locator("#addWishToggle")).toBeHidden();
 
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#onboardingTitle")).toHaveText("Смотрите, как мечты сбываются");

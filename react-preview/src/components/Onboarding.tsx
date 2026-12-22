@@ -1,12 +1,12 @@
 import { experienceAction, useExperience } from "../experience";
 import { DuetIcon } from "./DuetIcon";
 
-const stepMarks = ["leaf", "users", "pencil", "flag", "check"] as const;
+const stepMarks = ["leaf", "users", "heartPlus", "flag", "check"] as const;
 
 export function Onboarding() {
   const { coach } = useExperience();
   const last = coach.index === coach.total - 1;
-  return <div className="onboarding-overlay is-intro" id="onboardingOverlay" hidden={!coach.open} aria-hidden={!coach.open}>
+  return <div className="onboarding-overlay is-intro" id="onboardingOverlay" data-shows-add={coach.open && coach.index === 2 ? "" : undefined} hidden={!coach.open} aria-hidden={!coach.open}>
     <div className="onboarding-dim" aria-hidden="true" />
     <div className="onboarding-spotlight" id="onboardingSpotlight" aria-hidden="true" />
     <section className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
