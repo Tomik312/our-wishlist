@@ -1,3 +1,4 @@
+import { keepFocusedWishFieldVisible } from "./keyboard-viewport";
 import { paintWishList } from "./components/WishList";
 import { paintParticipants } from "./components/Participants";
 import { selectScreen, bindScreenNavigation } from "./navigation";
@@ -97,19 +98,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (firstLink) firstLink.focus();
       }
 
-      const ambientGarden = $("ambientGarden");
       function isAppInactive() {
         return document.hidden || telegram?.isActive === false;
-      }
-      function syncAmbientMotion() {
-        ambientGarden.toggleAttribute("data-paused", isAppInactive() || appViews.wishes.hidden);
       }
 
       function setAppView(viewName) {
         if (!appViews[viewName]) return;
         selectScreen(viewName);
         closeAppSidebar();
-        syncAmbientMotion();
         window.scrollTo({ top: 0, behavior: "instant" });
       }
 
@@ -222,16 +218,28 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           syncSidebarAccessibility();
         });
       }
+      keepFocusedWishFieldVisible(appViews.wishes, document.querySelector(".app-topbar"));
+      const wishSearchShortcut = $("duetFindWish");
+      let wishlistToolsOpener = null;
       const wishlistTools = $("wishlistTools");
       const wishlistToolsToggle = wishlistTools ? wishlistTools.querySelector(":scope > summary") : null;
       const wishlistToolsPopover = wishlistTools ? wishlistTools.querySelector(":scope > .wishlist-tools-popover") : null;
       function syncWishlistToolsPopover() {
         if (!wishlistTools || !wishlistToolsPopover) return;
         const isOpen = wishlistTools.open;
+        if (!isOpen) wishlistToolsOpener = null;
         wishlistToolsPopover.hidden = !isOpen;
         if (wishlistToolsToggle) wishlistToolsToggle.setAttribute("aria-expanded", String(isOpen));
       }
       if (wishlistTools) wishlistTools.addEventListener("toggle", syncWishlistToolsPopover);
+      wishSearchShortcut.addEventListener("click", () => {
+        // Focus in the same user gesture so a real iOS keyboard may open.
+        if (!wishlistTools) return;
+        wishlistToolsOpener = wishSearchShortcut;
+        wishlistTools.open = true;
+        syncWishlistToolsPopover();
+        elements.searchInput.focus();
+      });
       syncWishlistToolsPopover();
 
       function closeTransientMenus(restoreFocus = false) {
@@ -239,12 +247,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const activeOwner = document.activeElement && document.activeElement.closest
           ? document.activeElement.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure")
           : null;
+        const shortcut = activeOwner === wishlistTools ? wishlistToolsOpener : null;
         const openDetails = [...document.querySelectorAll(selector)];
         openDetails.forEach(details => {
           details.open = false;
           if (details.id === "wishlistTools") syncWishlistToolsPopover();
         });
-        if (restoreFocus && activeOwner) {
+        if (restoreFocus && shortcut?.isConnected) {
+          shortcut.focus();
+        } else if (restoreFocus && activeOwner) {
           const summary = activeOwner.querySelector(":scope > summary");
           if (summary) summary.focus({ preventScroll: true });
         }
@@ -279,7 +290,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-      syncAmbientMotion();
       function getCurrentTelegramId() {
         const telegramId = telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.user
           ? telegram.initDataUnsafe.user.id
@@ -296,10 +306,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const isLight = document.documentElement.dataset.theme === "light";
         try {
           if (typeof telegram.setHeaderColor === "function") {
-            telegram.setHeaderColor(isLight ? "#fff5f8" : "#101014");
+            telegram.setHeaderColor(isLight ? "#f7f3ee" : "#202122");
           }
           if (typeof telegram.setBackgroundColor === "function") {
-            telegram.setBackgroundColor(isLight ? "#fff5f8" : "#101014");
+            telegram.setBackgroundColor(isLight ? "#f7f3ee" : "#202122");
           }
         } catch (error) {
           console.warn("Не удалось обновить цвета Telegram:", error);
@@ -314,7 +324,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         updateExperience({ dark: isDark });
 
         const themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.content = isDark ? "#101014" : "#fff5f8";
+        if (themeColor) themeColor.content = isDark ? "#202122" : "#f7f3ee";
         applyTelegramTheme();
 
         if (options.persist !== false) {
@@ -416,7 +426,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         },
         {
           icon: "✧", kicker: "ШАГ 2 · ДОБАВЛЯЙТЕ МЕЧТЫ", title: "Записывайте всё, чего хочется",
-          description: "Нажмите «Добавить мечту», укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
+          description: "Нажмите «Добавить желание», укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
           view: "wishes", target: "#addWishToggle"
         },
         {
@@ -524,7 +534,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           description = "Общий список уже подключён. Здесь можно посмотреть участников и скопировать или отправить код приглашения. Все изменения видны обоим.";
         }
         if (onboardingStepIndex === 2 && !roomId) {
-          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить мечту», укажите название и при желании добавьте описание, ссылку или приоритет.";
+          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить желание», укажите название и при желании добавьте описание, ссылку или приоритет.";
         }
         if (onboardingStepIndex === 3 && !visibleCoachTarget(elements.list.querySelector(".wish-more-button:not([aria-disabled=true])"))) {
           description = visibleCoachTarget($("wishPriorityInput"))
@@ -731,6 +741,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function updateConnectionUI(connected) {
+        if (!roomProfiles.length) renderParticipants();
         updateRoomUi({
           status: connected ? "Подключено 💗" : "Не подключено",
           phase: connected ? "connected" : "idle",
@@ -1057,7 +1068,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
         for (const id of ["homeParticipantList", "connectionParticipantList"]) {
           const node = $(id);
-          if (node) paintParticipants(node, profiles, presenceUsers, presenceReady);
+          if (node) paintParticipants(node, profiles, presenceUsers, presenceReady, Boolean(roomId));
         }
       }
 
@@ -1192,7 +1203,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       // Merge the two signals: a single real return needs one up-to-date full snapshot.
       let wasInactive = isAppInactive();
       function syncAppActivity() {
-        syncAmbientMotion();
         const inactive = isAppInactive();
         if (inactive === wasInactive) return;
         wasInactive = inactive;

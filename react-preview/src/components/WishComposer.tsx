@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import { DuetIcon } from "./DuetIcon";
 import { submitNewWish } from "../composer-transport";
 
 export function WishComposer() {
@@ -40,7 +41,7 @@ export function WishComposer() {
     id="addWishDisclosure" ref={view} onToggle={handleToggle}>
     <summary className="add-wish-toggle" id="addWishToggle" ref={trigger}
       aria-expanded={expanded} aria-controls="addWishComposer" hidden={expanded}>
-      <span className="add-wish-plus" aria-hidden="true">✿</span><span>Добавить мечту</span>
+      <DuetIcon name="pencil" size={20} /><span>Добавить желание</span>
     </summary>
     <section className="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
       <form className="add-form" id="addForm" aria-label="Добавить желание" onSubmit={submit}>

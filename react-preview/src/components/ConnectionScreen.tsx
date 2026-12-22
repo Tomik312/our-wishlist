@@ -8,7 +8,7 @@ export function ConnectionScreen() {
   const offline = useOffline() && ui.connected;
   return <section className="app-view" id="viewConnection" data-app-view="connection" {...screenProps("connection", screen)}>
     <header className="page-heading">
-      <p className="page-eyebrow">СИНХРОНИЗАЦИЯ</p><h1>Общий доступ</h1>
+      <p className="page-eyebrow">СИНХРОНИЗАЦИЯ</p><h1 id="connectionHeading" tabIndex={-1}>Общий доступ</h1>
       <p>Подключите второго участника и делитесь желаниями</p>
     </header>
     <section className="panel connection-card" aria-label="Подключение общего списка">

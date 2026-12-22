@@ -1,0 +1,90 @@
+/* «Дуэт»: the home is a single, quiet surface. Keep existing sheets, editor,
+   menu semantics and Telegram safe areas; their transport does not change. */
+:root { --duet-bg:#f7f3ee; --duet-available:#36704d; --duet-fg:#27262b; --duet-sub:#625f61; --duet-line:#d8d1cc; --duet-field:#e9e3df; --duet-pink:#ecd0d1; --duet-ink:#80475b; --duet-meter:#9e6075; --duet-left:#e7cbc6; --duet-left-ink:#754654; --duet-right:#454a48; --duet-right-ink:#f3eee1; }
+:root[data-theme="dark"] { --duet-bg:#202122; --duet-available:#a3c4b0; --duet-fg:#f5f0e9; --duet-sub:#bdb8b9; --duet-line:#454347; --duet-field:#2e3031; --duet-pink:#55414a; --duet-ink:#e8b4bf; --duet-meter:#c88897; --duet-left:#5a4349; --duet-left-ink:#f2ccd0; --duet-right:#ced1c9; --duet-right-ink:#363b3a; }
+html[data-theme] body, html[data-theme] #appShell, html[data-theme] #appShell .app-main, html[data-theme] #appShell .app-topbar { background:var(--duet-bg) !important; color:var(--duet-fg); }
+html[data-theme] #appShell { border:0 !important; box-shadow:none !important; }
+html[data-theme] #appShell .app-topbar { box-shadow:none !important; border:0 !important; backdrop-filter:none; }
+html[data-theme] #appShell .app-topbar-brand { color:var(--duet-fg); gap:5px; }
+html[data-theme] #appShell .app-topbar-brand-mark { width:17px; height:18px; flex-basis:17px; color:var(--duet-ink); background:none; box-shadow:none; border:0; }
+html[data-theme] #sidebarToggle, #appShell .duet-share { align-items:center; justify-content:center; width:44px; height:44px; min-height:44px; margin:0; padding:0; border:0 !important; background:transparent !important; color:var(--duet-fg) !important; box-shadow:none !important; }
+#appShell .duet-share { display:grid; position:absolute; inset-inline-end:calc(12px + var(--our-safe-area-right)); top:calc(7px + var(--our-safe-area-top)); border-radius:12px; cursor:pointer; }
+.duet-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.duet-home, #viewWishes .duet-full-head, #viewWishes .duet-list-filters { color:var(--duet-fg); }
+.duet-home { margin:0; padding:0; min-width:0; }
+.duet-home button, .duet-list-filters button { color:inherit; font:inherit; border:0; background:none; touch-action:manipulation; cursor:pointer; }
+#appShell .duet-home button:focus-visible, #appShell .duet-list-filters button:focus-visible, #appShell .duet-share:focus-visible { outline:2px solid var(--duet-ink) !important; outline-offset:3px; }
+.duet-intro > p { margin:0 0 10px; font-size:11px; font-weight:700; line-height:1.2; text-transform:uppercase; letter-spacing:.14em; color:var(--duet-sub); }
+.duet-intro h1 { margin:0; color:var(--duet-fg); font:700 clamp(42px,12.5vw,53px)/1.07 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:-.065em; }
+#viewWishes .duet-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr); align-items:start; column-gap:3px; row-gap:18px; position:relative; margin:28px 0 25px; padding:0; border:0; box-shadow:none; background:none; }
+#homeParticipantList { display:contents; }
+html[data-theme] #wishProgress #homeParticipantList .home-participant, #wishProgress .duet-invite { display:flex; flex-direction:column; align-items:center; gap:0; min-width:0; width:100%; min-height:0; padding:0; border:0 !important; border-radius:0; color:var(--duet-fg) !important; background:none !important; box-shadow:none !important; text-align:center; }
+#homeParticipantList .home-participant:first-child { grid-column:1; grid-row:1; }
+#homeParticipantList .home-participant:nth-child(2), #wishProgress .duet-invite { grid-column:3; grid-row:1; }
+html[data-theme] #wishProgress #homeParticipantList .home-participant-avatar, #wishProgress .duet-invite > span { display:grid; place-items:center; box-sizing:border-box; width:clamp(50px,16vw,66px); height:clamp(50px,16vw,66px); flex:none; overflow:hidden; border:0; border-radius:50%; margin:0 0 8px; background:var(--duet-left) !important; color:var(--duet-left-ink) !important; box-shadow:none !important; font:400 29px/1 Georgia,"Times New Roman",serif; }
+html[data-theme] #wishProgress #homeParticipantList .home-participant:nth-child(2) .home-participant-avatar { background:var(--duet-right) !important; color:var(--duet-right-ink) !important; }
+#homeParticipantList .home-participant-avatar img { width:100%; height:100%; object-fit:cover; }
+#homeParticipantList .home-participant-info { width:100%; min-width:0; max-width:100%; grid-template-columns:minmax(0,1fr); }
+#homeParticipantList .home-participant-name { width:100%; min-width:0; max-width:100%; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow:hidden; }
+#homeParticipantList .home-participant-state { white-space:normal; min-width:0; }
+html[data-theme] #wishProgress #homeParticipantList .home-participant-avatar[data-initials="2"] { font-size:clamp(20px,5.8vw,25px); }
+html[data-theme] #wishProgress #homeParticipantList .home-participant-name, #wishProgress .duet-invite { color:var(--duet-fg) !important; font-size:15px; font-weight:650; line-height:1.3; overflow-wrap:anywhere; }
+html[data-theme] #wishProgress #homeParticipantList .home-participant-state { display:block; margin-top:3px; color:var(--duet-sub) !important; font-size:11px; line-height:1.3; overflow-wrap:anywhere; }
+#wishProgress .duet-invite > span { color:var(--duet-ink) !important; background:transparent !important; border:1px dashed var(--duet-ink); }
+html[data-theme] #wishProgress #homeParticipantList .home-participant-state.online { color:var(--duet-available) !important; }
+#homeParticipantList .home-participant { position:relative; }
+#homeParticipantList .home-participant::after { content:""; position:absolute; top:clamp(25px,8vw,33px); width:clamp(10px,6vw,32px); height:1px; background:var(--duet-line); }
+#homeParticipantList .home-participant:first-child::after { left:calc(50% + clamp(28px,8vw,33px) + 6px); }
+#homeParticipantList .home-participant:nth-child(2)::after { right:calc(50% + clamp(28px,8vw,33px) + 6px); }
+.duet-count { align-self:start; grid-column:2; grid-row:1; max-width:100%; padding-top:clamp(10px,4.2vw,18px); text-align:center; }
+.duet-count strong { display:block; max-width:100%; white-space:nowrap; color:var(--duet-fg); font-weight:700; line-height:1.05; font-size:clamp(19px,6.3vw,28px); letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+.duet-count strong[data-wide] { font-size:clamp(15px,4.2vw,20px); }
+.duet-count > span { display:block; margin-top:5px; font-size:13px; color:var(--duet-sub); }
+.duet-empty-pair { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 10px; grid-column:1/-1; grid-row:2; color:var(--duet-sub); text-align:center; font-size:14px; }
+.duet-empty-pair button { display:inline-flex; min-height:44px; gap:6px; padding:6px; align-items:center; color:var(--duet-ink); font-weight:650; }
+#viewWishes #progressTrack { position:relative; grid-column:1/-1; box-sizing:border-box; height:3px; padding:0; width:100%; border:0; border-radius:999px; overflow:hidden; background:var(--duet-line); box-shadow:none; }
+#viewWishes #progressFill { width:100%; height:100%; border-radius:inherit; background:var(--duet-meter); transition:transform .23s ease; }
+.duet-home .duet-find { display:flex; align-items:center; gap:13px; width:100%; min-height:54px; padding:11px 16px; border-radius:15px; color:var(--duet-sub); background:var(--duet-field); text-align:start; font-size:16px; }
+.duet-preview-head,.duet-full-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:28px; }
+.duet-preview-head h2,#wishlistSection .duet-full-head h2 { margin:0; color:var(--duet-fg); font:700 25px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:-.045em; }
+.duet-home .duet-all { display:inline-flex; align-items:center; gap:7px; padding:3px 0 3px 10px; min-height:44px; color:var(--duet-sub); font-size:14px; }
+.duet-previews[hidden] { display:none !important; }
+.duet-preview-row { position:relative; border-bottom:1px solid var(--duet-line); }
+.duet-preview-row button { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; min-height:76px; margin:0; padding:14px 0 33px; text-align:start; font-size:18px; font-weight:650; letter-spacing:-.025em; line-height:1.28; overflow-wrap:anywhere; }
+.duet-preview-row button svg { flex:none; color:var(--duet-sub); }
+.duet-preview-meta { position:absolute; bottom:11px; left:0; pointer-events:none; display:inline-flex; align-items:center; gap:6px; margin-top:6px; color:var(--duet-sub); font-size:13px; line-height:1.25; }
+.duet-preview-meta::before { content:""; display:inline-block; box-sizing:border-box; width:6px; height:6px; border:1px solid currentColor; border-radius:50%; }
+.duet-preview-meta[data-level="3"] { color:var(--duet-ink); }
+.duet-preview-meta[data-level="3"]::before { width:6px; height:6px; border:0; border-radius:1px; background:currentColor; transform:rotate(45deg); }
+.duet-preview-meta[data-level="done"]::before { background:currentColor; }
+.duet-previews > :last-child .duet-preview-row:last-child { border-bottom-color:transparent; }
+html[data-theme] #viewWishes #wishlistSection { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0; width:100%; padding:0 !important; margin:0; background:none !important; border:0 !important; box-shadow:none !important; border-radius:0; overflow:visible; }
+#viewWishes #wishlistSection::before,#viewWishes #wishlistSection::after { display:none; }
+#viewWishes #wishlistSection > #addWishDisclosure { grid-column:1/-1; width:100%; padding:0; margin:25px auto 26px; }
+#viewWishes #wishlistSection #addWishToggle { position:static; display:flex; width:min(250px,100%) !important; max-width:100%; min-height:56px; height:auto; gap:9px; justify-content:center; align-items:center; margin:0 auto; padding:12px 25px; border:0 !important; border-radius:999px; background:var(--duet-pink) !important; color:var(--duet-fg) !important; box-shadow:none !important; font-size:16px; }
+#viewWishes #wishlistSection #addWishToggle::before,#viewWishes #wishlistSection #addWishToggle::after { display:none; }
+#viewWishes #wishlistSection #addWishToggle[hidden] { display:none !important; }
+#viewWishes #wishlistSection .duet-full-head { grid-area:2/1/3/2; margin:0; padding-top:14px; }
+#viewWishes #wishlistSection #wishlistTools { position:relative; grid-area:2/2/3/3; justify-self:end; inset:auto; margin:14px 0 0; width:auto; }
+#viewWishes #wishlistSection .wishlist-tools-toggle { width:44px; min-width:44px; height:44px; min-height:44px; padding:0; background:transparent; color:var(--duet-sub); border:0; box-shadow:none; }
+#viewWishes .duet-list-filters { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; column-gap:12px; row-gap:2px; margin:2px 0 5px; }
+.duet-list-filters button { display:inline-flex; align-items:center; gap:5px; min-height:44px; padding:4px 2px; color:var(--duet-ink); font-size:13px; }
+.duet-list-filters button:disabled { cursor:default; color:var(--duet-sub); }
+html[data-theme] #viewWishes #wishList { grid-column:1/-1; padding:0; gap:0; border:0 !important; border-radius:0; background:transparent !important; box-shadow:none !important; }
+html[data-theme] #viewWishes #wishList > .wish { padding:9px 0; border:0 !important; border-bottom:1px solid var(--duet-line) !important; border-radius:0; background:transparent !important; box-shadow:none !important; }
+html[data-theme] #viewWishes #wishList > .wish:not([data-preview-target])::before,html[data-theme] #viewWishes #wishList > .wish::after { display:none; }
+html[data-theme] #viewWishes #wishList .wish-description,html[data-theme] #viewWishes #wishList .wish.done .wish-text { color:var(--duet-sub) !important; }
+html[data-theme] #viewWishes #wishList .wish-text { font-size:16px; color:var(--duet-fg); }
+@media (max-width:760px) {
+  #appShell:not(.sidebar-open) #appSidebar { box-shadow:none !important; }
+  #appShell .app-content { padding-inline:max(23px,var(--our-safe-area-left)) max(23px,var(--our-safe-area-right)); padding-top:42px; }
+  #viewWishes #wishlistSection { grid-template-columns:minmax(0,1fr) auto !important; }
+}
+@media (min-width:761px) {
+  #viewWishes { max-width:700px; margin-inline:auto; }
+  #viewWishes .duet-home { width:100%; max-width:660px; margin:0 auto; }
+  #viewWishes #wishlistSection { max-width:660px; margin-inline:auto; }
+  .duet-pair .duet-count strong { font-size:31px; }
+  #appShell .duet-share { top:50%; transform:translateY(-50%); }
+}
+@media (prefers-reduced-motion:reduce) { #viewWishes #progressFill { transition:none; } }

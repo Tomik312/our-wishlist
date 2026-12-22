@@ -1,5 +1,8 @@
-import { useEffect, useRef } from "react";
-import { dashboardActions, useDashboard } from "../dashboard";
+import { useEffect, useId, useRef } from "react";
+import { dashboardActions, useDashboard, type WishPreview } from "../dashboard";
+
+import { DuetIcon } from "./DuetIcon";
+import { EmptyPair } from "./Participants";
 
 function useProgressMotion(total: number, completed: number) {
   const ref = useRef<HTMLElement>(null);
@@ -22,61 +25,44 @@ function useProgressMotion(total: number, completed: number) {
   return ref;
 }
 
+function PreviewRow({ wish, id }: { wish: WishPreview; id?: string }) {
+  const statusId = useId();
+  const priority = wish.done ? "Исполнено" : wish.priority === 3 ? "Очень хочется" : wish.priority === 1 ? "Когда-нибудь" : "В планах";
+  return <div className="duet-preview-row">
+    <button id={id} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={statusId} onClick={() => dashboardActions.openWish(wish)}>{wish.text}<DuetIcon name="chevron" size={17} /></button>
+    <span id={statusId} className="duet-preview-meta" data-level={wish.done ? "done" : wish.priority}>{priority}</span>
+  </div>;
+}
+
 export function Dashboard() {
   const { total, completed, priority, recent } = useDashboard();
-  const completedRef = useProgressMotion(total, completed);
-  return <section className="premium-hero" aria-labelledby="premiumHeroTitle">
-    <div className="premium-hero-header">
-      <span className="home-glyph" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 20s-8-4.9-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.1-8 10-8 10Z" />
-        </svg>
-      </span>
-      <div className="premium-hero-copy"><h1 id="premiumHeroTitle">Наше</h1><p>Вишлист для двоих</p></div>
-      <button className="home-control home-action" id="homeWishAction" type="button" onClick={dashboardActions.openList}>
-        {total ? "К желаниям" : "Новая мечта"}
-      </button>
-    </div>
-    <div className="home-stats" aria-label="Состояние общего списка">
-      <button className="home-control home-stat" id="homeActiveFilter" type="button" disabled={total === completed}
-        onClick={() => dashboardActions.filter("active")}><strong id="homeActiveCount">{total - completed}</strong><span>Активных</span></button>
-      <button className="home-control home-stat" id="homeDoneFilter" type="button" disabled={!completed}
-        onClick={() => dashboardActions.filter("done")}><strong id="homeDoneCount" ref={completedRef}>{completed}</strong><span>Выполнено</span></button>
-    </div>
-    <div className={"home-highlights" + (!priority || !recent.length ? " home-highlights-single" : "")} id="homeHighlights" hidden={!total}>
-      <div className="home-highlight" id="homePriorityGroup" hidden={!priority}>
-        <h2>В приоритете</h2>
-        <button className="home-control home-preview" id="homePriorityWish" type="button" hidden={!priority} data-wish-id={priority?.id}
-          onClick={() => dashboardActions.openWish(priority)}>{priority?.text}</button>
-      </div>
-      <div className="home-highlight" hidden={!recent.length}>
-        <h2>Недавние</h2>
-        <div id="homeRecentList">
-          {recent.map(wish => <button key={wish.id} className="home-control home-preview" type="button" data-wish-id={wish.id}
-            onClick={() => dashboardActions.openWish(wish)}>{wish.text}</button>)}
-        </div>
-      </div>
+  const progressRef = useProgressMotion(total, completed);
+  const fraction = total ? completed / total : 0;
+  const percent = Math.round(fraction * 100);
+  return <section className="duet-home" aria-labelledby="premiumHeroTitle">
+    <div className="duet-intro"><p>Общий список</p><h1 id="premiumHeroTitle">Вместе</h1></div>
+    <section className="duet-pair" id="wishProgress" aria-label="Участники и общий прогресс">
+      <span className="duet-sr">Участники: <span id="homeParticipantsCount">0 из 2</span></span>
+      <div id="homeParticipantList"><EmptyPair /></div>
+      <div className="duet-count"><strong id="progressCount" data-wide={total >= 100 || undefined} ref={progressRef}>{completed} из {total}</strong><span>исполнено</span></div>
+      <div id="progressTrack" role="progressbar" aria-label="Доля исполненных желаний" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${completed} из ${total} желаний выполнено (${percent}%)`}>
+        <div id="progressFill" style={{ transform: `translateX(${(fraction - 1) * 100}%)` }} /></div>
+      <span id="progressNote" className="duet-sr" aria-live="polite">{total ? `Исполнено ${completed} из ${total}` : "Добавьте первую общую мечту"}</span>
+    </section>
+    <button className="duet-find" id="duetFindWish" type="button" aria-controls="wishlistTools"><DuetIcon name="search" size={21} />Найти желание</button>
+    <div className="duet-preview-head"><h2>Желания</h2><button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button></div>
+    <div className="duet-previews" id="homeHighlights" hidden={!total}>
+      <div id="homePriorityGroup" hidden={!priority}>{priority && <PreviewRow id="homePriorityWish" wish={priority} />}</div>
+      <div id="homeRecentList">{recent.map(wish => <PreviewRow key={wish.id} wish={wish} />)}</div>
     </div>
   </section>;
 }
 
-export function WishProgress() {
+export function ListFilters() {
   const { total, completed } = useDashboard();
-  const progressRef = useProgressMotion(total, completed);
-  const percent = total ? Math.round(completed / total * 100) : 0;
-  const note = !total ? "Добавьте первую общую мечту"
-    : completed === total ? "Все желания исполнились — время создавать новые воспоминания"
-      : `Уже ${percent}% желаний стали реальностью`;
-
-  return <div className="wish-progress" id="wishProgress" aria-label="Сбывается вместе">
-    <div className="progress-top">
-      <span className="progress-title">Сбывается вместе</span>
-      <span className="progress-count" id="progressCount" ref={progressRef}>{completed}/{total}</span>
-    </div>
-    <div className="progress-track" id="progressTrack" role="progressbar" aria-label="Доля исполненных желаний"
-      aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${completed} из ${total} желаний выполнено (${percent}%)`}>
-      <div className="progress-fill" id="progressFill" style={{ transform: `scaleX(${percent / 100})` }} />
-    </div>
-    <p className="progress-note" id="progressNote" aria-live="polite">{note}</p>
+  const ref = useProgressMotion(total, completed);
+  return <div className="duet-list-filters" aria-label="Быстрые фильтры">
+    <button id="homeActiveFilter" type="button" disabled={total === completed} onClick={() => dashboardActions.filter("active")}>Активные <strong id="homeActiveCount">{total - completed}</strong></button>
+    <button id="homeDoneFilter" type="button" disabled={!completed} onClick={() => dashboardActions.filter("done")}>Исполнено <strong id="homeDoneCount" ref={ref}>{completed}</strong></button>
   </div>;
 }

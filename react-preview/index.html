@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fff5f8">
+  <meta name="theme-color" content="#f7f3ee">
   <script id="themePreferenceBootstrap">
     (() => {
       try {
@@ -11,7 +11,7 @@
         const theme = savedTheme === "dark" ? "dark" : "light";
         document.documentElement.dataset.theme = theme;
         const themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.content = theme === "light" ? "#fff5f8" : "#101014";
+        if (themeColor) themeColor.content = theme === "light" ? "#f7f3ee" : "#202122";
       } catch (_) {
         document.documentElement.dataset.theme = "light";
       }

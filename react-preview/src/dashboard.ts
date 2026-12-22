@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
-type Preview = { id: string | number; text: string };
+export type WishPreview = { id: string | number; text: string; done: boolean; priority: number };
+type Preview = WishPreview;
 type Summary = {
   total: number;
   completed: number;
@@ -26,11 +27,11 @@ export function bindDashboard(onShow: typeof show, onOpen: typeof open) {
   open = onOpen;
 }
 function samePreview(a?: Preview, b?: Preview) {
-  return a?.id === b?.id && a?.text === b?.text;
+  return a?.id === b?.id && a?.text === b?.text && a?.done === b?.done && a?.priority === b?.priority;
 }
 
-function copyPreview({ id, text }: Preview): Preview {
-  return { id, text };
+function copyPreview({ id, text, done, priority }: Preview): Preview {
+  return { id, text, done, priority };
 }
 
 export function updateDashboard(next: Summary) {

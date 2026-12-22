@@ -1,3 +1,5 @@
+import { openSharedAccess } from "../navigation";
+import { DuetIcon } from "./DuetIcon";
 import { NetworkBanner } from "./SystemMessages";
 import { Sidebar } from "./Sidebar";
 import { WishesScreen } from "./WishesScreen";
@@ -11,12 +13,12 @@ export function AppShell() {
       <button className={"sidebar-backdrop"} id={"sidebarBackdrop"} type={"button"} aria-label={"Закрыть боковое меню"} inert />
       <div className={"app-main"}>
         <header className={"app-topbar"}>
-          <button className={"sidebar-toggle"} id={"sidebarToggle"} type={"button"} aria-label={"Открыть меню"} aria-controls={"appSidebar"} aria-expanded={"false"}>{"☰"}</button>
+          <button className={"sidebar-toggle"} id={"sidebarToggle"} type={"button"} aria-label={"Открыть меню"} aria-controls={"appSidebar"} aria-expanded={"false"}><DuetIcon name="menu" /></button>
           <div className={"app-topbar-brand"} aria-label={"OurWishlist"}>
-            <span className={"app-topbar-brand-mark"} aria-hidden={"true"}>{"✿"}</span>
-            <strong>{"OurWishlist"}</strong>
-            <span className={"app-topbar-brand-heart"} aria-hidden={"true"}>{"♡"}</span>
+            <span className="app-topbar-brand-mark" aria-hidden="true"><DuetIcon name="leaf" size={17} /></span>
+            <strong>Наш вишлист</strong>
           </div>
+          <button type="button" className="duet-share" aria-label="Открыть общий доступ" onClick={openSharedAccess}><DuetIcon name="share" size={21} /></button>
         </header>
         <NetworkBanner />
         <div className={"app-content"}>
