@@ -1,0 +1,9 @@
+# Copied alone into a new temporary directory. Not a hosted Supabase project.
+project_id = "owl-ci-local"
+[db]
+port = 55437
+major_version = 17
+[db.migrations]
+enabled = false
+[db.seed]
+enabled = false
