@@ -7,7 +7,7 @@ import { bindDashboard, updateDashboard } from "./dashboard";
 import { bindWishComposer } from "./composer-transport";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
-import { compareWishes, summarizeWishes } from "./wish-order";
+import { compareWishes, randomWishIds, pickWishId, summarizeWishes } from "./wish-order";
 import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sync";
 
     (() => {
@@ -50,6 +50,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         closeAddWish: $("closeAddWishComposer"),
         sidebarWishCount: $("sidebarWishCount"),
         filterSelect: $("wishFilter"),
+        randomWish: $("randomWish"), randomWishHint: $("randomWishHint"),
         sortSelect: $("wishSort"),
         searchInput: $("wishSearch"),
         searchClear: $("wishSearchClear"),
@@ -377,6 +378,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       const pendingWishActions = new Set();
       const pendingDeletes = new Map();
       const recentlyCompletedWishIds = new Set();
+      let randomChoices = [];
       let editingWishId = null;
       let editingBaseline = null;
       let currentUserId = null;
@@ -731,11 +733,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function renderListLoading(message = "Загружаем ваши желания…") {
+        syncRandomWish([], "Список загружается.");
         paintWishList(elements.list, { kind: "loading", message });
         elements.list.setAttribute("aria-busy", "true");
       }
 
       function renderListError(message = "Проверь подключение и попробуй открыть приложение снова.") {
+        syncRandomWish([], "Список пока недоступен.");
         paintWishList(elements.list, { kind: "error", message });
         elements.list.setAttribute("aria-busy", "false");
       }
@@ -770,9 +774,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           elements.searchInput.value = "";
           setWishFilter(filter);
         }
+        revealRenderedWish(wishId);
+      }
+
+      function revealRenderedWish(wishId) {
         window.clearTimeout(previewTargetTimer);
         previewTarget?.removeAttribute("data-preview-target");
-        const target = wishId && Array.from(elements.list.children).find(row => row.dataset.wishId === wishId);
+        const target = wishId && Array.from(elements.list.children).find(row => row.dataset.wishId === String(wishId));
         previewTarget = target || null;
         if (previewTarget) {
           previewTarget.setAttribute("data-preview-target", "");
@@ -866,6 +874,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
       }
 
+      function syncRandomWish(visible, unavailableReason) {
+        randomChoices = editingWishId ? [] : randomWishIds(visible, pendingWishActions);
+        elements.randomWish.disabled = !randomChoices.length;
+        elements.randomWishHint.textContent = unavailableReason || (editingWishId
+          ? "Сначала закончи редактирование."
+          : randomChoices.length ? "Из видимых невыполненных желаний."
+            : "Нет доступных невыполненных желаний в этой выборке.");
+      }
+
       function render() {
         updateSearchClearButton();
         if (elements.sidebarWishCount) elements.sidebarWishCount.textContent = String(wishes.length);
@@ -873,6 +890,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
         const searchTerm = activeWishSearch.trim().toLocaleLowerCase();
         if (!wishes.length) {
+          syncRandomWish([], "В списке пока нет желаний.");
           paintWishList(elements.list, {
             kind: "empty", initial: true, icon: "🌷", title: "Пока пусто…",
             message: "Добавьте желание, которое хотите исполнить вместе."
@@ -887,6 +905,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           return matchesFilter && (!searchTerm ||
             (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm));
         }));
+        syncRandomWish(visibleWishes);
         if (!visibleWishes.length) {
           paintWishList(elements.list, {
             kind: "empty", initial: false,
@@ -1962,6 +1981,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
       }
 
+      elements.randomWish.addEventListener("click", () => {
+        const id = pickWishId(randomChoices);
+        if (id === undefined) return;
+        closeTransientMenus();
+        revealRenderedWish(id);
+      });
       elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.searchInput.addEventListener("input", () => {
