@@ -39,6 +39,12 @@ export function WishesScreen() {
                 <option value={"priority-first"}>{"Сначала важные"}</option>
               </select>
             </div>
+            <div className="duet-random-action">
+              <button id="randomWish" type="button" aria-describedby="randomWishHint" disabled>
+                <DuetIcon name="shuffle" size={18} />Случайное желание
+              </button>
+              <small id="randomWishHint">В списке пока нет желаний.</small>
+            </div>
           </div>
         </details>
         <ListFilters />

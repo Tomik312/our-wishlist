@@ -31,6 +31,15 @@ export function compareWishes(a: Orderable, b: Orderable, mode: SortMode): numbe
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+// Only choose from the rendered view. Never reorder wishes or change their state.
+export function randomWishIds<T extends Pick<SyncedWish, "id" | "done">>(visible: readonly T[], pending: ReadonlySet<string>) {
+  return visible.filter(wish => !wish.done && !pending.has(wish.id)).map(wish => wish.id);
+}
+
+export function pickWishId(ids: readonly string[], random = Math.random): string | undefined {
+  return ids.length ? ids[Math.floor(random() * ids.length)] : undefined;
+}
+
 export function summarizeWishes<T extends Orderable>(wishes: readonly T[]) {
   let priority: T | undefined;
   let completed = 0;

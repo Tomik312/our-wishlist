@@ -98,6 +98,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
     const testState = {
       items: [],
       wishReads: [],
+      wishWriteCount: 0,
       wishInsertCount: 0,
       wishLookups: [],
       channels: [],
@@ -179,6 +180,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           return { data: matches(room) ? [projectColumns(room, columns)] : [], error: null };
         }
         if (table !== "wishlist_items") return { data: [], error: null };
+        if (operation !== "select") testState.wishWriteCount++;
         let rows = testState.items.filter(matches);
         if (operation === "select") {
           if (filters.some(([key]) => key === "id")) {
@@ -1989,6 +1991,77 @@ test("list, priority and recent agree for wishes created within one millisecond"
     await expect(page.locator("#homeRecentList button")).toHaveText(["Мечта b", "Мечта c"]);
   } finally { await context.close(); }
 });
+
+for (const width of [320, 1024]) {
+  test(`random wish at ${width}px only highlights a visible active wish and never writes`, async ({ browser, browserName }) => {
+    const mobile = width === 320;
+    const context = await browser.newContext({
+      viewport: { width, height: 800 }, hasTouch: mobile, isMobile: mobile && browserName !== "firefox"
+    });
+    try {
+      const page = await context.newPage();
+      await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      const tools = page.locator("#wishlistTools");
+      const toggle = tools.locator("summary");
+      const random = page.getByRole("button", { name: "Случайное желание", exact: true });
+      await toggle.click();
+      await expect(random).toBeDisabled();
+      await page.evaluate(() => {
+        const state = window.__ourWishlistTestState;
+        for (const [id, text, done] of [
+          ["pick-me", "Вечер дома", false], ["finished", "Вечер в парке", true], ["outside", "Прогулка", false]
+        ]) state.emitDatabaseChange("INSERT", state.addRemoteWish({ id, text, done }));
+      });
+      const row = page.locator('[data-wish-id="pick-me"].wish');
+      const search = page.locator("#wishSearch");
+      await search.fill("Вечер");
+      await page.locator("#wishSort").selectOption("oldest");
+      await expect(page.locator("#wishList .wish")).toHaveCount(2);
+      await expect(random).toBeEnabled();
+      await noHorizontalOverflow(page);
+      const snapshot = () => page.evaluate(() => ({
+        rows: window.__ourWishlistTestState.items, writes: window.__ourWishlistTestState.wishWriteCount
+      }));
+      const before = await snapshot();
+      if (mobile) await random.tap();
+      else { await random.focus(); await page.keyboard.press("Enter"); }
+      await expect(tools).not.toHaveAttribute("open", "");
+      await expect(row).toBeFocused();
+      await expect(row).toHaveAttribute("data-preview-target", "");
+      await expect(search).toHaveValue("Вечер");
+      await expect(page.locator("#wishFilter")).toHaveValue("all");
+      await expect(page.locator("#wishSort")).toHaveValue("oldest");
+      expect(await snapshot()).toEqual(before);
+
+      await toggle.click();
+      await page.locator("#wishFilter").selectOption("done");
+      await expect(random).toBeDisabled();
+      await page.locator("#wishFilter").selectOption("all");
+      await search.fill("нет совпадений");
+      await expect(random).toBeDisabled();
+      await search.fill("Вечер");
+      await expect(random).toBeEnabled();
+      await page.evaluate(() => {
+        const state = window.__ourWishlistTestState;
+        const index = state.items.findIndex(item => item.id === "pick-me");
+        state.emitDatabaseChange("DELETE", state.items.splice(index, 1)[0]);
+      });
+      await expect(row).toHaveCount(0);
+      await expect(random).toBeDisabled();
+      await search.fill("");
+      await expect(random).toBeEnabled();
+      await page.evaluate(() => {
+        const state = window.__ourWishlistTestState;
+        const remaining = state.items.find(item => item.id === "outside");
+        remaining.done = true;
+        state.emitDatabaseChange("UPDATE", remaining);
+      });
+      await expect(random).toBeDisabled();
+    } finally { await context.close(); }
+  });
+}
 
 test("250 wishes: clearing search and dashboard links keep distant cards reachable", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
