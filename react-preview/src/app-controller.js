@@ -1,13 +1,14 @@
+import { normalizeWishIdeaTitle } from "./wish-ideas";
 import { keepFocusedWishFieldVisible } from "./keyboard-viewport";
 import { paintWishList } from "./components/WishList";
 import { paintParticipants } from "./components/Participants";
 import { selectScreen, bindScreenNavigation } from "./navigation";
 import { bindSupportTransport } from "./support-transport";
 import { bindDashboard, updateDashboard } from "./dashboard";
-import { bindWishComposer } from "./composer-transport";
+import { bindWishComposer, bindWishIdeas } from "./composer-transport";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
-import { compareWishes, randomWishIds, pickWishId, summarizeWishes } from "./wish-order";
+import { compareWishes, summarizeWishes } from "./wish-order";
 import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sync";
 
     (() => {
@@ -50,9 +51,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         closeAddWish: $("closeAddWishComposer"),
         sidebarWishCount: $("sidebarWishCount"),
         filterSelect: $("wishFilter"),
-        randomWish: $("randomWish"), randomWishHint: $("randomWishHint"),
         sortSelect: $("wishSort"),
-        searchInput: $("wishSearch"),
+        searchInput: $("wishSearch"), searchStatus: $("wishSearchStatus"),
         searchClear: $("wishSearchClear"),
         wishRoomHint: $("wishRoomHint")
       };
@@ -220,27 +220,16 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         });
       }
       keepFocusedWishFieldVisible(appMain || appViews.wishes, document.querySelector(".app-topbar"));
-      const wishSearchShortcut = $("duetFindWish");
-      let wishlistToolsOpener = null;
       const wishlistTools = $("wishlistTools");
       const wishlistToolsToggle = wishlistTools ? wishlistTools.querySelector(":scope > summary") : null;
       const wishlistToolsPopover = wishlistTools ? wishlistTools.querySelector(":scope > .wishlist-tools-popover") : null;
       function syncWishlistToolsPopover() {
         if (!wishlistTools || !wishlistToolsPopover) return;
         const isOpen = wishlistTools.open;
-        if (!isOpen) wishlistToolsOpener = null;
         wishlistToolsPopover.hidden = !isOpen;
         if (wishlistToolsToggle) wishlistToolsToggle.setAttribute("aria-expanded", String(isOpen));
       }
       if (wishlistTools) wishlistTools.addEventListener("toggle", syncWishlistToolsPopover);
-      wishSearchShortcut.addEventListener("click", () => {
-        // Focus in the same user gesture so a real iOS keyboard may open.
-        if (!wishlistTools) return;
-        wishlistToolsOpener = wishSearchShortcut;
-        wishlistTools.open = true;
-        syncWishlistToolsPopover();
-        elements.searchInput.focus();
-      });
       syncWishlistToolsPopover();
 
       function closeTransientMenus(restoreFocus = false) {
@@ -248,15 +237,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const activeOwner = document.activeElement && document.activeElement.closest
           ? document.activeElement.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure")
           : null;
-        const shortcut = activeOwner === wishlistTools ? wishlistToolsOpener : null;
         const openDetails = [...document.querySelectorAll(selector)];
         openDetails.forEach(details => {
           details.open = false;
           if (details.id === "wishlistTools") syncWishlistToolsPopover();
         });
-        if (restoreFocus && shortcut?.isConnected) {
-          shortcut.focus();
-        } else if (restoreFocus && activeOwner) {
+        if (restoreFocus && activeOwner) {
           const summary = activeOwner.querySelector(":scope > summary");
           if (summary) summary.focus({ preventScroll: true });
         }
@@ -378,7 +364,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       const pendingWishActions = new Set();
       const pendingDeletes = new Map();
       const recentlyCompletedWishIds = new Set();
-      let randomChoices = [];
+      let suggestedDraft = "";
       let editingWishId = null;
       let editingBaseline = null;
       let currentUserId = null;
@@ -733,13 +719,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function renderListLoading(message = "Загружаем ваши желания…") {
-        syncRandomWish([], "Список загружается.");
+        elements.searchStatus.textContent = "";
         paintWishList(elements.list, { kind: "loading", message });
         elements.list.setAttribute("aria-busy", "true");
       }
 
       function renderListError(message = "Проверь подключение и попробуй открыть приложение снова.") {
-        syncRandomWish([], "Список пока недоступен.");
+        elements.searchStatus.textContent = "";
         paintWishList(elements.list, { kind: "error", message });
         elements.list.setAttribute("aria-busy", "false");
       }
@@ -874,23 +860,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
       }
 
-      function syncRandomWish(visible, unavailableReason) {
-        randomChoices = editingWishId ? [] : randomWishIds(visible, pendingWishActions);
-        elements.randomWish.disabled = !randomChoices.length;
-        elements.randomWishHint.textContent = unavailableReason || (editingWishId
-          ? "Сначала закончи редактирование."
-          : randomChoices.length ? "Из видимых невыполненных желаний."
-            : "Нет доступных невыполненных желаний в этой выборке.");
-      }
-
       function render() {
         updateSearchClearButton();
         if (elements.sidebarWishCount) elements.sidebarWishCount.textContent = String(wishes.length);
         updateFilterControls();
         if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
         const searchTerm = activeWishSearch.trim().toLocaleLowerCase();
+        appViews.wishes.toggleAttribute("data-searching", Boolean(searchTerm));
         if (!wishes.length) {
-          syncRandomWish([], "В списке пока нет желаний.");
+          elements.searchStatus.textContent = searchTerm ? "Найдено: 0" : "";
           paintWishList(elements.list, {
             kind: "empty", initial: true, icon: "🌷", title: "Пока пусто…",
             message: "Добавьте желание, которое хотите исполнить вместе."
@@ -905,7 +883,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           return matchesFilter && (!searchTerm ||
             (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm));
         }));
-        syncRandomWish(visibleWishes);
+        elements.searchStatus.textContent = searchTerm ? "Найдено: " + visibleWishes.length : "";
         if (!visibleWishes.length) {
           paintWishList(elements.list, {
             kind: "empty", initial: false,
@@ -1343,6 +1321,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       async function connectToRoom(id, code, { rememberOnAccount = true } = {}) {
+        suggestedDraft = "";
         const session = ++roomSession;
         roomId = id;
         inviteCode = code || null;
@@ -1369,6 +1348,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           updateConnectionUI(true);
         } catch (error) {
           if (session !== roomSession) return;
+          suggestedDraft = "";
           roomSession += 1;
           roomId = null;
           inviteCode = null;
@@ -1433,6 +1413,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
         // Invalidate pending reads before detaching the current realtime channel.
         listLoadSequence += 1;
+        suggestedDraft = "";
         roomSession += 1;
         roomId = null;
         inviteCode = null;
@@ -1631,7 +1612,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           pendingWishInsert = null;
           showToast(refreshFailed
             ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
-            : "Желание добавлено ✨");
+            : suggestedDraft && (activeWishFilter === "done" || (activeWishSearch.trim() &&
+                !(cleanText + " " + cleanDescription).toLocaleLowerCase().includes(activeWishSearch.trim().toLocaleLowerCase())))
+              ? "Желание добавлено, но скрыто текущим поиском или фильтром." : "Желание добавлено ✨");
           void notifyRoom("new_wish", cleanText);
           return true;
         } catch (error) {
@@ -1981,11 +1964,20 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
       }
 
-      elements.randomWish.addEventListener("click", () => {
-        const id = pickWishId(randomChoices);
-        if (id === undefined) return;
+      const hasIdeaTitle = title => wishes.some(wish => normalizeWishIdeaTitle(wish.text) === normalizeWishIdeaTitle(title));
+      bindWishIdeas(() => ({ session: roomSession, titles: wishes.map(wish => wish.text) }), (title, session) => {
+        if (session !== roomSession) return "Список изменился. Попроси другую идею.";
+        if (hasIdeaTitle(title)) return "Такое желание уже в списке. Попробуй другую идею.";
+        if (editingWishId || addBusy || currentWishInsert()) return "Сначала закончи текущее изменение.";
+        if (elements.input.value || elements.descriptionInput.value || elements.wishUrlInput.value || elements.priorityInput.value !== "2") {
+          return "В форме уже есть черновик. Сохрани его или очисти поля.";
+        }
         closeTransientMenus();
-        revealRenderedWish(id);
+        suggestedDraft = title;
+        elements.input.value = title;
+        elements.addWishDisclosure.open = true;
+        elements.input.focus();
+        return null;
       });
       elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
@@ -2001,7 +1993,21 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         render();
         elements.searchInput.focus();
       });
-      bindWishComposer(addWish);
+      elements.input.addEventListener("input", () => {
+        if (suggestedDraft && normalizeWishIdeaTitle(suggestedDraft) !== normalizeWishIdeaTitle(elements.input.value)) suggestedDraft = "";
+      });
+      bindWishComposer(async (text, url, description, priority) => {
+        // The partner may have added this suggestion between preview and save.
+        // Leave receipt reconciliation for previously attempted writes untouched.
+        if (suggestedDraft && normalizeWishIdeaTitle(text) === normalizeWishIdeaTitle(suggestedDraft)
+            && !currentWishInsert() && hasIdeaTitle(text)) {
+          showToast("Такое желание уже в списке. Измени название или выбери другую идею.");
+          return false;
+        }
+        const saved = await addWish(text, url, description, priority);
+        if (saved) suggestedDraft = "";
+        return saved;
+      });
 
       bindRoomActions({
         create: createRoom, join: joinRoom, copy: copyInvite, share: shareInvite,

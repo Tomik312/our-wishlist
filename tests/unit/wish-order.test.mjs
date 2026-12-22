@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareWishes, randomWishIds, pickWishId, summarizeWishes } from "../../react-preview/src/wish-order.ts";
+import { compareWishes, summarizeWishes } from "../../react-preview/src/wish-order.ts";
 
 const wish = (id, created_at, priority = 2, done = false) => ({ id, text: id, done, priority, created_at });
 const same = "2026-01-01T10:00:00.123900Z";
@@ -40,16 +40,6 @@ test("dashboard priority matches default list; recent excludes its winner and is
   }
   assert.equal(summarizeWishes([rows[4]]).priority, undefined);
   assert.deepEqual(summarizeWishes([]).recent, []);
-});
-
-test("random selection is read-only, scoped to visible active wishes, and skips pending changes", () => {
-  const view = Object.freeze([rows[1], rows[4], rows[2], rows[0]].map(row => Object.freeze({ ...row })));
-  const pool = Object.freeze(randomWishIds(view, new Set(["c"])));
-  assert.deepEqual(pool, ["b", "a"]);
-  assert.equal(pickWishId(pool, () => 0), "b");
-  assert.equal(pickWishId(pool, () => 0.99999), "a");
-  assert.equal(pickWishId(randomWishIds([rows[4]], new Set()), () => assert.fail()), undefined);
-  assert.deepEqual(view.map(wish => wish.id), ["b", "e", "a", "c"]);
 });
 
 test("timestamps missing or invalid keep the epoch fallback", () => {

@@ -684,7 +684,7 @@ assert.match(html, /#viewWishes #wishlistSection > \.add-wish-disclosure\.is-com
 
 
 // Wishlist tools menu, compact wish rows, home presence and reliable view switching.
-assert.match(homeMarkup, /<details class="wishlist-tools" id="wishlistTools">[\s\S]*?id="wishSearch"[\s\S]*?id="wishSort"/, 'Search and sorting must live inside the wishlist overflow menu');
+assert.match(homeMarkup, /<details class="wishlist-tools" id="wishlistTools">[\s\S]*?id="wishSearch"[\s\S]*?id="wishSort"/, 'The legacy backup preserves its original search and sorting menu');
 assert.match(html, /\.app-view \.wish\s*\{[^}]*min-height:\s*54px/s, 'Wish cards must use a more compact row height');
 assert.match(html, /\.app-view \.wish-more-button\s*\{[^}]*border:\s*0 !important[^}]*background:\s*transparent !important[^}]*box-shadow:\s*none !important/s, 'Wish overflow control must not have a highlighted tile');
 assert.match(homeMarkup, /id="homeParticipantList"/, 'Participant avatars and online status must be visible on the home screen');
@@ -1089,3 +1089,11 @@ assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, forumRequest
 assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, forumRequest({ admins: [{ status: "creator", user: { id: 7 } }] })), null);
 assert.equal(await resolveSupportForum(forumConfig, "bug", ownerId, async () => { throw new Error("offline"); }), null);
 assert.equal(await resolveSupportForum(JSON.stringify({ chat_id: forumId, topics: { bug: 3, idea: 3, usability: 5 } }), "bug", ownerId, forumRequest()), null);
+
+if (reactIsLive) {
+  const dashboard = readSource(new URL("../react-preview/src/components/Dashboard.tsx", import.meta.url));
+  const tools = readSource(new URL("../react-preview/src/components/WishesScreen.tsx", import.meta.url));
+  assert.match(dashboard, /role="search"[\s\S]*?<input id="wishSearch" type="text"/, "The live top search must be a real input");
+  assert.doesNotMatch(tools, /id=\{?"wishSearch"/, "The overflow must not duplicate the top search");
+  assert.match(tools, /id=\{"wishSort"\}[\s\S]*?<WishIdeaGenerator \/>/, "The menu must keep sorting and idea generation");
+}

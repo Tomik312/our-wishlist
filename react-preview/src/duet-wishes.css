@@ -87,15 +87,17 @@
   }
 }
 #viewWishes #wishlistSection .wishlist-tools-popover { padding: 14px; gap: 13px; }
-#wishlistTools .duet-random-action { display: grid; gap: 4px; min-width: 0; }
-#viewWishes #randomWish {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px;
-  padding: 6px 12px; border: 0; border-radius: 10px; background: var(--duet-field); color: var(--duet-fg);
-  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+#wishlistTools .wish-idea { display:grid; gap:6px; min-width:0; }
+#viewWishes .wish-idea button {
+  display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px;
+  padding:7px 10px; border:0; border-radius:10px; background:var(--duet-field); color:var(--duet-fg);
+  font:inherit; font-size:15px; font-weight:600; cursor:pointer;
 }
-#viewWishes #randomWish:not(:disabled):hover { background: var(--duet-pink); }
-#viewWishes #randomWish:disabled { color: var(--duet-sub); cursor: default; }
-#viewWishes #randomWishHint { color: var(--duet-sub); font-size: 12px; line-height: 1.4; }
+#viewWishes .wish-idea .wish-idea-use { background:var(--duet-pink); }
+#viewWishes .wish-idea button:focus-visible { outline:2px solid var(--duet-ink); outline-offset:2px; }
+.wish-idea-result { margin:0; color:var(--duet-fg); font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
+.wish-idea-result:not(:empty) { padding:8px 2px; }
+.wish-idea-hint { color:var(--duet-sub); font-size:12px; line-height:1.4; }
 #viewWishes #wishList .wish-menu-priority { border-bottom-color: var(--duet-line); }
 #viewWishes #wishlistSection :is(.wish-menu-caption,.wishlist-tools-popover label) {
   color: var(--duet-sub) !important; font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600;
