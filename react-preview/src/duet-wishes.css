@@ -1,0 +1,162 @@
+/* The full list belongs to the same page as the Duet preview. Keep the
+   existing disclosure, keyboard, swipe, safe-area and motion behaviours. */
+#wishlistSection {
+  --ios-label: var(--duet-fg);
+  --ios-secondary-label: var(--duet-sub);
+  --ios-separator: var(--duet-line);
+  --ios-surface: var(--duet-bg);
+  --ios-secondary-surface: var(--duet-field);
+  --ios-accent-strong: var(--duet-ink);
+}
+#viewWishes #wishList > .wish:not(.is-editing) {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: start; gap: 5px; min-height: 64px;
+}
+#viewWishes #wishList .wish-content { display: grid; gap: 3px; align-self: center; min-width: 0; }
+#viewWishes #wishList .wish-content .wish-text {
+  margin: 0; padding: 0; color: var(--duet-fg); font-weight: 630;
+  font-size: 16px; line-height: 1.35; letter-spacing: -.025em; overflow-wrap: anywhere;
+}
+#viewWishes #wishList .wish-description {
+  margin: 0; font-size: 14px; line-height: 1.4; font-weight: 400;
+}
+#viewWishes #wishList .wish.done { opacity: 1; }
+#viewWishes #wishList .wish.done .wish-text { text-decoration-thickness: 1px; }
+#viewWishes #wishList .wish .check-button,
+#viewWishes #wishList .wish-more-button {
+  display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  margin: 0; padding: 0; border: 0 !important; border-radius: 12px;
+  color: var(--duet-sub) !important; background: transparent !important; box-shadow: none !important; filter: none;
+}
+#viewWishes #wishList .wish-check-mark {
+  width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--duet-sub);
+  background: transparent; color: var(--duet-sub); box-shadow: none;
+}
+#viewWishes #wishList :is(.done,.is-swipe-ready) .wish-check-mark {
+  color: var(--duet-bg); border-color: var(--duet-ink); background: var(--duet-ink);
+}
+#viewWishes #wishList .wish-priority-badge {
+  gap: 5px; min-height: 18px; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: none !important; box-shadow: none; color: var(--duet-sub) !important;
+  font-size: 12px; line-height: 1.4; font-weight: 520; letter-spacing: 0;
+}
+#viewWishes #wishList .wish:not(.done) .wish-priority-badge.high { color: var(--duet-ink) !important; }
+#viewWishes #wishList .wish-priority-badge::before,
+#viewWishes #wishList .wish-priority-badge::after,
+#viewWishes #wishList .wish-menu-priority-option.is-selected::after { content: none; }
+#viewWishes #wishList .wish-link {
+  display: inline-flex; gap: 5px; min-height: 44px; margin: 0; padding: 0 3px 0 0;
+  border: 0; border-radius: 4px; background: transparent; color: var(--duet-ink);
+  font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+#wishlistSection :is(.wish-priority-badge,.wish-menu-item,.wish-link,.wish-more-button) svg { flex: none; }
+
+/* The tools sheet and the inline wish menu share one surface and selection language. */
+#viewWishes #wishlistSection :is(.wishlist-tools-popover,.wish-menu-popover) {
+  box-sizing: border-box; padding: 8px; border: 1px solid var(--duet-line) !important; border-radius: 14px;
+  color: var(--duet-fg); background: var(--duet-bg) !important;
+  box-shadow: 0 5px 16px rgb(22 20 24 / 12%) !important;
+  opacity: 1; animation: none !important; transition: none;
+}
+/* Let the page paint the sheets, rather than asking WebKit to sample the rows
+   behind a blurred, transformed or separately contained translucent layer. */
+#viewWishes #wishlistSection,
+#viewWishes #wishlistSection :is(#wishlistTools,#wishList,.wish-menu-popover,.wishlist-tools-popover),
+#viewWishes #wishList > .wish.menu-open {
+  contain: none; content-visibility: visible; will-change: auto;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  filter: none !important; transform: none !important;
+}
+#viewWishes #wishlistSection { overflow: visible; }
+#viewWishes #wishlistSection #wishList { position: relative; z-index: 0; overflow: visible; }
+#viewWishes #wishlistSection #wishlistTools { z-index: 2; overflow: visible; }
+#viewWishes #wishList > .wish.menu-open { overflow: visible; animation: none !important; }
+#viewWishes #wishlistTools:not([open]) > .wishlist-tools-popover,
+#viewWishes #wishlistTools > .wishlist-tools-popover[hidden] { display: none !important; pointer-events: none; }
+@media (max-width: 760px) {
+  /* Summary and heading share one grid row. The open panel is in normal flow:
+     its controls never share pixels with a wish, including in Telegram/iOS. */
+  #viewWishes #wishlistSection .duet-full-head { align-self: start; padding-top: 21px; }
+  #viewWishes #wishlistSection #wishlistTools {
+    grid-area: 2 / 1 / 3 / -1; width: 100%; justify-self: stretch; pointer-events: none;
+  }
+  #viewWishes #wishlistTools > summary { margin-inline-start: auto; pointer-events: auto; }
+  #viewWishes #wishlistTools > .wishlist-tools-popover {
+    position: static; inset: auto; width: 100%; max-width: 100%; margin: 4px 0 10px;
+    pointer-events: auto; box-shadow: none !important;
+  }
+}
+#viewWishes #wishlistSection .wishlist-tools-popover { padding: 14px; gap: 13px; }
+#viewWishes #wishList .wish-menu-priority { border-bottom-color: var(--duet-line); }
+#viewWishes #wishlistSection :is(.wish-menu-caption,.wishlist-tools-popover label) {
+  color: var(--duet-sub) !important; font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600;
+}
+#viewWishes #wishList .wish-menu-item {
+  display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 5px 9px;
+  border: 0; border-radius: 8px; background: transparent !important; color: var(--duet-fg) !important;
+  font-size: 14px; line-height: 1.3; font-weight: 530; text-align: start;
+}
+#viewWishes #wishList .wish-menu-item.danger { color: var(--duet-ink) !important; }
+#viewWishes #wishList .wish-menu-item.is-selected { color: var(--duet-ink) !important; background: var(--duet-pink) !important; }
+#viewWishes #wishList .duet-choice-mark { display: inline-flex; margin-inline-start: auto; }
+#viewWishes #wishList .wish-menu-item:not(:disabled):hover,
+#viewWishes #wishList .wish-menu-item:not(:disabled):active {
+  color: var(--duet-fg) !important; background: var(--duet-field) !important;
+}
+
+/* Form controls use one treatment in the list, composer, and row editor. */
+#viewWishes #wishlistSection :is(input,textarea,select) {
+  min-width: 0; min-height: 44px; border: 1px solid transparent; border-radius: 10px;
+  background: var(--duet-field) !important; color: var(--duet-fg) !important; box-shadow: none;
+  font: inherit; font-size: 16px; line-height: 1.35;
+}
+#viewWishes #wishlistSection :is(input,textarea)::placeholder { color: var(--duet-sub) !important; opacity: 1; }
+#viewWishes #wishlistSection select option { color: var(--duet-fg); background: var(--duet-bg); }
+#viewWishes #wishlistSection :is(button,summary,a,input,textarea,select):focus-visible {
+  outline: 2px solid var(--duet-ink) !important; outline-offset: 2px; box-shadow: none;
+}
+#viewWishes #addWishComposer {
+  padding: 14px 0 6px; border: 0; border-block: 1px solid var(--duet-line);
+  border-radius: 0; background: transparent !important; color: var(--duet-fg); box-shadow: none !important;
+}
+#viewWishes #addWishComposer::before, #viewWishes #addWishComposer::after { content: none; }
+#addWishComposer .duet-composer-heading {
+  margin: 0 0 11px; color: var(--duet-fg); font-size: 20px; font-weight: 650; letter-spacing: -.035em; line-height: 1.25;
+}
+#viewWishes #addWishComposer .add-form { gap: 9px; }
+#viewWishes #addWishComposer .add-form-main { gap: 4px; }
+#viewWishes #addWishComposer #wishDescriptionInput { height: 64px; min-height: 64px; padding: 10px 12px; }
+#viewWishes #addWishComposer .wish-priority-field {
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; align-items: center;
+  min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--duet-sub);
+  font-size: 13px; font-weight: 600;
+}
+#viewWishes #addWishComposer #wishPriorityInput { width: 100%; min-height: 44px; padding-inline: 8px; }
+#viewWishes #wishUrlToggle { color: var(--duet-ink); padding: 3px 2px; font-size: 13px; }
+#viewWishes #wishUrlToggle::before { content: none; }
+#wishUrlToggle > svg:last-child { transform: rotate(90deg); }
+#wishUrlDisclosure[open] #wishUrlToggle > svg:last-child { transform: rotate(-90deg); }
+#viewWishes #wishlistSection :is(.wish-edit-action,.add-button,.add-wish-close,.state-retry) {
+  display: inline-grid; place-items: center; min-height: 44px; min-width: 44px;
+  border: 0; border-radius: 11px; background: transparent !important; color: var(--duet-sub) !important; box-shadow: none;
+}
+#viewWishes #wishlistSection :is(.wish-edit-action.save,.add-button,.state-retry) {
+  background: var(--duet-pink) !important; color: var(--duet-fg) !important;
+}
+#viewWishes #wishRoomHint {
+  margin: 9px 0; padding: 5px 9px; border: 0; border-inline-start: 2px solid var(--duet-ink); border-radius: 0;
+  background: transparent; color: var(--duet-fg); line-height: 1.45; font-size: 13px;
+}
+#viewWishes #wishList .wish-edit-fields { gap: 6px; }
+#viewWishes #wishList .empty, #viewWishes #wishList .loading-state {
+  min-height: 0; padding: 20px 2px; border: 0; border-radius: 0;
+  background: none; color: var(--duet-sub); box-shadow: none;
+}
+#viewWishes #wishList .empty strong { color: var(--duet-fg); }
+#viewWishes #wishList .empty-description, #viewWishes #wishList .loading-label { color: var(--duet-sub); }
+#viewWishes #wishList .duet-empty-mark { display: inline-flex; color: var(--duet-ink); }
+#viewWishes #wishList .wish-skeleton { background: transparent; box-shadow: none; border: 0; border-bottom: 1px solid var(--duet-line); border-radius: 0; }
+#viewWishes #wishList :is(.wish-skeleton-line,.wish-skeleton-detail) { background: var(--duet-field); animation: none; }
+@media (max-width: 400px) {
+  #viewWishes #addWishComposer .wish-priority-field { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}

@@ -1,4 +1,7 @@
 import { experienceAction, useExperience } from "../experience";
+import { DuetIcon } from "./DuetIcon";
+
+const stepMarks = ["leaf", "users", "pencil", "flag", "check"] as const;
 
 export function Onboarding() {
   const { coach } = useExperience();
@@ -12,10 +15,18 @@ export function Onboarding() {
       </div>
       <div className="onboarding-card-body">
         <div className="onboarding-card-top">
-          <span className="onboarding-illustration" id="onboardingIcon" aria-hidden="true">{coach.icon}</span>
-          <button className="onboarding-close" id="onboardingClose" type="button" aria-label="Закрыть обучение" onClick={() => experienceAction("finish")}>×</button>
+          <div className="duet-guidance-label">
+            <span className="onboarding-illustration" id="onboardingIcon" aria-hidden="true">
+              <DuetIcon name={stepMarks[coach.index] ?? "leaf"} size={20} />
+            </span>
+            <p className="onboarding-kicker" id="onboardingKicker">{coach.kicker}</p>
+          </div>
+          <button className="onboarding-close" id="onboardingClose" type="button" aria-label="Закрыть обучение" onClick={() => experienceAction("finish")}>
+            <DuetIcon name="close" size={18} />
+          </button>
         </div>
-        <p className="onboarding-kicker" id="onboardingKicker">{coach.kicker}</p>
+        <h2 id="onboardingTitle">{coach.title}</h2>
+        <p className="onboarding-description" id="onboardingDescription">{coach.description}</p>
         <div className="onboarding-progress-row">
           <span className="onboarding-counter" id="onboardingCounter">
             {coach.index === 0 ? "Добро пожаловать" : "Знакомство · " + coach.index + " из " + (coach.total - 1)}
@@ -24,14 +35,13 @@ export function Onboarding() {
             {Array.from({ length: coach.total }, (_, i) => <span className={i <= coach.index ? "is-complete" : undefined} key={i} />)}
           </div>
         </div>
-        <h2 id="onboardingTitle">{coach.title}</h2><p className="onboarding-description" id="onboardingDescription">{coach.description}</p>
       </div>
       <div className="onboarding-footer">
         <button className="onboarding-skip" id="onboardingSkip" type="button" hidden={last} onClick={() => experienceAction("finish")}>Пропустить</button>
         <div className="onboarding-footer-actions">
           <button className="onboarding-back" id="onboardingBack" type="button" hidden={!coach.index} onClick={() => experienceAction("back")}>Назад</button>
           <button className="onboarding-next" id="onboardingNext" type="button" onClick={() => experienceAction("next")}>
-            {(last ? "Начать пользоваться" : "Далее") + " "}<span aria-hidden="true">{last ? "♡" : "↗"}</span>
+            {last ? "Начать пользоваться" : "Далее"}<DuetIcon name={last ? "check" : "arrow"} size={17} />
           </button>
         </div>
       </div>

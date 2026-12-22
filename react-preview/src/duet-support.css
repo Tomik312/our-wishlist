@@ -1,0 +1,94 @@
+/* Support stays one page, not a card around a second set of cards. */
+#viewSupport { max-width: 660px; min-width: 0; margin-inline: auto; color: var(--duet-fg); }
+#viewSupport > .page-heading { padding: 0; margin: 0 0 clamp(20px, 4vw, 32px); }
+/* The legacy heading theme applies !important to these two colors. */
+#viewSupport .page-heading h1 {
+  margin: 0;
+  color: var(--duet-fg) !important;
+  font: 700 clamp(32px, 9.5vw, 44px)/1.08 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -.05em;
+}
+#viewSupport .page-heading p {
+  margin: 8px 0 0;
+  color: var(--duet-sub) !important;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#supportForm { display: grid; gap: 20px; min-width: 0; padding: 0; }
+.duet-support-field { display: grid; gap: 7px; min-width: 0; }
+.duet-support-field label { color: var(--duet-fg); font: inherit; font-size: 14px; font-weight: 650; }
+#supportForm :is(select, textarea) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--duet-sub);
+  border-color: color-mix(in srgb, var(--duet-sub) 75%, var(--duet-line));
+  border-radius: 12px;
+  background: var(--duet-field);
+  color: var(--duet-fg);
+  font: inherit;
+  font-size: max(16px, 1rem);
+  line-height: 1.45;
+  scroll-margin-block: calc(68px + var(--our-safe-area-top, 0px)) max(12px, var(--our-safe-area-bottom, 0px));
+}
+.duet-support-picker { position: relative; min-width: 0; }
+#supportForm select { appearance: none; padding-inline-end: 38px; cursor: pointer; }
+#supportTopic option { color: var(--duet-fg); background: var(--duet-field); }
+.duet-support-picker svg {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 13px;
+  transform: translateY(-50%) rotate(90deg);
+  color: var(--duet-sub);
+  pointer-events: none;
+}
+#supportForm textarea {
+  /* The editor may grow by hand on desktop; a low/keyboard viewport starts shorter. */
+  min-height: 7rem;
+  min-height: clamp(4.5rem, min(20dvh, calc(var(--tg-viewport-height, 100dvh) / 5)), 9rem);
+  resize: vertical;
+}
+#supportMessage::placeholder { opacity: 1; color: var(--duet-sub); }
+#supportHelp, #supportStatus { margin: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+#supportHelp { color: var(--duet-sub); }
+#supportStatus:not(:empty) { margin-top: 12px; color: var(--duet-fg); }
+
+.duet-support-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.duet-support-actions button {
+  flex: 1 1 185px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--duet-pink);
+  color: var(--duet-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#supportCopy { color: var(--duet-fg); background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+#supportForm :is(button, select):disabled { cursor: default; opacity: .65; }
+#supportForm :is(select, textarea, button):focus-visible { outline: 2px solid var(--duet-ink) !important; outline-offset: 3px; }
+@media (hover: hover) {
+  .duet-support-actions button:not(:disabled):hover { filter: brightness(.95); }
+  #supportCopy:hover { color: var(--duet-ink); }
+}
+@media (max-height: 520px) {
+  #viewSupport > .page-heading { margin-bottom: 16px; }
+  #supportForm { gap: 14px; }
+}
+@media (forced-colors: active) {
+  #supportForm select { appearance: auto; }
+  .duet-support-picker svg { display: none; }
+  .duet-support-actions button { border: 1px solid ButtonText; }
+}

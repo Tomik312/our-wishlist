@@ -1,0 +1,92 @@
+/* Keep measured placement, the independently scrolling body, and the clear
+   space around each spotlight. */
+#onboardingOverlay { --duet-scrim: rgba(32, 30, 31, .48); }
+:root[data-theme="dark"] #onboardingOverlay { --duet-scrim: rgba(9, 10, 11, .65); }
+#onboardingOverlay.is-intro .onboarding-dim { background:var(--duet-scrim); }
+#onboardingOverlay .onboarding-spotlight {
+  border:2px solid var(--duet-meter); border-radius:14px; background:transparent;
+  box-shadow:0 0 0 9999px var(--duet-scrim);
+}
+#onboardingOverlay .onboarding-card {
+  border:1px solid var(--duet-line); border-radius:22px;
+  color:var(--duet-fg); background:var(--duet-bg); box-shadow:0 8px 32px rgba(0, 0, 0, .14);
+}
+#onboardingOverlay .onboarding-card::before, #onboardingOverlay .onboarding-card::after { content:none; }
+#onboardingOverlay .onboarding-card-body { padding:10px clamp(16px, 4vw, 22px) 0; }
+#onboardingOverlay .onboarding-card-top { align-items:center; gap:4px; margin:0 0 8px; }
+.duet-guidance-label { display:flex; min-width:0; align-items:center; gap:8px; }
+#onboardingIcon {
+  flex:none; width:24px; height:24px; border:0; border-radius:0;
+  color:var(--duet-ink); background:transparent; box-shadow:none;
+}
+#onboardingKicker {
+  margin:0; color:var(--duet-sub); font-size:11px; font-weight:700;
+  letter-spacing:.075em; line-height:1.35; overflow-wrap:anywhere;
+}
+#onboardingClose {
+  flex:none; width:44px; height:44px; border:0; border-radius:50%;
+  color:var(--duet-sub); background:transparent;
+}
+#onboardingTitle {
+  max-width:none; color:var(--duet-fg);
+  font:700 clamp(24px, 5.8vw, 30px)/1.13 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing:-.04em; overflow-wrap:anywhere;
+}
+#onboardingDescription {
+  min-height:0; margin:10px 0 17px; color:var(--duet-sub);
+  font-size:15px; line-height:1.45; overflow-wrap:anywhere;
+}
+#onboardingOverlay .onboarding-progress-row { flex-wrap:wrap; gap:4px 10px; margin:0 0 12px; }
+#onboardingCounter { color:var(--duet-sub); font-size:12px; font-weight:550; white-space:normal; }
+#onboardingProgress { flex-shrink:0; gap:4px; }
+#onboardingProgress span { width:13px; height:3px; background:var(--duet-line); }
+#onboardingProgress span.is-complete { background:var(--duet-meter); }
+#onboardingOverlay .onboarding-footer {
+  flex-wrap:wrap; margin-inline:clamp(16px, 4vw, 22px); padding:9px 0 11px;
+  border-top:1px solid var(--duet-line);
+}
+#onboardingOverlay .onboarding-footer-actions { gap:4px; }
+#onboardingOverlay .onboarding-footer button {
+  min-width:44px; min-height:44px; padding:6px 9px; border:0; border-radius:999px;
+  color:var(--duet-sub); background:transparent; box-shadow:none;
+  font-size:14px; line-height:1.25; font-weight:600;
+}
+#onboardingOverlay .onboarding-footer .onboarding-next {
+  gap:7px; padding-inline:16px; color:var(--duet-fg); background:var(--duet-pink);
+}
+#onboardingNext svg { flex:none; }
+#onboardingOverlay button:focus-visible { outline:2px solid var(--duet-ink) !important; outline-offset:2px; }
+@media (max-width:760px) {
+  /* The first sheet can paint before a late Telegram inset is measured. */
+  #onboardingOverlay.is-intro .onboarding-card {
+    left:max(var(--coach-left), calc(12px + var(--our-safe-area-left)));
+    right:max(var(--coach-right), calc(12px + var(--our-safe-area-right)));
+    bottom:max(var(--coach-bottom), calc(12px + var(--our-safe-area-bottom)));
+    max-height:min(var(--coach-height), calc(100dvh - 24px - var(--our-safe-area-top) - var(--our-safe-area-bottom)));
+  }
+}
+
+/* Preserve the existing sticky header offset, toast visibility, duration and
+   bottom clearance. In landscape the toast also clears asymmetrical insets. */
+#networkStatus {
+  padding:8px max(16px, var(--our-safe-area-right)) 8px max(16px, var(--our-safe-area-left));
+  border-bottom:1px solid var(--duet-line); color:var(--duet-fg); background:var(--duet-field);
+  font-size:13px; line-height:1.4; font-weight:550;
+}
+.duet-network-note {
+  display:flex; width:fit-content; max-width:100%; align-items:center; gap:8px;
+  margin-inline:auto; text-align:start; overflow-wrap:anywhere;
+}
+.duet-network-note svg { flex:none; color:var(--duet-ink); }
+#toast {
+  left:calc((100% + var(--our-safe-area-left) - var(--our-safe-area-right)) / 2);
+  max-width:min(28rem, calc(100vw - 24px - var(--our-safe-area-left) - var(--our-safe-area-right)));
+  padding:11px 16px; border:1px solid var(--duet-line) !important; border-radius:14px;
+  color:var(--duet-fg) !important; background:var(--duet-bg) !important;
+  box-shadow:0 4px 18px rgba(0, 0, 0, .14) !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  text-align:start; font-size:14px; font-weight:550; line-height:1.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  #onboardingProgress span { transition:none !important; }
+}

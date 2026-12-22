@@ -44,6 +44,7 @@ export function WishComposer() {
       <DuetIcon name="pencil" size={20} /><span>Добавить желание</span>
     </summary>
     <section className="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
+      <h3 className="duet-composer-heading">Новое желание</h3>
       <form className="add-form" id="addForm" aria-label="Добавить желание" onSubmit={submit}>
         <div className="add-form-main">
           <input ref={input} className="wish-input" id="wishInput" type="text" maxLength={500}
@@ -53,13 +54,13 @@ export function WishComposer() {
           </button>
           <button className="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"
             onClick={() => { if (view.current) view.current.open = false; }}>
-            <span aria-hidden="true">×</span>
+            <DuetIcon name="close" size={19} />
           </button>
         </div>
         <textarea ref={description} className="wish-description-input" id="wishDescriptionInput" maxLength={1200} rows={3}
           placeholder="Описание (необязательно)" aria-label="Описание желания" />
         <label className="wish-priority-field" htmlFor="wishPriorityInput">
-          <span>Приоритет желания</span>
+          <span>Приоритет</span>
           <select ref={priority} id="wishPriorityInput" aria-label="Приоритет нового желания" defaultValue="2">
             <option value="2">Обычный — в планах</option>
             <option value="3">Высокий — очень хочется</option>
@@ -71,7 +72,7 @@ export function WishComposer() {
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».
       </p>
       <details className="wish-url-disclosure" id="wishUrlDisclosure" ref={urlDisclosure}>
-        <summary id="wishUrlToggle" aria-controls="wishUrlInput">Добавить ссылку (необязательно)</summary>
+        <summary id="wishUrlToggle" aria-controls="wishUrlInput"><DuetIcon name="link" size={16} />Ссылка (необязательно)<DuetIcon name="chevron" size={13} /></summary>
         <input ref={url} className="wish-url-input" id="wishUrlInput" type="text" inputMode="url"
           maxLength={2048} placeholder="Ссылка на товар или сайт" autoComplete="url" aria-label="Ссылка на желание" />
       </details>
