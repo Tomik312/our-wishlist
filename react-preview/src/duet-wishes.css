@@ -88,6 +88,9 @@
 }
 #viewWishes #wishlistSection .wishlist-tools-popover { padding: 14px; gap: 13px; }
 #wishlistTools .wish-idea { display:grid; gap:6px; min-width:0; }
+#wishlistTools .wish-idea-theme { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; gap:12px; }
+#wishlistTools .wish-idea-theme label { margin:0; }
+#wishlistTools .wish-idea-theme select { width:100%; min-width:0; }
 #viewWishes .wish-idea button {
   display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px;
   padding:7px 10px; border:0; border-radius:10px; background:var(--duet-field); color:var(--duet-fg);
