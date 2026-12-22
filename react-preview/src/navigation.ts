@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
-export type Screen = "wishes" | "connection" | "support";
+export type Screen = "wishes" | "memories" | "connection" | "support";
 let screen: Screen = "wishes";
 let onIntent: (next: Screen) => void = () => {};
 const subscribers = new Set<() => void>();

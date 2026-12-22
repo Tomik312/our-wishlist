@@ -4,6 +4,7 @@ import { DuetIcon } from "./DuetIcon";
 
 const destinations = {
   wishes: { label: "Желания", icon: "home" },
+  memories: { label: "Воспоминания", icon: "heart" },
   connection: { label: "Общий доступ", icon: "users" },
   support: { label: "Поддержка", icon: "mail" }
 } as const;
@@ -34,6 +35,7 @@ export function Sidebar() {
       <nav className="sidebar-nav" aria-label="Разделы приложения">
         <p className="sidebar-label">Разделы</p>
         <Destination target="wishes" screen={screen} />
+        <Destination target="memories" screen={screen} />
         <Destination target="connection" screen={screen} />
       </nav>
       <section className="sidebar-utilities" aria-label="Настройки приложения">
