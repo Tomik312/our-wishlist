@@ -1244,6 +1244,9 @@ for (const width of [320, 1280]) {
 
 
       await expect(trigger).toBeInViewport({ ratio: 1 });
+      // Telegram can publish insets after the dock is visible. Sample viewport and
+      // DOM geometry in the same frame; a permanently unsafe gap must still fail.
+      await expect.poll(() => trigger.evaluate(el => innerHeight - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(34);
       const sectionBox = await page.locator("#wishlistSection").boundingBox();
       const buttonBox = await trigger.boundingBox();
       expect(buttonBox.width).toBeCloseTo(124, 0);
@@ -1251,7 +1254,6 @@ for (const width of [320, 1280]) {
       expect(Math.abs(sectionBox.x + sectionBox.width / 2 - buttonBox.x - buttonBox.width / 2)).toBeLessThan(1);
       await expect(trigger).toHaveCSS("animation-name", "none");
       await expect(trigger).toHaveCSS("transition-duration", "0s");
-      expect(await page.evaluate(() => innerHeight) - buttonBox.y - buttonBox.height).toBeGreaterThanOrEqual(34);
       await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight, behavior:"instant"}));
       const lastWish = page.locator("#wishList .wish").last();
       const last = await lastWish.boundingBox();
@@ -1770,7 +1772,7 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
     }
 
     const normalWish = await addWish("Желание с обычным приоритетом", 2, "Контраст описания");
-    const lowWish = await addWish("Желание на потом", 1);
+    await addWish("Желание на потом", 1);
     await normalWish.locator(".check-button").click();
     await expect(normalWish).toHaveClass(/done/);
 
@@ -3029,7 +3031,7 @@ test("Duet: no fabricated member when disconnected or alone; top search filters 
   await noHorizontalOverflow(page);
 });
 
-test("Duet: two supplied profiles surround progress, retaining independently accessible names", async ({ page }, testInfo) => {
+test("Duet: two supplied profiles surround progress, retaining independently accessible names", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page,{ simulateCanonicalProfiles: true });
   await createConnectedRoom(page);
@@ -3658,4 +3660,17 @@ if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
       expect(s.probes).toBe(mode==="missing"?1:0);expect(s.row).not.toHaveProperty("planned_for");expect(s.row.category_id).toBe("food");
     }finally{await c.close();}
   });
+});
+
+test('axe accessibility: mobile home in both themes', async ({ browser, browserName }, testInfo) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const { page, context } = await newMobilePage(browser, browserName, 390);
+  try {
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') await toggleThemeFromSidebar(page);
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      await testInfo.attach(`axe-${theme}`, { body: JSON.stringify(result, null, 2), contentType: 'application/json' });
+      expect(result.violations).toEqual([]);
+    }
+  } finally { await context.close(); }
 });

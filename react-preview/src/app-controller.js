@@ -240,18 +240,24 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       if (wishlistTools) wishlistTools.addEventListener("toggle", syncWishlistToolsPopover);
       syncWishlistToolsPopover();
 
+      let lastInteractedDetails = null;
       function closeTransientMenus(restoreFocus = false) {
         const selector = "#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]";
         const activeOwner = document.activeElement && document.activeElement.closest
           ? document.activeElement.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure")
           : null;
         const openDetails = [...document.querySelectorAll(selector)];
+        // Touch clicks in WebKit need not focus buttons. Keep the actual open disclosure
+        // as a return target rather than guessing from document.activeElement alone.
+        const focusOwner = openDetails.includes(activeOwner) ? activeOwner :
+          openDetails.includes(lastInteractedDetails) ? lastInteractedDetails : null;
+        lastInteractedDetails = null;
         openDetails.forEach(details => {
           details.open = false;
           if (details.id === "wishlistTools") syncWishlistToolsPopover();
         });
-        if (restoreFocus && activeOwner) {
-          const summary = activeOwner.querySelector(":scope > summary");
+        if (restoreFocus && focusOwner) {
+          const summary = focusOwner.querySelector(":scope > summary");
           if (summary) summary.focus({ preventScroll: true });
         }
       }
@@ -260,6 +266,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
         const interactedDetails = target.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure");
+        lastInteractedDetails = interactedDetails;
         document.querySelectorAll("#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]").forEach(details => {
           if (details === interactedDetails) return;
           // Don't move the composer under a pointer on its own controls.
@@ -277,7 +284,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }, true);
 
       document.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
+        if (event.key !== "Escape" || event.isComposing) return;
+        // On touch WebKit a button click may leave keyboard focus on body, not the dialog.
+        if (!onboarding.root.hidden) {
+          event.preventDefault();
+          finishOnboarding();
+          return;
+        }
         closeAppSidebar();
         closeTransientMenus(true);
       });
@@ -571,12 +584,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         onboardingFocusBeforeOpen = null;
       }
 
-      function openOnboarding() {
+      function openOnboarding(opener = document.activeElement) {
         if (onboarding.root.hidden === false) return;
         window.cancelAnimationFrame(onboardingAutoFrame);
         window.cancelAnimationFrame(onboardingFrame);
         onboardingPreviousView = getCurrentAppViewName();
-        onboardingFocusBeforeOpen = document.activeElement;
+        onboardingFocusBeforeOpen = opener;
         onboardingScrollBeforeOpen = window.scrollY;
         closeAppSidebar();
         appShell.inert = true;
@@ -594,10 +607,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === "completed") return;
         } catch (_) {}
         onboardingHasOpened = true;
-        onboardingAutoFrame = window.requestAnimationFrame(openOnboarding);
+        onboardingAutoFrame = window.requestAnimationFrame(() => openOnboarding());
       }
 
-      bindExperience("replay", openOnboarding);
+      bindExperience("replay", () => openOnboarding(onboarding.replay));
       bindExperience("next", () => {
         if (onboardingStepIndex >= onboardingSteps.length - 1) {
           finishOnboarding();
@@ -614,12 +627,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       });
       bindExperience("finish", finishOnboarding);
       onboarding.root.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          finishOnboarding();
-          return;
-        }
         if (event.key !== "Tab") return;
         const focusable = [...onboarding.root.querySelectorAll("button:not([hidden]):not(:disabled)")];
         if (!focusable.length) return;

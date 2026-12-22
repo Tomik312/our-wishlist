@@ -1,0 +1,6 @@
+node_modules
+react-assets
+react-preview/dist
+playwright-report
+test-results
+package-lock.json
