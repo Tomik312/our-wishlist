@@ -164,7 +164,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const startedOnBackdrop = sidebarBackdrop && sidebarBackdrop.contains(event.target);
         const mode = isOpen && (startedInSidebar || startedOnBackdrop)
           ? "close"
-          : (!isOpen && isSidebarSwipeEdge(touch.clientX) ? "open" : null);
+          : (!isOpen && !event.target?.closest?.("#homeHighlights") && isSidebarSwipeEdge(touch.clientX) ? "open" : null);
         sidebarSwipeStart = mode ? { x: touch.clientX, y: touch.clientY, mode, target: event.target } : null;
       }, { passive: true });
 
@@ -1173,6 +1173,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           setPriceAvailability(withPrice);
           const snapshot = readWishSnapshot(data, excludedIds);
           if (planAvailabilityChanged || !sameWishSnapshot(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
+            // A full read can recover a move/restore whose Realtime event never arrived.
+            // Compare membership only while the archive is open; edits must not reset its pages.
+            if (trashBuild && trash.state().panel === "list") {
+              const ids = new Set(snapshot.map(item => item.id));
+              if (ids.size !== wishes.length || wishes.some(item => !ids.has(item.id))) trash.changed();
+            }
             wishes = snapshot;
             if (editingWishId && !wishes.some(wish => wish.id === editingWishId)) editingWishId = null;
             render();
@@ -1237,6 +1243,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           const unseenIds = new Set((data || []).map(item => item.id));
           const remainingWishes = wishes.filter(item => unseenIds.delete(item.id));
           if (remainingWishes.length !== wishes.length) {
+            if (trashBuild) trash.changed();
             if (editingWishId && !remainingWishes.some(item => item.id === editingWishId)) editingWishId = null;
             wishes = remainingWishes;
             render();
@@ -1268,6 +1275,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       // Telegram can suspend a still-visible WebView without disconnecting Realtime.
       // Merge the two signals: a single real return needs one up-to-date full snapshot.
       function requestRecoverySnapshot() {
+        // A whole add-and-archive cycle during the gap leaves the active IDs unchanged.
+        if (trashBuild) trash.changed();
         requireFullSync();
         if (deletionSyncFlight?.session === roomSession) {
           // A read started before the gap cannot satisfy the new obligation.
@@ -1349,7 +1358,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             realtimeSubscribed = status === "SUBSCRIBED";
 
             if (realtimeSubscribed && !wasSubscribed) {
-              if(trashBuild) trash.changed();
               await requestRecoverySnapshot();
               if (!isCurrentChannel() || !realtimeSubscribed) return;
               await refreshRoomProfiles();
@@ -1637,6 +1645,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const cleanUrl = normalizeWishUrl(urlValue);
         if (cleanUrl === null) {
           showToast("Введите корректную ссылку, начинающуюся с http:// или https://");
+          elements.wishUrlDisclosure.open = true;
           elements.wishUrlInput.focus();
           return false;
         }
@@ -1949,7 +1958,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (cleanUrl === null) {
           showToast("Введите корректную ссылку, начинающуюся с http:// или https://");
           const urlEditor = elements.list.querySelector(".wish-edit-url-input");
-          if (urlEditor) urlEditor.focus();
+          if (urlEditor) {
+            const disclosure = urlEditor.closest("details");
+            if (disclosure) disclosure.open = true;
+            urlEditor.focus();
+          }
           return;
         }
         const nextUrl = cleanUrl || null;
@@ -1984,6 +1997,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           let write = supabaseClient.from("wishlist_items").update(patch)
             .eq("id", id).eq("room_id", targetRoomId);
           // Compare in the write itself: the partner's change may not have reached this tab.
+          if ("url" in patch) write = baseline.url == null
+            ? write.is("url", null) : write.eq("url", baseline.url);
           if ("category_id" in patch) write = baseline.category_id == null
             ? write.is("category_id", null) : write.eq("category_id", baseline.category_id);
           if ("estimated_price_kopecks" in patch) write = baseline.estimated_price_kopecks == null
@@ -1991,7 +2006,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if ("planned_for" in patch) write=baseline.planned_for==null ? write.is("planned_for",null) : write.eq("planned_for",baseline.planned_for);
           const { data: updatedRow, error } = await write.select("id").maybeSingle();
           if (error) throw error;
-          if (!updatedRow && ("estimated_price_kopecks" in patch || "category_id" in patch || "planned_for" in patch) && session === roomSession) {
+          if (!updatedRow && ("url" in patch || "estimated_price_kopecks" in patch || "category_id" in patch || "planned_for" in patch) && session === roomSession) {
             requireFullSync();
             try { await loadRoomItems(); } catch { /* the next reconciliation will retry */ }
             if (session === roomSession) showToast("Изменения не сохранены: желание изменилось. Проверь список и открой его заново.");

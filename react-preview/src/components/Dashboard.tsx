@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
 import { dashboardActions, useDashboard, type WishPreview } from "../dashboard";
 
+import { normalizeCategory } from "../wish-categories";
+import { WishCover } from "./WishCover";
 import { DuetIcon } from "./DuetIcon";
 import { EmptyPair } from "./Participants";
 
@@ -29,10 +31,21 @@ function useProgressMotion(total: number, completed: number) {
 function PreviewRow({ wish, id }: { wish: WishPreview; id?: string }) {
   const statusId = useId();
   const priority = wish.done ? "Исполнено" : wish.priority === 3 ? "Очень хочется" : wish.priority === 1 ? "Когда-нибудь" : "В планах";
-  return <div className="duet-preview-row">
-    <button id={id} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={statusId} onClick={() => dashboardActions.openWish(wish)}>{wish.text}<DuetIcon name="chevron" size={17} /></button>
+  const category = normalizeCategory(wish.category_id);
+  return <div className="duet-preview-row" data-tone={category ?? (wish.done ? "done" : wish.priority === 3 ? "heart" : "wish")}>
+    <button id={id} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={statusId} onClick={() => dashboardActions.openWish(wish)} title={wish.text}><WishCover category={category} done={wish.done} priority={wish.priority}/><span className="duet-preview-title">{wish.text}</span></button>
     <span id={statusId} className="duet-preview-meta" data-level={wish.done ? "done" : wish.priority}>{priority}</span>
   </div>;
+}
+
+// Tabbing is native; left/right keys move across this horizontal group without moving the page.
+function moveAlongShelf(event: KeyboardEvent<HTMLDivElement>) {
+  if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const cards = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-wish-id]"));
+  const at = cards.indexOf(event.target as HTMLButtonElement);
+  if (at < 0) return;
+  const next = cards[at + (event.key === "ArrowRight" ? 1 : -1)];
+  if (next) { event.preventDefault(); next.focus(); }
 }
 
 export function Dashboard() {
@@ -59,7 +72,7 @@ export function Dashboard() {
     </div>
     <p id="wishSearchStatus" className="duet-search-status" role="status" />
     <div className="duet-preview-head"><h2>Желания</h2><button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button></div>
-    <div className="duet-previews" id="homeHighlights" hidden={!total}>
+    <div className="duet-previews" id="homeHighlights" role="group" aria-label="Избранные и недавние желания" hidden={!total} onKeyDown={moveAlongShelf}>
       <div id="homePriorityGroup" hidden={!priority}>{priority && <PreviewRow id="homePriorityWish" wish={priority} />}</div>
       <div id="homeRecentList">{recent.map(wish => <PreviewRow key={wish.id} wish={wish} />)}</div>
     </div>

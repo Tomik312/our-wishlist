@@ -3,7 +3,8 @@ import {trashBuild} from "../trash-rollout";
 import { usePlans } from "../plan-rollout";
 import { formatDay,isPlanDay } from "../wish-plans";
 import { PlanField } from "./WishPlans";
-import {WishPriceField,priceFromField} from "./WishPrice";
+import { priceFromField } from "./WishPrice";
+import { WishLinkFields } from "./WishLinkFields";
 import {usePrices} from "../price-rollout";
 import {formatWishPrice} from "../wish-price";
 import type {WishDraft} from "../composer-transport";
@@ -93,9 +94,7 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
         defaultValue={wish.text} readOnly={pending} aria-label="Изменить текст желания" />
       <textarea ref={description} className="wish-edit-description-input" rows={2} maxLength={1200}
         defaultValue={wish.description} readOnly={pending} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
-      <input ref={link} className="wish-edit-url-input" type="text" inputMode="url" maxLength={2048}
-        defaultValue={url} readOnly={pending} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
-      {withPrices && <WishPriceField inputRef={price} initial={initialPrice.current} disabled={pending}/>}
+      <WishLinkFields withPrices={withPrices} linkRef={link} priceRef={price} url={url} price={initialPrice.current} pending={pending} />
       {withCategories && <CategoryField mode="edit" inputRef={category} initial={initialCategory.current} disabled={pending} />}
       {withPlans && <PlanField inputRef={date} initial={initialDate.current} disabled={pending} />}
     </div>
