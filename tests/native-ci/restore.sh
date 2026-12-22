@@ -1,73 +1,87 @@
 #!/usr/bin/env bash
-# Intended only for a fresh standard GitHub-hosted Linux runner. No remote DB inputs.
+# CI-only: the image pull is public; database clients never leave the container.
 set -Eeuo pipefail
 export LC_ALL=C
 umask 077
 stage=preflight
-trap 'printf "Failed at %s (line %s)\n" "$stage" "$LINENO" >&2' ERR
+trap 'printf "Failed at %s (shell line %s)\n" "$stage" "$LINENO" >&2' ERR
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
 [[ ${RUNNER_OS:-} == Linux && -d ${RUNNER_TEMP:?} ]]
 repo=$(cd -- "$(dirname -- "$0")/../.." && pwd -P)
 harness="$repo/tests/native-ci"
-[[ $(supabase --version 2>/dev/null) == 2.75.0 ]]
-unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID SUPABASE_URL PGHOST PGPORT PGDATABASE PGSERVICE PGSERVICEFILE PGOPTIONS PGPASSWORD
 unset DOCKER_HOST DOCKER_CONTEXT
 [[ $(docker context show) == default ]]
 [[ $(docker context inspect default --format '{{.Endpoints.docker.Host}}') == unix:///var/run/docker.sock ]]
-project=owl-ci-local
-db_container="supabase_db_$project"
-network=owl-ci-local-fixture
-src=owl_native_source
-dst=owl_native_recovered
-# Refuse to reuse or remove a preexisting project, network or volume, even an empty one.
-[[ -z $(docker ps -aq --filter "label=com.supabase.cli.project=$project") ]]
-[[ -z $(docker volume ls -q --filter "label=com.supabase.cli.project=$project") ]]
-if docker container inspect "$db_container" >/dev/null 2>&1 ||
-   docker volume inspect "$db_container" >/dev/null 2>&1 ||
-   docker network inspect "$network" >/dev/null 2>&1; then
-  echo 'Expected a fresh runner; refusing to reuse Docker state.' >&2; exit 1
-fi
+# The locked manifest is reviewed explicitly when the public SQL history changes.
 expected=$(cat "$harness/baseline.txt")
 actual=$(find "$repo/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
 if [[ "$expected" != "$actual" ]]; then
-  echo 'Historical baseline changed; review and explicitly update this restore exercise.' >&2; exit 1
+  echo 'Migration list changed. Review the historical restore baseline.' >&2; exit 1
 fi
+# Docker Official Images repo-info, postgres:17.12-bookworm, linux/amd64 manifest.
+image=docker.io/library/postgres@sha256:c971265bf9c7e0a53d124a8d1d08ec8ced4d51476eba8ae119301a925f8b83f5
+stage=pull-pinned-public-image
+docker pull --platform=linux/amd64 "$image"
+stage=create-isolated-container
 work=$(mktemp -d "$RUNNER_TEMP/owl-native-ci.XXXXXXXX")
-mkdir -m 700 "$work/supabase"
-cp -- "$harness/config.toml" "$work/supabase/config.toml"
-cd "$work"
-# No service keys, project refs, remote URLs, repository config, functions or seed files.
-stage=local-postgres-start
-docker network create --internal --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 "$network" >/dev/null
+cid=
+log=
 cleanup() {
+  local status=$?
+  trap - EXIT
   set +e
-  supabase stop --project-id "$project" --no-backup >/dev/null 2>&1
-  docker network rm "$network" >/dev/null 2>&1
-  # The entire temp directory belongs to this run (only static config and synthetic data).
+  if [[ -n "$cid" ]]; then
+    # This log belongs to this task's synthetic cluster; never inspect environment or archives.
+    if [[ "$status" != 0 && -n "$log" ]] && docker exec "$cid" test -f "$log"; then
+      printf 'Local PostgreSQL server log (last 30 lines):\n' >&2
+      docker exec "$cid" tail -n 30 "$log" >&2
+    fi
+    docker rm -fv "$cid" >/dev/null
+  fi
   rm -r -- "$work"
+  exit "$status"
 }
 trap cleanup EXIT
-# Suppress CLI status/connection strings. Errors are reported by phase, never by dumping the environment.
-supabase db start --network-id "$network" >"$work/cli-start.log" 2>&1
-[[ $(docker inspect "$db_container" --format '{{index .Config.Labels "com.supabase.cli.project"}}') == "$project" ]]
-native() {
-  # All native clients run INSIDE this exact local DB container, over its own loopback.
-  docker exec -i -e PGPASSWORD=postgres "$db_container" "$@"
+# Override the image entrypoint: no default database, password, URL or network bootstrap.
+cid=$(docker create --platform=linux/amd64 --network=none --user=postgres --read-only \
+  --cap-drop=ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,mode=1777,size=768m \
+  --entrypoint /bin/sleep "$image" infinity)
+docker start "$cid" >/dev/null
+[[ $(docker inspect --format '{{.HostConfig.NetworkMode}}' "$cid") == none ]]
+native() { docker exec -i "$cid" "$@"; }
+client() { local program="$1"; shift; native "$program" -w -h "$sock" -U postgres "$@"; }
+sql() { local database="$1"; shift; client psql -X -qAt -v ON_ERROR_STOP=1 -d "$database" "$@"; }
+src=owl_native_source
+dst=owl_native_recovered
+start_fixture() {
+  local phase="$1" database="$2" base="/tmp/owl-$1"
+  data="$base/pgdata"; sock="$base/socket"; log="$base/server.log"
+  stage="$phase-initdb"
+  native mkdir -m 700 "$base" "$sock"
+  native initdb -D "$data" -U postgres --locale=C --encoding=UTF8 --auth-host=reject --auth-local=trust --no-instructions
+  printf '%s\n' "listen_addresses = ''" "unix_socket_directories = '$sock'" \
+    "unix_socket_permissions = 0700" "wal_level = logical" | native tee -a "$data/postgresql.conf" >/dev/null
+  stage="$phase-pg-ctl-start"
+  native pg_ctl -D "$data" -l "$log" -w -t 25 start
+  [[ $(sql postgres -c "select current_setting('server_version_num')") == 170012 ]]
+  [[ $(sql postgres -c "select inet_server_addr() is null and current_setting('listen_addresses') = ''") == t ]]
+  # pg_dump never includes global roles; both new physical clusters get the same explicit contract.
+  sql postgres -c 'create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls'
+  client createdb --template=template0 "$database"
 }
-as_sql() {
-  local rolename="$1" database="$2"; shift 2
-  native psql -X -qAt -v ON_ERROR_STOP=1 -w -h 127.0.0.1 -p 5432 -U "$rolename" -d "$database" "$@"
+check_rows() {
+  local db="$1" result
+  result=$(sql "$db" < "$harness/verify.sql")
+  if [[ "$result" != $'catalog-ok\nowner-ok\npartner-ok\noutsider-ok' ]]; then
+    printf 'Synthetic check labels received for %s:\n%s\n' "$db" "$result" >&2; return 1
+  fi
 }
-pg() { as_sql supabase_admin postgres "$@"; }
-sql() { local db="$1"; shift; as_sql postgres "$db" "$@"; }
-client() { local role="$1"; shift; native "$@" -w -h 127.0.0.1 -p 5432 -U "$role"; }
-[[ $(pg -c "select current_setting('server_version_num')::integer / 10000") == 17 ]]
-[[ $(native pg_dump --version) == *" 17."* && $(native pg_restore --version) == *" 17."* ]]
-[[ $(pg -c "select count(*) from pg_database where datname in ('owl_native_source','owl_native_recovered')") == 0 ]]
+dump_schema() {
+  # PG17 randomizes the psql restriction nonce on each dump; all other lines must match.
+  client pg_dump --schema-only --dbname="$1" | sed -E '/^\\(un)?restrict [^[:space:]]+$/d'
+}
+start_fixture source "$src"
 stage=bootstrap-repository-sql
-pg -c "CREATE DATABASE owl_native_source OWNER postgres TEMPLATE template0"
-pg -c "CREATE DATABASE owl_native_recovered OWNER postgres TEMPLATE template0"
-# Synthetic platform contract only. This is native *application* recovery, not GoTrue or PITR.
 sql "$src" <<'SQL'
 create schema auth;
 create schema extensions;
@@ -80,34 +94,34 @@ grant execute on function auth.uid() to authenticated;
 create publication supabase_realtime;
 SQL
 sql "$src" < "$repo/supabase_setup.sql"
-while IFS= read -r migration; do sql "$src" < "$repo/supabase/migrations/$migration"; done < "$harness/baseline.txt"
+while IFS= read -r migration; do
+  stage="apply-$migration"; sql "$src" < "$repo/supabase/migrations/$migration"
+done < "$harness/baseline.txt"
 stage=synthetic-fixtures
 sql "$src" < "$harness/fixtures.sql"
-check_rows() {
-  local db="$1" result
-  result=$(sql "$db" < "$harness/verify.sql")
-  [[ "$result" == $'catalog-ok\nowner-ok\npartner-ok\noutsider-ok' ]]
-}
 check_rows "$src"
 stage=native-dump
-dump_schema() {
-  client supabase_admin pg_dump --schema-only --dbname="$1" | sed -E '/^\\(un)?restrict [^[:space:]]+$/d'
-}
 dump_schema "$src" > "$work/schema.before"
-client supabase_admin pg_dump --format=custom --dbname="$src" > "$work/synthetic.dump"
+client pg_dump --format=custom --dbname="$src" > "$work/synthetic.dump"
 [[ -s "$work/synthetic.dump" ]]
 native pg_restore --list < "$work/synthetic.dump" > "$work/archive.list"
 grep -q 'TABLE DATA public wishlist_items' "$work/archive.list"
 grep -q 'POLICY public wishlist_items' "$work/archive.list"
-stage=cold-restore
-# No new connections allowed on the source while the target is opened and recovered.
-pg -c "alter database owl_native_source allow_connections false"
-[[ $(pg -c "select count(*) from pg_stat_activity where datname='owl_native_source'") == 0 ]]
+stage=shut-down-source
+native pg_ctl -D "$data" -w -t 25 -m fast stop
+# No process, source DB connection or persistent server survives the switch.
+if native pg_ctl -D "$data" status; then echo 'Source still running' >&2; exit 1; fi
+start_fixture recovery "$dst"
+stage=native-restore
 [[ $(sql "$dst" -c "select to_regclass('public.wishlist_items') is null and to_regnamespace('auth') is null") == t ]]
-client supabase_admin pg_restore --exit-on-error --single-transaction --dbname="$dst" < "$work/synthetic.dump"
+client pg_restore --exit-on-error --single-transaction --dbname="$dst" < "$work/synthetic.dump"
 stage=verify-recovered-schema-and-data
 dump_schema "$dst" > "$work/schema.after"
-cmp -s "$work/schema.before" "$work/schema.after"
+if ! cmp -s "$work/schema.before" "$work/schema.after"; then
+  echo 'Native schema mismatch. Normalized dump sizes and digests:' >&2
+  wc -c "$work"/schema.{before,after} >&2; sha256sum "$work"/schema.{before,after} >&2; exit 1
+fi
 check_rows "$dst"
-echo 'PASS: PostgreSQL 17 native dump restored into an empty database with source connections disabled.'
+native pg_ctl -D "$data" -w -t 25 -m fast stop
+echo 'PASS: PostgreSQL 17.12 custom dump restored into an empty, independently initialized cluster after source shutdown.'
 echo 'PASS: schema, policies, publication membership, grants and synthetic owner/partner/outsider results match.'
