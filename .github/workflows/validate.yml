@@ -40,6 +40,8 @@ jobs:
         run: npm run test:browser
       - name: Check release categories, old API and disabled rollback build
         run: npm run test:categories
+      - name: Verify the shipped calendar, old API and disabled rollback build
+        run: npm run test:plans
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4

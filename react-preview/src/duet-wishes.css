@@ -188,3 +188,24 @@
   display:block; min-height:44px; padding:4px 2px; margin:0;
   background:transparent; color:var(--duet-ink); border:0; font:inherit; font-size:14px;
 }
+
+/* Optional plans: one quiet row, month agenda only when opened. */
+.wish-plan-field {display:grid;gap:4px;min-width:0}
+.wish-plan-field label,.plan-month-body label {font-size:13px;font-weight:600;color:var(--duet-sub)}
+.wish-plan-field label span {font-weight:400}
+.wish-plan-field input,.plan-month-body select {box-sizing:border-box;min-width:0;max-width:100%;width:100%;min-height:44px;padding:7px 10px;font:inherit;color:var(--duet-fg);background:var(--duet-field);border:1px solid var(--duet-line);border-radius:11px}
+.wish-plan-date {color:var(--duet-sub);font-size:13px}
+.shared-plans {margin-block:4px 8px;color:var(--duet-fg)}
+.shared-plans summary,.shared-plans li button {display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.shared-plans summary {color:var(--duet-ink);font-weight:600;list-style:none}
+.shared-plans summary::-webkit-details-marker {display:none}
+.shared-plans summary svg:last-child,.shared-plans li svg {margin-inline-start:auto;flex:none}
+.shared-plans[open] summary svg:last-child {transform:rotate(90deg)}
+.plan-month-body {padding:2px 6px 6px}
+.plan-month-body label {display:grid;gap:4px}
+.plan-month-body p {color:var(--duet-sub);font-size:14px}
+.plan-month-body ol {margin:8px 0;padding:0;list-style:none}
+.plan-month-body li button,.plan-more {color:var(--duet-fg);font:inherit;background:transparent;border:0;text-align:start;padding:4px;width:100%}
+.plan-month-body li span {overflow-wrap:anywhere;min-width:0}
+.plan-month-body li time {font-variant-numeric:tabular-nums;color:var(--duet-ink);min-width:2ch}
+.plan-more {min-height:44px;color:var(--duet-ink)}

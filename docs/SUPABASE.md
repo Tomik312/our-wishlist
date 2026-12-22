@@ -90,3 +90,7 @@ Do not edit applied migrations in place. Add new timestamped migration files and
 ### Optional categories
 
 Two additive migrations expand `public.wishlist_items.category_id` and then validate its bounded CHECK in a separate transaction. No default, backfill, table-level privileges or RLS policies change. An unassigned wish has SQL NULL. If the client is rolled back, leave the column and existing category values in place. See [the rollout and backout procedure](CATEGORY_ROLLOUT.md). The native recovery fixture now checks that an assigned category survives restore and remains visible only within the owning room.
+
+### Shared plan day
+
+`public.wishlist_items.planned_for` is an optional calendar date with no default or backfill. The two forward migrations add the column with a bounded CHECK and validate that CHECK separately, both with a two-second lock timeout. Existing categories, grants, RLS and Realtime publication are unchanged. Roll back the client, not people's assignments. See [calendar release and tests](../tests/plans-fixture/README.md).

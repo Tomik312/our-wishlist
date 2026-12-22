@@ -1,3 +1,4 @@
+import { planBuild } from "../plan-rollout";
 import { useCategories } from "../category-rollout";
 import { CategoryField } from "./WishCategory";
 import { WishIdeaGenerator } from "./WishIdeaGenerator";
@@ -12,6 +13,7 @@ export function WishesScreen() {
   return (
     <section className={"app-view"} id={"viewWishes"} data-app-view={"wishes"} {...screenProps("wishes", screen)}>
       <Dashboard />
+      {planBuild && <div id="sharedPlanHost" hidden />}
       <section className="panel list-card" id="wishlistSection">
         <WishComposer />
         <div className="duet-full-head"><h2 id="wishListTitle" tabIndex={-1}>Все желания</h2></div>

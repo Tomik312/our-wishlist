@@ -1,4 +1,5 @@
 const shapes = {
+  calendar:"M4 6h16v15H4zM4 11h16M8 3v5m8-5v5",
   menu: "M3 8h18M3 15.5h12.5", share: "M7.2 10H5v10h14V10h-2.2M12 14V3m-4 4 4-4 4 4",
   search: "M16.1 16.1l4.8 4.8M16.9 10.3a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Z",
   plus: "M12 4.5v15M4.5 12h15", arrow: "M4 12h15m-5.8-5.8L19 12l-5.8 5.8", chevron: "M9 5.8l6.3 6.2L9 18.2",

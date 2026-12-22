@@ -1,3 +1,5 @@
+import { usePlans } from "../plan-rollout";
+import { PlanField } from "./WishPlans";
 import { useCategories } from "../category-rollout";
 import { CategoryField } from "./WishCategory";
 import { createPortal } from "react-dom";
@@ -17,6 +19,8 @@ export function WishComposer() {
   const input = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
   const priority = useRef<HTMLSelectElement>(null);
+  const withPlans = usePlans();
+  const date = useRef<HTMLInputElement>(null);
   const category = useRef<HTMLSelectElement>(null);
   const url = useRef<HTMLInputElement>(null);
   const urlDisclosure = useRef<HTMLDetailsElement>(null);
@@ -65,7 +69,7 @@ export function WishComposer() {
     event.preventDefault();
     const form = event.currentTarget;
     if (!input.current || !description.current || !priority.current || !url.current) return;
-    const persisted = await submitNewWish(input.current.value, url.current.value, description.current.value, priority.current.value, category.current?.value);
+    const persisted = await submitNewWish(input.current.value, url.current.value, description.current.value, priority.current.value, category.current?.value,date.current?.value);
     if (!persisted) return;
     form.reset();
     url.current.value = "";
@@ -101,6 +105,7 @@ export function WishComposer() {
           </select>
         </label>
         {withCategories && <CategoryField mode="add" inputRef={category} />}
+        {withPlans && <PlanField id="wishPlannedFor" inputRef={date} />}
       </form>
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».
