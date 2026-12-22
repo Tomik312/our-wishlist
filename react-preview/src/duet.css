@@ -77,7 +77,7 @@ html[data-theme] #viewWishes #wishlistSection { display:grid; grid-template-colu
 #viewWishes #wishlistSection > #addWishDisclosure[open] { display:block; width:100%; margin:22px auto 16px; }
 #appShell .wish-action-dock {
   position:fixed; z-index:12; left:var(--dock-left, max(16px,var(--our-safe-area-left))); bottom:0;
-  display:flex; align-items:flex-start; justify-content:flex-end; box-sizing:border-box;
+  display:flex; align-items:flex-start; justify-content:center; box-sizing:border-box;
   width:var(--dock-width,calc(100% - 32px)); max-width:none; min-height:var(--duet-dock-height);
   padding:8px 0 var(--duet-dock-bottom); border:0; background:var(--duet-bg); box-shadow:none;
 }
@@ -87,6 +87,22 @@ html[data-theme] #viewWishes #wishlistSection { display:grid; grid-template-colu
   margin:0; padding:8px 13px; border:0 !important; border-radius:999px;
   background:var(--duet-pink) !important; color:var(--duet-fg) !important; box-shadow:none !important;
   font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; touch-action:manipulation; cursor:pointer;
+}
+/* Animate only the capsule, never the rail or list. One short entrance
+   when revealed; no idle pulse, composited backdrop, or scroll handler. */
+@media (prefers-reduced-motion:no-preference) {
+  #appShell #addWishToggle {
+    animation:duet-add-enter 180ms cubic-bezier(.2,.8,.25,1) 1;
+    transition:transform 120ms cubic-bezier(.2,.8,.25,1);
+  }
+  #appShell #addWishToggle:active { transform:scale(.97); filter:none; }
+}
+@keyframes duet-add-enter {
+  from { opacity:.45; transform:translateY(4px); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #appShell #addWishToggle, #appShell #addWishToggle:active { animation:none !important; transition:none !important; transform:none !important; }
 }
 #appShell #addWishToggle:focus-visible { outline:2px solid var(--duet-ink) !important; outline-offset:2px; }
 #appShell #addWishToggle::before,#appShell #addWishToggle::after { display:none; }

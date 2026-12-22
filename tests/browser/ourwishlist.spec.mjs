@@ -15,7 +15,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, expectedConnected = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, slowRestore = false, expectedConnected = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -25,7 +25,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore }) => {
     const telegramCalls = { ready: 0, expand: 0, verticalSwipesDisabled: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     const telegramEvents = new Map();
@@ -138,6 +138,19 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         return row;
       }
     };
+    if (slowRestore) {
+      const times = testState.startupTimes = {};
+      testState.metadataWaiters = [];
+      testState.waitForMetadata = () => new Promise(resolve => slowRestore === "hold"
+        ? testState.metadataWaiters.push(resolve) : setTimeout(resolve, 850));
+      testState.addRemoteWish({ room_id: "phone-selected-room", text: "Проверенное желание" });
+      testState.addRemoteWish({ room_id: "older-room-one", text: "Другая комната" });
+      new MutationObserver(() => {
+        if (!times.rows && document.querySelector("#wishList [data-wish-id]")) times.rows = performance.now();
+        if (!times.ready && document.querySelector("#connectionStatus")?.dataset.state === "connected"
+            && document.querySelector('#addForm button[type="submit"]')?.disabled === false) times.ready = performance.now();
+      }).observe(document, { subtree: true, childList: true, attributes: true });
+    }
     window.__supabaseMockCalls = supabaseCalls;
     window.__ourWishlistTestState = testState;
 
@@ -176,6 +189,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
 
       async function execute() {
         if (table === "wishlist_rooms") {
+          if (slowRestore) await testState.waitForMetadata();
           const room = { id: testState.roomId, invite_code: "ABCDEF1234" };
           return { data: matches(room) ? [projectColumns(room, columns)] : [], error: null };
         }
@@ -193,6 +207,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }
           const kind = columns === "id" ? "id" : "full";
           testState.wishReads.push(kind);
+          if (slowRestore && testState.wishReads.length === 1) await new Promise(resolve => setTimeout(resolve, 120));
           if (testState.holdWishRead === kind) {
             testState.holdWishRead = null;
             await new Promise(resolve => { testState.releaseWishRead = resolve; });
@@ -300,6 +315,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               supabaseCalls.push({ type: "invoke", name, options, userId: authState.userId });
               const action = options?.body?.action;
               if (action === "register") {
+                if (slowRestore) {
+                  testState.startupTimes.start = performance.now();
+                  await new Promise(resolve => setTimeout(resolve, 220));
+                }
                 if (simulateTelegramAccountSwitch && authState.userId === "previous-telegram-session") {
                   return {
                     data: null,
@@ -343,6 +362,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
                 return { data: { ok: true, sent: true }, error: null };
               }
               if (action === "profiles") {
+                if (slowRestore) {
+                  await testState.waitForMetadata();
+                  testState.startupTimes.profiles ??= performance.now();
+                }
                 return {
                   data: { profiles: testState.profiles },
                   error: null
@@ -403,7 +426,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore });
 
   await page.goto(process.env.OWL_TEST_REACT === "1" ? "/our-wishlist/?v=react-preview" : "/");
   await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
@@ -1176,7 +1199,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 });
 
 for (const width of [320, 1280]) {
-  test(`Duet heart-plus add action docks safely at bottom right and opens the full-width form at ${width}px`, async ({ browser, browserName, page: desktop }) => {
+  test(`Duet heart-plus add action floats safely at bottom center and opens the full-width form at ${width}px`, async ({ browser, browserName, page: desktop }) => {
     const mobile = width === 320 ? await newMobilePage(browser, browserName, width) : null;
     const page = mobile?.page ?? desktop;
     try {
@@ -1210,7 +1233,9 @@ for (const width of [320, 1280]) {
       const buttonBox = await trigger.boundingBox();
       expect(buttonBox.width).toBeCloseTo(124, 0);
       expect(buttonBox.height).toBeGreaterThanOrEqual(44);
-      expect(sectionBox.x + sectionBox.width - buttonBox.x - buttonBox.width).toBeCloseTo(0, 0);
+      expect(Math.abs(sectionBox.x + sectionBox.width / 2 - buttonBox.x - buttonBox.width / 2)).toBeLessThan(1);
+      await expect(trigger).toHaveCSS("animation-name", "none");
+      await expect(trigger).toHaveCSS("transition-duration", "0s");
       expect(await page.evaluate(() => innerHeight) - buttonBox.y - buttonBox.height).toBeGreaterThanOrEqual(34);
       await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight, behavior:"instant"}));
       const lastWish = page.locator("#wishList .wish").last();
@@ -1230,6 +1255,25 @@ for (const width of [320, 1280]) {
       await search.blur(); await expect(trigger).toBeVisible();
       const titleBox = await title.boundingBox();
       await noHorizontalOverflow(page);
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(trigger).toHaveCSS("animation-name", "duet-add-enter");
+      await expect(trigger).toHaveCSS("animation-iteration-count", "1");
+      await expect(trigger).toHaveCSS("animation-duration", "0.18s");
+      // A real press contracts the settled capsule, then releasing outside
+      // restores it without opening a draft.
+      await trigger.evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
+      const center = await trigger.boundingBox();
+      await page.mouse.move(center.x + center.width / 2, center.y + center.height / 2);
+      await page.mouse.down();
+      await expect.poll(() => trigger.evaluate(el => {
+        const value = getComputedStyle(el).transform;
+        return value !== "none" && new DOMMatrixReadOnly(value).a < 0.99;
+      })).toBe(true);
+      await page.mouse.move(1, 1); await page.mouse.up();
+      await expect(trigger).toHaveCSS("transform", "none");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(trigger).toHaveCSS("animation-name", "none");
 
       await trigger.press("Enter");
       const composer = page.locator("#addWishComposer");
@@ -1323,7 +1367,7 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewWishes")).toBeVisible();
   await expect(page.locator("#onboardingTitle")).toHaveText("Записывайте всё, чего хочется");
-  await expect(page.locator("#onboardingDescription")).toContainText("«Добавить» внизу справа");
+  await expect(page.locator("#onboardingDescription")).toContainText("«Добавить» внизу по центру");
   await expect(page.locator("#addWishToggle")).toBeInViewport({ ratio: 1 });
 
   await page.locator("#onboardingNext").click();
@@ -2058,6 +2102,52 @@ for (const width of [320, 1024]) {
       await activate(submit);
       await expect(page.locator("#wishList .wish-text")).toHaveText([customTitle]);
       await expect.poll(writes).toBe(before + 1);
+    } finally { await context.close(); }
+  });
+}
+
+for (const [width, theme] of [[320, "dark"], [390, "light"], [1280, "light"]]) {
+  test(`idea collections: no repeats across themes at ${width}px`, async ({ browser, browserName }) => {
+    const mobile = width < 500;
+    const context = await browser.newContext({
+      viewport: { width, height: 800 }, hasTouch: mobile, isMobile: mobile && browserName !== "firefox"
+    });
+    try {
+      const page = await context.newPage();
+      await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+      if (await page.locator("html").getAttribute("data-theme") !== theme) await toggleThemeFromSidebar(page);
+      const writes = () => page.evaluate(() => window.__ourWishlistTestState.wishWriteCount);
+      const before = await writes();
+      const tools = page.locator("#wishlistTools");
+      await tools.locator("summary").click();
+      const picker = page.getByRole("combobox", { name: "Тема идей" });
+      const preview = page.locator("#wishIdeaPreview"), hint = page.locator("#wishIdeaHint");
+      const draw = tools.getByRole("button", { name: "Придумать желание", exact: true });
+      const again = tools.getByRole("button", { name: "Другая идея", exact: true });
+      await expect(picker).toHaveValue("all");
+      expect((await picker.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await picker.selectOption("kitchen");
+      await expect(preview).toBeEmpty();
+      await draw.click();
+      const seen = new Set();
+      for (let n = 0; n < 128; n++) {
+        const title = await preview.textContent();
+        if (!title) break;
+        expect(seen.has(title)).toBe(false); seen.add(title);
+        await again.click();
+      }
+      expect(seen.size).toBeGreaterThanOrEqual(5);
+      await expect(preview).toBeEmpty(); await expect(hint).toContainText("Выбери другую");
+      await picker.selectOption("all");
+      await expect(preview).not.toBeEmpty(); expect(seen.has(await preview.textContent())).toBe(false);
+      await picker.selectOption("kitchen"); // Changing themes did not reset the shared history.
+      await expect(preview).toBeEmpty(); await expect(hint).toContainText("Выбери другую");
+      await picker.selectOption("walk");
+      await expect(preview).not.toBeEmpty();
+      expect(seen.has(await preview.textContent())).toBe(false);
+      await noHorizontalOverflow(page);
+      await expect(tools).toHaveAttribute("open", "");
+      expect(await writes()).toBe(before);
     } finally { await context.close(); }
   });
 }
@@ -3123,4 +3213,96 @@ test("focused shared-access and support fields stay visible when the mobile keyb
     await page.locator('#appSidebar [data-view="support"]').click();
     await check("#supportMessage");
   } finally { await context.close(); }
+});
+
+for (const recoveredBy of ["online", "channel rejoin"]) {
+  test(`recovery: ${recoveredBy} during a held ID read picks up a partner edit without waiting for the timer`, async ({ browser, browserName }) => {
+    const { context, page } = await newMobilePage(browser, browserName, 390);
+    try {
+      await createConnectedRoom(page);
+      await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      await page.evaluate(() => {
+        const s = window.__ourWishlistTestState;
+        s.wishReads.length = 0;
+        s.holdWishRead = "id";
+        window.dispatchEvent(new Event("focus"));
+      });
+      await expect.poll(() => page.evaluate(() => !!window.__ourWishlistTestState.releaseWishRead)).toBe(true);
+      await page.evaluate(source => {
+        const s = window.__ourWishlistTestState;
+        // The list of IDs is unchanged. An edit happened while this client had a network gap.
+        s.items[0].text = "Правка с другого устройства";
+        if (source === "online") {
+          window.dispatchEvent(new Event("offline"));
+          window.dispatchEvent(new Event("online"));
+          window.dispatchEvent(new Event("online"));
+        } else {
+          s.setRealtimeStatus("CHANNEL_ERROR");
+          s.setRealtimeStatus("SUBSCRIBED");
+        }
+        s.releaseWishRead();
+      }, recoveredBy);
+      await expect(page.locator("#wishList .wish-text").filter({ hasText: "Правка с другого устройства" })).toBeVisible({ timeout: 2400 });
+      expect(await page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(["id", "full"]);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(["id", "full", "id"]);
+    } finally { await context.close(); }
+  });
+}
+
+test("edit conflict: received changes to the same field do not overwrite either partner's draft", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const id = await page.locator("#wishList .wish").first().getAttribute("data-wish-id");
+    const row = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    await row.locator(".wish-more-button").click();
+    await row.getByRole("button", { name: /Изменить/ }).click();
+    const draft = row.locator(".wish-edit-input");
+    await draft.fill("Мой несохранённый вариант");
+    const writes = await page.evaluate(id => {
+      const s = window.__ourWishlistTestState;
+      const item = s.items.find(wish => wish.id === id);
+      item.text = "Уже сохранённый вариант партнёра";
+      s.emitDatabaseChange("UPDATE", item);
+      return s.wishWriteCount;
+    }, id);
+    await row.locator(".wish-edit-action.save").click();
+    await expect(page.locator("#toast")).toContainText("Партнёр изменил");
+    await expect(draft).toHaveValue("Мой несохранённый вариант");
+    expect(await page.evaluate(() => window.__ourWishlistTestState.wishWriteCount)).toBe(writes);
+    await row.getByRole("button", { name: "Отменить редактирование" }).click();
+    await expect(row.locator(".wish-text")).toHaveText("Уже сохранённый вариант партнёра");
+  } finally { await context.close(); }
+});
+
+
+test("startup: a verified list is usable without waiting for profiles or an invitation code", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSafeAppMocks(page, { simulateCrossDeviceRoomRestore: true, slowRestore: true, expectedConnected: true, dismissOnboarding: false });
+  await expect(page.locator("#wishList")).toContainText("Проверенное желание");
+  await expect(page.locator("#wishList")).not.toContainText("Другая комната");
+  await expect(page.locator("#inviteCodeText")).toHaveText("ABCDEF1234");
+  await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.startupTimes.profiles))).toBe(true);
+  const times = await page.evaluate(() => window.__ourWishlistTestState.startupTimes);
+  console.log("Simulated startup (ms):", { firstRows: Math.round(times.rows - times.start), ready: Math.round(times.ready - times.start) });
+  expect(times.ready).toBeLessThan(times.profiles);
+});
+
+
+test("startup: metadata arriving after leaving a room cannot restore its code or names", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await installSafeAppMocks(page, { simulateCrossDeviceRoomRestore: true, slowRestore: "hold", expectedConnected: true });
+  await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.metadataWaiters.length)).toBe(2);
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+  await page.locator("#exitRoomButton").click();
+  await page.locator("#confirmExitRoomButton").click();
+  await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
+  await page.evaluate(async () => {
+    window.__ourWishlistTestState.metadataWaiters.splice(0).forEach(release => release());
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  await expect(page.locator("#inviteCodeWrap")).toBeHidden();
+  await expect(page.locator("#connectionParticipantsCount")).toHaveText("0 из 2");
+  expect(await page.evaluate(() => localStorage.getItem("our-wishlist-room-v2"))).toBeNull();
 });

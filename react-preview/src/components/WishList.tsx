@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { memo, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { renderInRegion } from "./renderInRegion";
 import { DuetIcon } from "./DuetIcon";
 
@@ -139,8 +139,13 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
   </div>;
 }
 
-function WishRow({ row, actions }: { row: RowState; actions: Actions }) {
-  const { wish, editing, pending, completed, url } = row;
+// Controller rows and action wrappers are rebuilt on every update, and wish objects
+// may mutate in place. Pass visible scalar snapshots and the individual callbacks
+// through memo so an unrelated update does not reconcile every card.
+type RowProps = Wish & Omit<RowState, "wish"> & Actions;
+const WishRow = memo(function WishRow({ id, text, description, done, priority: level,
+  editing, pending, completed, url, ...actions }: RowProps) {
+  const wish = { id, text, description, done, priority: level };
   const priority = priorityOptions.find(option => option.value === Number(wish.priority)) ?? priorityOptions[1];
   const label = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
   return <article className={["wish", wish.done && "done", completed && "just-completed", editing && "is-editing"].filter(Boolean).join(" ")}
@@ -164,7 +169,7 @@ function WishRow({ row, actions }: { row: RowState; actions: Actions }) {
         <WishMenu key={wish.done ? "done" : "active"} wish={wish} priority={priority.value} pending={pending} actions={actions} />
       </>}
   </article>;
-}
+});
 
 function WishList({ model }: { model: ListState }) {
   if (model.kind === "loading") return <div className="loading-state" role="status">
@@ -183,7 +188,9 @@ function WishList({ model }: { model: ListState }) {
     <span className="duet-empty-mark" aria-hidden="true"><DuetIcon name={model.initial ? "pencil" : "search"} size={20} /></span><strong>{model.title}</strong>
     <span className={model.initial ? "empty-description" : undefined}>{model.message}</span>
   </div>;
-  if (model.kind === "rows") return <>{model.rows.map(row => <WishRow key={row.wish.id} row={row} actions={model.actions} />)}</>;
+  if (model.kind === "rows") return <>{model.rows.map(({ wish, editing, pending, completed, url }) =>
+    <WishRow key={wish.id} id={wish.id} text={wish.text} description={wish.description} done={wish.done}
+      priority={wish.priority} editing={editing} pending={pending} completed={completed} url={url} {...model.actions} />)}</>;
   return null;
 }
 

@@ -1,3 +1,4 @@
+import { planWishEdit } from "./wish-edit";
 import { normalizeWishIdeaTitle } from "./wish-ideas";
 import { keepFocusedWishFieldVisible } from "./keyboard-viewport";
 import { paintWishList } from "./components/WishList";
@@ -414,7 +415,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         },
         {
           icon: "✧", kicker: "ШАГ 2 · ДОБАВЛЯЙТЕ МЕЧТЫ", title: "Записывайте всё, чего хочется",
-          description: "Нажмите «Добавить» внизу справа и укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
+          description: "Нажмите «Добавить» внизу по центру и укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
           view: "wishes", target: "#addWishToggle"
         },
         {
@@ -522,7 +523,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           description = "Общий список уже подключён. Здесь можно посмотреть участников и скопировать или отправить код приглашения. Все изменения видны обоим.";
         }
         if (onboardingStepIndex === 2 && !roomId) {
-          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить» внизу справа, укажите название и при желании добавьте описание, ссылку или приоритет.";
+          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить» внизу по центру, укажите название и при желании добавьте описание, ссылку или приоритет.";
         }
         if (onboardingStepIndex === 3 && !visibleCoachTarget(elements.list.querySelector(".wish-more-button:not([aria-disabled=true])"))) {
           description = visibleCoachTarget($("wishPriorityInput"))
@@ -1198,15 +1199,24 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       // Telegram can suspend a still-visible WebView without disconnecting Realtime.
       // Merge the two signals: a single real return needs one up-to-date full snapshot.
+      function requestRecoverySnapshot() {
+        requireFullSync();
+        if (deletionSyncFlight?.session === roomSession) {
+          // A read started before the gap cannot satisfy the new obligation.
+          // Its finally block runs a single trailing snapshot for this room.
+          deletionSyncFlight.resumeRequested = true;
+          return false;
+        }
+        return syncDeletedWishes();
+      }
+
       let wasInactive = isAppInactive();
       function syncAppActivity() {
         const inactive = isAppInactive();
         if (inactive === wasInactive) return;
         wasInactive = inactive;
         if (inactive || !roomId) return;
-        requireFullSync();
-        if (deletionSyncFlight?.session === roomSession) deletionSyncFlight.resumeRequested = true;
-        else void syncDeletedWishes();
+        void requestRecoverySnapshot();
       }
       document.addEventListener("visibilitychange", syncAppActivity);
       if (typeof telegram?.isActive === "boolean" && typeof telegram.onEvent === "function") {
@@ -1270,8 +1280,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             realtimeSubscribed = status === "SUBSCRIBED";
 
             if (realtimeSubscribed && !wasSubscribed) {
-              requireFullSync();
-              await syncDeletedWishes();
+              await requestRecoverySnapshot();
               if (!isCurrentChannel() || !realtimeSubscribed) return;
               await refreshRoomProfiles();
             } else if (!realtimeSubscribed && ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
@@ -1315,6 +1324,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if (session !== roomSession || !data?.invite_code) return;
           inviteCode = data.invite_code;
           saveConnectedRoom();
+          updateRoomUi({ code: inviteCode });
         } catch (error) {
           console.warn("Не удалось восстановить код приглашения:", error);
         }
@@ -1333,7 +1343,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         renderListLoading();
         try {
           await loadRoomItems();
-          await Promise.all([refreshRoomProfiles(), loadRoomInvite(session, id)]);
+          if (session !== roomSession) return;
+          // The verified room's first snapshot is available. Participant names and
+          // invitation details can fill in later, without blocking actions or Realtime.
+          void refreshRoomProfiles();
+          void loadRoomInvite(session, id);
           if (rememberOnAccount && telegram && telegram.initData) {
             try {
               await apiCall("set_active_room", { roomId: id });
@@ -1343,7 +1357,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
               console.warn("Не удалось синхронизировать выбранный общий список между устройствами:", preferenceError);
             }
           }
+          if (session !== roomSession) return;
           await subscribeToRoom();
+          if (session !== roomSession) return;
           startDeletionSync();
           updateConnectionUI(true);
         } catch (error) {
@@ -1855,19 +1871,21 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           return;
         }
         const nextUrl = cleanUrl || null;
-        const baseline = editingBaseline || wish;
-        const patch = {};
-        if (cleanText !== baseline.text) patch.text = cleanText;
-        if (nextUrl !== (baseline.url || null)) patch.url = nextUrl;
-        if (nextDescription !== (baseline.description || "")) patch.description = nextDescription || null;
-
-        if (!Object.keys(patch).length) {
+        const decision = planWishEdit(editingBaseline || wish,
+          { text: cleanText, url: nextUrl, description: nextDescription }, wish);
+        if (decision.kind === "conflict") {
+          const fieldLabel = { text: "название", description: "описание", url: "ссылку" }[decision.field];
+          showToast("Партнёр изменил " + fieldLabel + ". Твой вариант остался в форме. Скопируй его и открой желание заново.");
+          return;
+        }
+        if (decision.kind === "unchanged") {
           editingWishId = null;
           editingBaseline = null;
           render();
           showToast("Изменений нет");
           return;
         }
+        const { patch } = decision;
 
         const session = roomSession;
         const targetRoomId = roomId;
@@ -2098,8 +2116,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (!roomId) return;
         showToast("Соединение восстановлено. Обновляем список…");
         const session = roomSession;
-        requireFullSync();
-        const refreshed = await syncDeletedWishes();
+        const refreshed = await requestRecoverySnapshot();
         if (session !== roomSession) return;
         void refreshRoomProfiles();
         if (refreshed) showToast("Список синхронизирован");

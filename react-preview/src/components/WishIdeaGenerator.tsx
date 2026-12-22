@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { prepareIdeaDraft, readIdeaContext } from "../composer-transport";
-import { pickWishIdea } from "../wish-ideas";
+import { isWishIdeaTheme, pickWishIdea, wishIdeaThemes, type WishIdeaTheme } from "../wish-ideas";
 import { DuetIcon } from "./DuetIcon";
 
 export function WishIdeaGenerator() {
   const block = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<string>());
   const session = useRef<number | null>(null);
+  const [theme, setTheme] = useState<WishIdeaTheme>("all");
   const [idea, setIdea] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -17,20 +18,25 @@ export function WishIdeaGenerator() {
     return () => tools?.removeEventListener("toggle", dismiss);
   }, []);
 
-  function generate() {
+  function generate(inTheme: WishIdeaTheme = theme) {
     const ctx = readIdeaContext();
     if (!ctx) { setNotice("Подборка загружается. Попробуй ещё раз."); return; }
     if (session.current !== ctx.session) { session.current = ctx.session; seen.current.clear(); }
-    const next = pickWishIdea(ctx.titles, seen.current);
+    const next = pickWishIdea(ctx.titles, seen.current, Math.random, inTheme);
     if (!next) {
-      // Only a new explicit click starts another pass; never return an owned idea.
-      const canRepeat = seen.current.size > 0 && pickWishIdea(ctx.titles, []) !== null;
-      if (canRepeat) seen.current.clear();
+      // Never clear the room's shown titles to refill just one theme.
       setIdea("");
-      setNotice(canRepeat ? "Подборка закончилась. Можно посмотреть её ещё раз." : "Все идеи из подборки уже есть в вашем списке.");
+      setNotice(inTheme === "all"
+        ? "Новых идей не осталось: все уже в списке или просмотрены."
+        : "В этой теме новых идей не осталось. Выбери другую.");
       return;
     }
     seen.current.add(next); setNotice(""); setIdea(next);
+  }
+  function changeTheme(value: string) {
+    if (!isWishIdeaTheme(value) || value === theme) return;
+    setTheme(value);
+    if (idea || notice) generate(value);
   }
   function prepare() {
     if (!idea || session.current === null) return;
@@ -38,9 +44,16 @@ export function WishIdeaGenerator() {
     if (message) setNotice(message);
   }
   return <div className="wish-idea" ref={block}>
-    <button type="button" onClick={generate} aria-describedby="wishIdeaHint">
+    <div className="wish-idea-theme">
+      <label htmlFor="wishIdeaTheme">Тема идей</label>
+      <select id="wishIdeaTheme" value={theme} onChange={event => changeTheme(event.currentTarget.value)}>
+        <option value="all">Любая тема</option>
+        {wishIdeaThemes.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
+      </select>
+    </div>
+    <div><button type="button" onClick={() => generate()} aria-describedby="wishIdeaHint">
       <DuetIcon name="shuffle" size={18} />{idea ? "Другая идея" : "Придумать желание"}
-    </button>
+    </button></div>
     <p className="wish-idea-result" id="wishIdeaPreview" role="status" aria-atomic="true">{idea}</p>
     {idea && <button className="wish-idea-use" type="button" onClick={prepare}>В форму добавления</button>}
     <small className="wish-idea-hint" id="wishIdeaHint" role="status">
