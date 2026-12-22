@@ -208,6 +208,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           const kind = columns === "id" ? "id" : "full";
           testState.wishReads.push(kind);
           testState.lastWishProjection = columns;
+          if(columns.split(",").some(key=>key.trim()==="planned_for")){
+            testState.planProbes=(testState.planProbes||0)+1;
+            if(window.__mockMissingPlans) return {data:null,error:{code:"42703",message:"column wishlist_items.planned_for does not exist"}};
+          }
           if (columns.split(",").some(key => key.trim() === "category_id")) {
             testState.categoryProjectionCount = (testState.categoryProjectionCount || 0) + 1;
             if (window.__mockMissingWishCategory) return {data:null,error:{code:"42703",message:"column wishlist_items.category_id does not exist"}};
@@ -3484,3 +3488,86 @@ for (const [width, theme, reducedMotion] of [[320, "light", "reduce"], [390, "da
     expect(await page.evaluate(() => window.__ourWishlistTestState.wishWriteCount)).toBe(3);
   });
 }
+
+if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
+  for(const [width,theme,timezoneId] of [[320,"dark","Pacific/Honolulu"],[1280,"light","Pacific/Kiritimati"]]) test("calendar CRUD, scheduled date across timezones, partner changes and explicit clearing at "+width,async({browser})=>{
+    const context=await browser.newContext({viewport:{width,height:820},baseURL:"http://127.0.0.1:4307",colorScheme:theme,timezoneId,hasTouch:width===320,serviceWorkers:"block"});
+    try {
+      await context.route("**/*",r=>new URL(r.request().url()).hostname==="127.0.0.1"?r.continue():r.abort());
+      await context.addInitScript(t=>localStorage.setItem("our-wishlist-theme-v1",t),theme);
+      const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      const calendar=page.locator(".shared-plans");await calendar.locator("summary").click();
+      await expect(calendar).toContainText("Пока нет планов");
+      await page.locator("#addWishToggle").click();
+      const date=page.locator("#wishPlannedFor");await expect.poll(async()=>(await date.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await page.locator("#wishInput").fill("Встретить весну");await date.fill("2028-02-29");
+      await page.locator("#wishCategoryInput").selectOption("outdoors");
+      await page.locator("#addForm button[type=submit]").click();
+      const id=await page.locator(".wish").filter({has:page.getByText("Встретить весну",{exact:true})}).getAttribute("data-wish-id");
+      const row=page.locator('.wish[data-wish-id="'+id+'"]');
+      await expect(row.locator("time")).toContainText("29 февраля 2028");await expect(row.locator(".wish-category-tag")).toHaveText("Прогулки");
+      await expect(calendar.locator("time")).toHaveAttribute("datetime","2028-02-29");
+      await expect(page.locator("#toast")).toHaveCSS("opacity","0");
+      await calendar.screenshot({path:test.info().outputPath("calendar-"+width+"-"+theme+".png"),animations:"disabled"});
+      await calendar.getByRole("button",{name:/Встретить весну/}).click();await expect(row).toBeFocused();
+      const edit=async()=>{await row.locator(".wish-more-button").click();await row.getByRole("button",{name:"Изменить",exact:true}).click();return row.getByLabel("Дата плана");};
+      const save=()=>row.getByRole("button",{name:"Сохранить желание"}).click();
+      const field=await edit();await field.fill("2028-03-01");await save();await expect(row.locator("time")).toHaveAttribute("datetime","2028-03-01");
+      await row.getByRole("button",{name:"Отметить выполненным"}).click();await expect(calendar.locator("li")).toHaveCount(0);
+      await row.getByRole("button",{name:"Снять отметку выполнения"}).click();await expect(calendar.locator("time")).toHaveAttribute("datetime","2028-03-01");
+      await(await edit()).fill("2028-04-01");
+      await page.evaluate(id=>{const s=window.__ourWishlistTestState;s.items.find(w=>w.id===id).planned_for="2028-05-01";},id);
+      await save();await expect(row.getByLabel("Дата плана")).toHaveValue("2028-04-01");
+      expect(await page.evaluate(id=>window.__ourWishlistTestState.items.find(w=>w.id===id).planned_for,id)).toBe("2028-05-01");
+      await row.getByRole("button",{name:"Отменить редактирование"}).click();
+      await expect(calendar.locator("time")).toHaveAttribute("datetime","2028-05-01");
+      await(await edit()).fill("");await save();await expect(calendar.locator("li")).toHaveCount(0);
+      await expect(row.locator("time")).toHaveCount(0);await expect(row.locator(".wish-category-tag")).toHaveText("Прогулки");
+      await noHorizontalOverflow(page);expect(errors).toEqual([]);
+    }finally{await context.close();}
+  });
+  test("month selection, tied dates, bounded list, and a partner changing the day",async({page})=>{
+    await page.setViewportSize({width:320,height:820});
+    await page.addInitScript(()=>localStorage.setItem("our-wishlist-theme-v1","dark"));
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await page.evaluate(()=>{
+      const s=window.__ourWishlistTestState,add=w=>s.emitDatabaseChange("INSERT",s.addRemoteWish(w));
+      for(const [id,title,day] of [["d","Пойти на выставку","2028-02-14"],["b","Кофе в новом месте","2028-02-03"],["a","Сходить на каток","2028-02-03"]])add({id,text:title,planned_for:day});
+      add({id:"old",text:"Без даты"});add({id:"done",text:"Уже выполнено",done:true,planned_for:"2028-02-03"});
+      for(let i=1;i<=15;i++)add({id:"march"+i,text:"План "+i,planned_for:"2028-03-"+String(i).padStart(2,"0")});
+    });
+    const calendar=page.locator(".shared-plans");await calendar.locator("summary").click();
+    const month=calendar.getByLabel("Месяц планов");await month.selectOption("2028-02");
+    await expect(calendar.locator("li button span")).toHaveText(["Сходить на каток","Кофе в новом месте","Пойти на выставку"]);
+    await expect(page.locator("#toast")).toHaveCSS("opacity","0");
+      await calendar.screenshot({path:test.info().outputPath("agenda-mobile.png"),animations:"disabled"});
+    await month.selectOption("2028-03");await expect(calendar.locator("li")).toHaveCount(12);
+    await calendar.getByRole("button",{name:"Показать ещё"}).click();await expect(calendar.locator("li")).toHaveCount(15);
+    await page.evaluate(()=>{const s=window.__ourWishlistTestState,w=s.items.find(x=>x.id==="b");w.planned_for="2028-03-16";s.emitDatabaseChange("UPDATE",w);});
+    await expect(calendar.locator("li")).toHaveCount(16);await month.selectOption("2028-02");await expect(calendar.locator("li")).toHaveCount(2);
+    await noHorizontalOverflow(page);
+  });
+  test("pre-category schema falls back for both optional fields without losing active list", async({page})=>{
+    await page.addInitScript(()=>{window.__mockMissingPlans=true;window.__mockMissingWishCategory=true;});
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await page.locator("#addWishToggle").click();
+    await expect(page.locator("#wishPlannedFor,#wishCategoryInput,.shared-plans")).toHaveCount(0);
+    await page.locator("#wishInput").fill("Старая схема");await page.locator("#addForm button[type=submit]").click();
+    await expect(page.locator("#wishList .wish-text")).toContainText("Старая схема");
+    const state=await page.evaluate(()=>({row:window.__ourWishlistTestState.items[0],plans:window.__ourWishlistTestState.planProbes,categories:window.__ourWishlistTestState.categoryProjectionCount}));
+    expect(state.plans).toBe(1);expect(state.categories).toBe(1);expect(state.row).not.toHaveProperty("planned_for");expect(state.row).not.toHaveProperty("category_id");
+  });
+  for (const [mode,port] of [["missing",4307],["off",4308]]) test("older schema or disabled flag retains categories and old wish writes: "+mode,async({browser})=>{
+    const c=await browser.newContext({baseURL:"http://127.0.0.1:"+port,serviceWorkers:"block"});
+    try{
+      await c.route("**/*",r=>new URL(r.request().url()).hostname==="127.0.0.1"?r.continue():r.abort());
+      const page=await c.newPage();await page.addInitScript(()=>{window.__mockMissingPlans=true;});
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await expect(page.locator(".shared-plans")).toHaveCount(0);await page.locator("#addWishToggle").click();
+      await expect(page.locator("#wishPlannedFor")).toHaveCount(0);await page.locator("#wishInput").fill("Желание без даты");await page.locator("#wishCategoryInput").selectOption("food");await page.locator("#addForm button[type=submit]").click();
+      const s=await page.evaluate(()=>({row:window.__ourWishlistTestState.items[0],probes:window.__ourWishlistTestState.planProbes||0}));
+      expect(s.probes).toBe(mode==="missing"?1:0);expect(s.row).not.toHaveProperty("planned_for");expect(s.row.category_id).toBe("food");
+    }finally{await c.close();}
+  });
+});

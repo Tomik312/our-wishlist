@@ -6,6 +6,7 @@
     "test": "node scripts/smoke-check.mjs && npm run test:unit && playwright test",
     "test:smoke": "node scripts/smoke-check.mjs",
     "test:unit": "node --experimental-strip-types --test tests/unit/*.test.mjs",
+    "test:plans": "playwright test -c tests/plans-fixture/playwright.config.mjs",
     "test:categories": "playwright test -c tests/category-fixture/playwright.config.mjs",
     "test:browser": "playwright test",
     "stage:pages": "npm run build:react && node scripts/pages-build.mjs --write",
