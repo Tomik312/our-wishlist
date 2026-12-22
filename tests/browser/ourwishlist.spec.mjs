@@ -559,6 +559,75 @@ test.describe("mobile viewports", () => {
   });
 });
 
+test("mobile header keeps its menu and wordmark inside Telegram safe areas after rotation", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 320, 568);
+  try {
+    const menu = page.locator("#sidebarToggle");
+    const brand = page.locator(".app-topbar-brand");
+    const bar = page.locator(".app-topbar");
+    const initial = await menu.boundingBox();
+    expect(initial).toMatchObject({ x: 13, y: 7, width: 44, height: 44 });
+
+    for (const [width, height, systemTop, contentTop, left, right] of [
+      [320, 568, 24, 36, 0, 0],
+      [667, 375, 0, 20, 48, 16],
+      [320, 568, 0, 0, 0, 0],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(([systemTop, contentTop, left, right]) => {
+        const style = document.documentElement.style;
+        style.setProperty("--tg-safe-area-inset-top", systemTop + "px");
+        style.setProperty("--tg-content-safe-area-inset-top", contentTop + "px");
+        style.setProperty("--tg-safe-area-inset-left", left + "px");
+        style.setProperty("--tg-content-safe-area-inset-right", right + "px");
+      }, [systemTop, contentTop, left, right]);
+      const top = systemTop + contentTop;
+      const button = await menu.boundingBox();
+      const label = await brand.boundingBox();
+      const header = await bar.boundingBox();
+      expect(button).toMatchObject({ x: left + 13, y: top + 7, width: 44, height: 44 });
+      expect(button.y + button.height).toBeLessThanOrEqual(header.y + header.height);
+      expect(label.x).toBeGreaterThan(button.x + button.width);
+      expect(label.y).toBeGreaterThanOrEqual(top);
+      expect(Math.abs(label.x + label.width / 2 - (width + left - right) / 2)).toBeLessThan(1);
+      expect(Math.abs(label.y + label.height / 2 - (top + 29))).toBeLessThan(1);
+      await expect(page.locator("#networkStatus")).toHaveCSS("top", (58 + top) + "px");
+      await expect(page.locator("#wishListTitle")).toHaveCSS("scroll-margin-top", (76 + top) + "px");
+      await menu.tap();
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+      const firstLink = page.locator('.sidebar-link[data-view="wishes"]');
+      // Focusing the first link can legitimately scroll the brand out of view
+      // in landscape. The scrollport and the actionable link must remain safe.
+      const drawer = page.locator("#appSidebar");
+      expect((await drawer.boundingBox()).y).toBeGreaterThanOrEqual(top);
+      await expect(firstLink).toBeFocused();
+      const link = await firstLink.boundingBox();
+      expect(link.y).toBeGreaterThanOrEqual(top);
+      expect(link.y + link.height).toBeLessThanOrEqual(height);
+      await firstLink.tap();
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
+    }
+
+    // Above the drawer breakpoint Telegram keeps the permanent sidebar.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(() => {
+      const style = document.documentElement.style;
+      style.setProperty("--tg-safe-area-inset-top", "24px");
+      style.setProperty("--tg-content-safe-area-inset-top", "46px");
+      style.setProperty("--tg-safe-area-inset-left", "48px");
+      style.setProperty("--tg-content-safe-area-inset-right", "32px");
+    });
+    await expect(menu).toBeHidden();
+    const rail = await page.locator(".app-sidebar").boundingBox();
+    const wideHeader = await bar.boundingBox();
+    expect(rail.x).toBeGreaterThanOrEqual(48);
+    expect(rail.y).toBeGreaterThanOrEqual(70);
+    expect(wideHeader.y).toBeGreaterThanOrEqual(70);
+    expect(wideHeader.x + wideHeader.width).toBeLessThanOrEqual(844 - 32);
+    await noHorizontalOverflow(page);
+  } finally { await context.close(); }
+});
+
 test("desktop layout keeps the sidebar and has no horizontal overflow", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await installSafeAppMocks(page);
@@ -1367,8 +1436,7 @@ test("full wish snapshots recover remote changes when Realtime is unavailable", 
         description: "Доставлено резервной синхронизацией",
         priority: 3
       });
-      // Visibility restoration triggers the same recovery path as a reopened Mini App.
-      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
     });
 
     await expect(page.locator("#wishList .wish").filter({ hasText: "Удалённое изменение от второго участника" })).toBeVisible();
@@ -1395,6 +1463,45 @@ test("room creation remains usable when starter examples cannot be inserted", as
     await context.close();
   }
 });
+
+const luminance = value => {
+  const channels = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => channel / 255);
+  const linear = channels.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+};
+const textContrast = (foreground, background) => {
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+};
+
+for (const theme of ["light", "dark"]) {
+  test(`create shared list button has accessible contrast in ${theme} theme`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installSafeAppMocks(page);
+    if (await page.locator("html").getAttribute("data-theme") !== theme) await toggleThemeFromSidebar(page);
+    await page.locator("#sidebarToggle").click();
+    await page.locator('.sidebar-link[data-view="connection"]').click();
+
+    const button = page.getByRole("button", { name: "Создать общий список", exact: true });
+    await expect(button).toBeEnabled();
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(button).toBeVisible();
+      const style = await button.evaluate(el => {
+        const { color, backgroundColor, backgroundImage } = getComputedStyle(el);
+        return { color, backgroundColor, backgroundImage, height: el.getBoundingClientRect().height };
+      });
+      // Opaque foreground and a solid fill make computed colors sufficient for this contrast check.
+      expect(style.color).toMatch(/^rgb\(/);
+      expect(style.backgroundColor).toMatch(/^rgb\(/);
+      expect(style.backgroundImage).toBe("none");
+      expect(style.height).toBeGreaterThanOrEqual(44);
+      expect(textContrast(style.color, style.backgroundColor),
+        `${theme}/${width}: ${style.color} on ${style.backgroundColor}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
 
 test("light theme secondary labels maintain WCAG AA text contrast", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
@@ -1437,16 +1544,6 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
       };
     });
 
-    const luminance = value => {
-      const channels = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(channel => channel / 255);
-      const linear = channels.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
-      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-    };
-    const ratio = (foreground, background) => {
-      const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-      return (values[0] + 0.05) / (values[1] + 0.05);
-    };
-
     for (const [name, foreground, background] of [
       ["sidebar utility", colors.sidebarUtility, "rgb(255, 247, 250)"],
       ["sidebar footer heading", colors.sidebarEyebrow, "rgb(248, 246, 248)"],
@@ -1460,7 +1557,7 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
       ["input placeholder", colors.placeholder, "rgb(240, 237, 242)"]
     ]) {
       expect(foreground, name + " must exist").toBeTruthy();
-      expect(ratio(foreground, background), name + " contrast ratio").toBeGreaterThanOrEqual(4.5);
+      expect(textContrast(foreground, background), name + " contrast ratio").toBeGreaterThanOrEqual(4.5);
     }
   } finally {
     await context.close();
@@ -1682,6 +1779,27 @@ test("Наше: totals, important and recent wishes link to the current list", a
   } finally { await context.close(); }
 });
 
+test("list, priority and recent agree for wishes created within one millisecond", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      for (const [id, fraction] of [["c", "100100"], ["b", "100900"], ["a", "100900"]]) {
+        const row = state.addRemoteWish({
+          id, text: "Мечта " + id, priority: 3, created_at: "2099-01-01T10:00:00." + fraction + "Z"
+        });
+        state.emitDatabaseChange("INSERT", row);
+      }
+    });
+    const first = page.locator("#wishList .wish").first();
+    await expect(first).toHaveAttribute("data-wish-id", "a");
+    await expect(page.locator("#homePriorityWish")).toHaveAttribute("data-wish-id", "a");
+    await expect(page.locator("#homeRecentList button")).toHaveText(["Мечта b", "Мечта c"]);
+  } finally { await context.close(); }
+});
+
 test("250 wishes: clearing search and dashboard links keep distant cards reachable", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
@@ -1817,7 +1935,7 @@ test("remote completion dismisses the updated card menu", async ({ browser, brow
       const state = window.__ourWishlistTestState;
       state.setRealtimeStatus("CHANNEL_ERROR");
       state.items.find(wish => wish.id === wishId).done = true;
-      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
     }, id);
     await expect(card).toHaveClass(/done/);
     await expect(card.locator(".wish-menu")).not.toHaveAttribute("open", "");
@@ -2137,6 +2255,79 @@ test("a healthy ID scan recovers a missed insert and returns to compact polling"
   } finally { await context.close(); }
 });
 
+for (const source of ["visibility", "telegram", "both"]) {
+  test(`returning from ${source} inactivity recovers missed edits and resumes compact polling`, async ({ browser, browserName }) => {
+    const { context, page } = await newMobilePage(browser, browserName, 390);
+    try {
+      await createConnectedRoom(page);
+      await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      await page.evaluate(source => {
+        const state = window.__ourWishlistTestState;
+        state.wishReads.length = 0;
+        if (source === "both") {
+          state.holdWishRead = "id";
+          window.dispatchEvent(new Event("focus"));
+        }
+      }, source);
+      if (source === "both") {
+        await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
+      }
+      const readsBeforeResume = source === "both" ? ["id"] : [];
+      await page.evaluate(source => {
+        if (source !== "telegram") {
+          Object.defineProperty(document, "hidden", { configurable: true, value: true });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }
+        if (source !== "visibility") window.__setTelegramMockActive(false);
+        // Same IDs, no Realtime event, and no channel status change during suspension.
+        window.__ourWishlistTestState.items[0].text = "Правка во время паузы";
+        window.dispatchEvent(new Event("focus"));
+      }, source);
+      expect(await page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(readsBeforeResume);
+      await page.evaluate(source => {
+        if (source !== "telegram") {
+          delete document.hidden;
+          document.dispatchEvent(new Event("visibilitychange"));
+        }
+        if (source !== "visibility") window.__setTelegramMockActive(true);
+        // Duplicate lifecycle notifications are not a second actual return.
+        if (source !== "visibility") window.__setTelegramMockActive(true);
+        if (source === "both") window.__ourWishlistTestState.releaseWishRead();
+      }, source);
+      await expect(page.locator("#wishList .wish-text").filter({ hasText: "Правка во время паузы" })).toBeVisible({ timeout: 3000 });
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.wishReads))
+        .toEqual([...readsBeforeResume, "full", "id"]);
+    } finally { await context.close(); }
+  });
+}
+
+test("resuming with an open editor keeps the draft and defers the missed update", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    const id = await page.locator("#wishList .wish").first().getAttribute("data-wish-id");
+    const row = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    await row.locator(".wish-more-button").click();
+    await row.locator(".wish-menu-item").filter({ hasText: "Изменить" }).click();
+    const draft = row.locator(".wish-edit-input");
+    await draft.fill("Ещё не сохранено");
+    await page.evaluate(id => {
+      const state = window.__ourWishlistTestState;
+      state.wishReads.length = 0;
+      window.__setTelegramMockActive(false);
+      state.items.find(wish => wish.id === id).text = "Правка от партнёра";
+      window.__setTelegramMockActive(true);
+    }, id);
+    await expect(draft).toHaveValue("Ещё не сохранено");
+    expect(await page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual([]);
+    await row.getByRole("button", { name: "Отменить редактирование" }).click();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(row.locator(".wish-text")).toHaveText("Правка от партнёра");
+    expect(await page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(["full"]);
+  } finally { await context.close(); }
+});
+
 test("a confirmed delete is not resurrected by an older full response", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
@@ -2174,7 +2365,7 @@ test("a delayed ID reconciliation does not remove a newer Realtime wish", async 
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
     await page.evaluate(() => {
       window.__ourWishlistTestState.holdWishRead = "id";
-      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
     });
     await expect.poll(() => page.evaluate(() => Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
     await page.evaluate(() => {
@@ -2215,6 +2406,71 @@ test("reconnection retries a full snapshot invalidated by a newer event", async 
     await expect(page.locator("#wishList .wish").filter({ hasText: "Одновременная новая мечта" })).toBeVisible();
   } finally { await context.close(); }
 });
+
+for (const width of [390, 1280]) {
+  test(`wish editor keyboard and cancel at ${width}px`, async ({ browser, browserName, page: desktop }) => {
+    const mobile = width === 390 ? await newMobilePage(browser, browserName, width) : null;
+    const page = mobile?.page ?? desktop;
+    try {
+      if (mobile) {
+        await createConnectedRoom(page);
+      } else {
+        await page.setViewportSize({ width, height: 844 });
+        await installSafeAppMocks(page);
+        await page.locator('.sidebar-link[data-view="connection"]').click();
+        await page.locator("#createRoomButton").click();
+        await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+        await page.locator('.sidebar-link[data-view="wishes"]').click();
+      }
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const id = await page.locator("#wishList .wish").last().getAttribute("data-wish-id");
+      const row = page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+      const menu = row.locator(".wish-more-button");
+      const title = row.locator(".wish-edit-input");
+      const description = row.locator(".wish-edit-description-input");
+      const url = row.locator(".wish-edit-url-input");
+      const edit = async () => {
+        await menu.click();
+        await row.getByRole("button", { name: /Изменить/ }).click();
+        await expect(title).toBeFocused();
+      };
+
+      await edit();
+      await description.fill("Первая строка");
+      await description.press("End");
+      await description.press("Enter");
+      await expect(description).toHaveValue("Первая строка\n");
+      await page.keyboard.insertText("Вторая строка");
+      await description.press(width === 390 ? "Control+Enter" : "Meta+Enter");
+      await expect(row.locator(".wish-description")).toHaveJSProperty("textContent", "Первая строка\nВторая строка");
+
+      await edit();
+      await title.fill("Новое название");
+      for (const ime of [{ isComposing: true, keyCode: 13 }, { isComposing: false, keyCode: 229 }]) {
+        await title.dispatchEvent("keydown", { key: "Enter", ...ime });
+        await expect(title).toHaveValue("Новое название");
+      }
+      await title.press("Enter");
+      await expect(row.locator(".wish-text")).toHaveText("Новое название");
+      await edit();
+      await url.fill("https://example.com/wish");
+      await url.press("Enter");
+      await expect(row.locator(".wish-link")).toHaveAttribute("href", "https://example.com/wish");
+
+      await edit();
+      await title.fill("Не сохранять");
+      // Cancelling from the keyboard must not scroll an offscreen card into view.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(row.locator(".wish-text")).toHaveText("Новое название");
+      await edit();
+      await row.getByRole("button", { name: "Отменить редактирование" }).click();
+      await expect(menu).toBeFocused();
+    } finally { await mobile?.context.close(); }
+  });
+}
 
 test("editing preserves an unsaved draft and remote changes to untouched fields", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
