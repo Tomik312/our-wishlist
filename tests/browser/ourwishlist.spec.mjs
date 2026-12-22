@@ -208,9 +208,14 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           const kind = columns === "id" ? "id" : "full";
           testState.wishReads.push(kind);
           testState.lastWishProjection = columns;
+          if(kind==="full" && window.__traceWishProjections)(testState.projectionTrace??=[]).push(columns);
           if(columns.split(",").some(key=>key.trim()==="planned_for")){
             testState.planProbes=(testState.planProbes||0)+1;
             if(window.__mockMissingPlans) return {data:null,error:{code:"42703",message:"column wishlist_items.planned_for does not exist"}};
+          }
+          if (columns.split(",").some(key => key.trim() === "estimated_price_kopecks")) {
+            testState.priceProbes = (testState.priceProbes || 0) + 1;
+            if (window.__mockMissingWishPrice) return {data:null,error:{code:"42703",message:"column wishlist_items.estimated_price_kopecks does not exist"}};
           }
           if (columns.split(",").some(key => key.trim() === "category_id")) {
             testState.categoryProjectionCount = (testState.categoryProjectionCount || 0) + 1;
@@ -3317,6 +3322,89 @@ test("startup: metadata arriving after leaving a room cannot restore its code or
   expect(await page.evaluate(() => localStorage.getItem("our-wishlist-room-v2"))).toBeNull();
 });
 
+
+if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () => {
+  for (const [width,theme] of [[320,"dark"],[390,"light"],[1280,"light"]]) test("create, edit, clear, conflict at "+width+" "+theme, async ({page})=>{
+    await page.setViewportSize({width,height:820});await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
+    await page.addInitScript(t=>localStorage.setItem("our-wishlist-theme-v1",t),theme);
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await page.locator("#addWishToggle").click();
+    const price=page.getByLabel("Примерная цена, ₽",{exact:true});
+    await page.locator("#wishInput").fill("Пикник в парке");await page.locator("#wishCategoryInput").selectOption("outdoors");
+    await page.locator("#wishPlannedFor").fill("2028-08-03");
+    await expect(price).toBeVisible(); const box=await price.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
+    await price.fill("12,149");await page.locator("#addForm button[type=submit]").click();
+    await expect(price).toBeFocused();expect(await page.evaluate(()=>window.__ourWishlistTestState.wishInsertCount)).toBe(0);
+    await price.fill("1 200,50");await page.locator("#addForm button[type=submit]").click();
+    const row=page.locator("#wishList .wish").filter({hasText:"Пикник в парке"});
+    await expect(row.locator(".wish-price-note")).toHaveText(/≈\s*1\s*200,50\s*₽/);
+    await expect(row.locator(".wish-category-tag")).toHaveText("Прогулки");
+    const id=await row.getAttribute("data-wish-id"), data=()=>page.evaluate(id=>window.__ourWishlistTestState.items.find(w=>w.id===id),id);
+    expect(await data()).toMatchObject({estimated_price_kopecks:120050,planned_for:"2028-08-03",category_id:"outdoors"});
+    const card=page.locator('#wishList [data-wish-id="'+id+'"]');
+    const edit=async()=>{await card.locator(".wish-more-button").click();await card.getByRole("button",{name:"Изменить",exact:true}).click();return card.getByLabel("Примерная цена, ₽");};
+    const save=()=>card.getByRole("button",{name:"Сохранить желание"}).click();
+    const cancel=()=>card.getByRole("button",{name:"Отменить редактирование"}).click();
+    const partner=(value,emit)=>page.evaluate(({id,value,emit})=>{const s=window.__ourWishlistTestState,w=s.items.find(w=>w.id===id);
+      w.estimated_price_kopecks=value;if(emit)s.emitDatabaseChange("UPDATE",w);},{id,value,emit});
+    const p=await edit();await expect(p).toHaveValue("1200,50");await p.fill("0");await save();
+    await expect(card.locator(".wish-price-note")).toHaveText(/≈\s*0\s*₽/);expect((await data()).estimated_price_kopecks).toBe(0);
+    await (await edit()).fill("");await save();await expect(card.locator(".wish-text")).toBeVisible();await expect(card.locator(".wish-price-note")).toHaveCount(0);expect((await data()).estimated_price_kopecks).toBeNull();
+    await (await edit()).fill("52");await partner(1340,true);await save();await expect(card.getByLabel("Примерная цена, ₽")).toHaveValue("52");expect((await data()).estimated_price_kopecks).toBe(1340);await cancel();
+    await (await edit()).fill("53");await partner(1460,false);await save();await expect(card.getByLabel("Примерная цена, ₽")).toHaveValue("53");expect((await data()).estimated_price_kopecks).toBe(1460);await cancel();
+    await edit();await card.getByLabel("Изменить текст желания").fill("На двоих");await partner(15000,true);await save();
+    await expect(card.locator(".wish-text")).toHaveText("На двоих");await expect(card.locator(".wish-price-note")).toHaveText(/≈\s*150\s*₽/);
+    await expect(card.locator(".wish-category-tag")).toHaveText("Прогулки");
+    const remoteDay=(day,emit)=>page.evaluate(({id,day,emit})=>{const s=window.__ourWishlistTestState,w=s.items.find(w=>w.id===id);
+      w.planned_for=day;if(emit)s.emitDatabaseChange("UPDATE",w);},{id,day,emit});
+    // Change only price while an independent date update is observed or still in flight.
+    for(const [newPrice,day,emit] of [["225","2028-08-04",true],["226","2028-08-05",false]]){
+      await (await edit()).fill(newPrice);await remoteDay(day,emit);await save();await expect(card.locator(".wish-text")).toBeVisible();
+      expect(await data()).toMatchObject({estimated_price_kopecks:Number(newPrice)*100,planned_for:day,category_id:"outdoors"});
+    }
+    // Change only date while a partner estimates the cost, with and without Realtime delivery.
+    for(const [updated,cost,emit] of [["2028-08-06",111,true],["2028-08-07",222,false]]){
+      await edit();await card.locator('input[type=date]').fill(updated);await partner(cost,emit);await save();await expect(card.locator(".wish-text")).toBeVisible();
+      expect(await data()).toMatchObject({estimated_price_kopecks:cost,planned_for:updated,category_id:"outdoors"});
+    }
+    // One stale guard on a combined update prevents all three changes.
+    await (await edit()).fill("999");await card.locator('input[type=date]').fill("2028-08-12");
+    await card.getByLabel("Категория (необязательно)").selectOption("food");await remoteDay("2028-08-10",false);
+    await save();await expect(card.getByLabel("Примерная цена, ₽")).toHaveValue("999");
+    expect(await data()).toMatchObject({estimated_price_kopecks:222,planned_for:"2028-08-10",category_id:"outdoors"});await cancel();
+    await noHorizontalOverflow(page);
+  });
+  // All eight schema shapes plus the default-off client on a fully capable DB.
+  const shapes=[...Array.from({length:8},(_,mask)=>[!!(mask&1),!!(mask&2),!!(mask&4),true]),[false,false,false,false]];
+  for (const [missingPrice,missingCategory,missingDay,enabled] of shapes) test("schema price="+!missingPrice+" category="+!missingCategory+" date="+!missingDay+" flag="+enabled,async({browser})=>{
+    const context=await browser.newContext({baseURL:"http://127.0.0.1:"+(enabled?"4390":"4391"),serviceWorkers:"block"});
+    try {
+      await context.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
+      await context.addInitScript(([p,c,d])=>{window.__mockMissingWishPrice=p;window.__mockMissingWishCategory=c;window.__mockMissingPlans=d;window.__traceWishProjections=true;},[missingPrice,missingCategory,missingDay]);
+      const page=await context.newPage();await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await page.locator("#addWishToggle").click();await page.locator("#wishInput").fill("Старая форма");
+      await expect(page.locator("#wishCategoryInput")).toHaveCount(missingCategory?0:1);
+      await expect(page.locator("#wishPriceInput")).toHaveCount(enabled&&!missingPrice?1:0);
+      await expect(page.locator("#wishPlannedFor")).toHaveCount(missingDay?0:1);
+      const initial=await page.evaluate(()=>window.__ourWishlistTestState.projectionTrace);
+      const bits=[missingCategory,missingDay,enabled&&missingPrice].filter(Boolean).length;
+      // Normal refreshes may repeat the successful projection, never retries of the same failed shape.
+      const good=initial.at(-1),failed=initial.filter(c=>c!==good);
+      expect(failed).toHaveLength(bits);expect(new Set(failed).size).toBe(bits);
+      if(!missingDay) await page.locator("#wishPlannedFor").fill("2028-07-14");
+      if(!missingCategory) await page.locator("#wishCategoryInput").selectOption("food");
+      if(enabled&&!missingPrice)await page.locator("#wishPriceInput").fill("10");
+      await page.locator("#addForm button[type=submit]").click();await expect(page.locator("#wishList .wish-text")).toContainText("Старая форма");
+      const state=await page.evaluate(()=>({row:window.__ourWishlistTestState.items[0],probes:window.__ourWishlistTestState.priceProbes||0}));
+      if(missingDay)expect(state.row).not.toHaveProperty("planned_for");else expect(state.row.planned_for).toBe("2028-07-14");
+      if(missingCategory)expect(state.row).not.toHaveProperty("category_id");else expect(state.row.category_id).toBe("food");
+      const later=await page.evaluate(()=>window.__ourWishlistTestState.projectionTrace.slice());
+      expect(later.filter(c=>c!==good)).toEqual(failed);
+      if(enabled&&!missingPrice)expect(state.row.estimated_price_kopecks).toBe(1000);
+      else{expect(state.row).not.toHaveProperty("estimated_price_kopecks");expect(state.probes).toBe(enabled?1:0);}
+    }finally{await context.close();}
+  });
+});
 
 // Run `npm run test:categories` to exercise the separately gated rollout against both schemas.
 if (process.env.OWL_CATEGORY_FIXTURE === "1") test.describe("category rollout", () => {

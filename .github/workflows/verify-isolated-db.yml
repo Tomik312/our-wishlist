@@ -29,3 +29,4 @@ jobs:
           node-version: 22
       - run: npm ci --prefix tests/db --ignore-scripts --no-audit --no-fund
       - run: node tests/db/verify-bootstrap.mjs
+      - run: node tests/db/verify-estimated-price.mjs
