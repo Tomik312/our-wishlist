@@ -1,3 +1,5 @@
+import { useCategories } from "../category-rollout";
+import { CategoryField } from "./WishCategory";
 import { createPortal } from "react-dom";
 import { useScreen } from "../navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
@@ -10,10 +12,12 @@ export function WishComposer() {
   const dock = useRef<HTMLDivElement>(null);
   const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
   const screen = useScreen();
+  const withCategories = useCategories();
   useLayoutEffect(() => { setDockHost(view.current?.closest(".app-main") ?? null); }, []);
   const input = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
   const priority = useRef<HTMLSelectElement>(null);
+  const category = useRef<HTMLSelectElement>(null);
   const url = useRef<HTMLInputElement>(null);
   const urlDisclosure = useRef<HTMLDetailsElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -61,7 +65,7 @@ export function WishComposer() {
     event.preventDefault();
     const form = event.currentTarget;
     if (!input.current || !description.current || !priority.current || !url.current) return;
-    const persisted = await submitNewWish(input.current.value, url.current.value, description.current.value, priority.current.value);
+    const persisted = await submitNewWish(input.current.value, url.current.value, description.current.value, priority.current.value, category.current?.value);
     if (!persisted) return;
     form.reset();
     url.current.value = "";
@@ -96,6 +100,7 @@ export function WishComposer() {
             <option value="1">Низкий — когда-нибудь</option>
           </select>
         </label>
+        {withCategories && <CategoryField mode="add" inputRef={category} />}
       </form>
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».

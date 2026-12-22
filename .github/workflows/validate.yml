@@ -38,6 +38,8 @@ jobs:
         run: npm run test:unit
       - name: Run browser tests
         run: npm run test:browser
+      - name: Check release categories, old API and disabled rollback build
+        run: npm run test:categories
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4

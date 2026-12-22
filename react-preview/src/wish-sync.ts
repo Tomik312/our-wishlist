@@ -1,6 +1,7 @@
 // The SDK is loaded by the host, so describe only the selected wishlist columns.
 type WishRow = {
   id: string;
+  category_id?: string | null;
   text: string;
   done?: boolean | null;
   url?: string | null;
@@ -11,6 +12,7 @@ type WishRow = {
 
 export type SyncedWish = {
   id: string;
+  category_id?: string | null;
   text: string;
   done: boolean;
   url: string | null;
@@ -29,9 +31,10 @@ type WishChange =
   | { kind: "append"; wish: SyncedWish }
   | { kind: "replace"; index: number; wish: SyncedWish };
 
-function normalizeRow(row: WishRow, fallbackCreatedAt: string | null = null): SyncedWish {
+function normalizeRow(row: WishRow, fallbackCreatedAt: string | null = null, withCategory = true): SyncedWish {
   const priority = Number(row.priority);
   return {
+    ...(!withCategory || row.category_id === undefined ? {} : { category_id: row.category_id }),
     id: row.id, text: row.text, done: Boolean(row.done), url: row.url || null,
     description: row.description || "", priority: priority === 1 || priority === 3 ? priority : 2,
     created_at: row.created_at || fallbackCreatedAt
@@ -49,7 +52,7 @@ export function readWishSnapshot(rows: readonly WishRow[] | null, excludedIds: R
 function sameWish(a: SyncedWish, b: SyncedWish): boolean {
   return a.id === b.id && a.text === b.text && a.done === b.done &&
     a.url === b.url && a.description === b.description && a.priority === b.priority &&
-    a.created_at === b.created_at;
+    a.created_at === b.created_at && (a.category_id ?? null) === (b.category_id ?? null);
 }
 
 export function sameWishSnapshot(a: readonly SyncedWish[], b: readonly SyncedWish[]): boolean {
@@ -57,7 +60,7 @@ export function sameWishSnapshot(a: readonly SyncedWish[], b: readonly SyncedWis
 }
 
 // Return a decision; the controller owns the request generation, DOM and any I/O.
-export function resolveWishChange(current: readonly SyncedWish[], event: WishEvent | null | undefined): WishChange {
+export function resolveWishChange(current: readonly SyncedWish[], event: WishEvent | null | undefined, withCategory = false): WishChange {
   if (event?.eventType === "DELETE") {
     return event.old?.id ? { kind: "delete", id: event.old.id } : { kind: "refresh" };
   }
@@ -66,9 +69,10 @@ export function resolveWishChange(current: readonly SyncedWish[], event: WishEve
   if (!row?.id || typeof row.text !== "string") return { kind: "refresh" };
   const index = current.findIndex(item => item.id === row.id);
   if (index < 0) {
-    return event.eventType === "UPDATE" ? { kind: "refresh" } : { kind: "append", wish: normalizeRow(row) };
+    return event.eventType === "UPDATE" ? { kind: "refresh" } : { kind: "append", wish: normalizeRow(row, null, withCategory) };
   }
   const previous = current[index];
-  const wish = normalizeRow(row, previous.created_at);
+  const wish = normalizeRow(row, previous.created_at, withCategory);
+  if (withCategory && row.category_id === undefined && previous.category_id !== undefined) wish.category_id = previous.category_id;
   return sameWish(previous, wish) ? { kind: "unchanged" } : { kind: "replace", index, wish };
 }

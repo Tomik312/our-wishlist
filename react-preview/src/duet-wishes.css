@@ -174,3 +174,17 @@
 @media (max-width: 400px) {
   #viewWishes #addWishComposer .wish-priority-field { grid-template-columns: minmax(0,1fr); gap: 4px; }
 }
+
+/* Optional category controls mount only for a compatible room. */
+#viewWishes .wish-category-field { display:grid; gap:4px; min-width:0; }
+#viewWishes .wish-category-field label, #viewWishes .wish-category-tag {
+  color:var(--duet-sub); font-size:12px; line-height:1.4;
+}
+#viewWishes .wish-category-field select {
+  font:inherit; width:100%; min-width:0; min-height:44px; padding:6px 10px;
+  border:1px solid var(--duet-line); border-radius:9px;
+}
+#viewWishes .wish-category-clear:not([hidden]) {
+  display:block; min-height:44px; padding:4px 2px; margin:0;
+  background:transparent; color:var(--duet-ink); border:0; font:inherit; font-size:14px;
+}

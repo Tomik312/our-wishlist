@@ -1,0 +1,5 @@
+# Contract and UI tests: optional wish categories
+
+Run `npm ci`, `npm run verify:pages` and `npm run test:categories`. To use an already installed Chromium, set `OWL_CHROMIUM_PATH`. Two independent compiled builds are served via loopback: default ON (4297, exact checked-in Pages artifacts, no override) and explicitly compiled OFF rollback build (4298, separate build directory). Main validation runs this suite after the existing browser suite; neither is replaced. Telegram and Supabase are mocked before opening any app page. No staging, production, accounts or real user records are involved in this suite.
+
+Tests cover an old API that rejects the unknown column, the unchanged disabled build, full flow at 320/1280 px in both themes, category-only partner events and delayed conflicts, the compact centered heart-plus button, generator and existing edit conflicts. The ordinary `npm run test:unit` also covers field merging, missing-column discrimination and row equality. The mock recognizes PostgREST's `IS NULL` guard on a compare-and-set write; it is not proof of actual Auth or transport. See `docs/CATEGORY_ROLLOUT.md` before any activation.

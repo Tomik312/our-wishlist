@@ -1,3 +1,5 @@
+import { categoryReleaseEnabled, hasCategories, setCategoryAvailability } from "./category-rollout";
+import { categoryLabel, normalizeCategory, legacyWishColumns, categoryWishColumns, missingCategoryColumn } from "./wish-categories";
 import { planWishEdit } from "./wish-edit";
 import { normalizeWishIdeaTitle } from "./wish-ideas";
 import { keepFocusedWishFieldVisible } from "./keyboard-viewport";
@@ -340,6 +342,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       /** @type {import("./wish-sync").SyncedWish[]} */
       let wishes = [];
       let activeWishFilter = "all";
+      let activeCategory = "all";
+      let categoryMissingInSession = false;
       let activeWishSort = elements.sortSelect.value;
       let activeWishSearch = "";
       let roomId = null;
@@ -668,6 +672,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         elements.wishUrlInput.disabled = addBusy;
         elements.descriptionInput.disabled = addBusy;
         elements.priorityInput.disabled = addBusy;
+        const categoryInput = $("wishCategoryInput");
+        if (categoryInput) categoryInput.disabled = addBusy;
         const phase = currentWishInsert()?.phase;
         const prompt = insertPrompts[phase];
         if (elements.wishRoomHint) {
@@ -756,7 +762,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let previewTargetTimer = 0;
 
       function showWishes(filter, wishId) {
-        if (activeWishFilter !== filter || activeWishSearch) {
+        const clearCategory = (wishId != null || filter === "all") && activeCategory !== "all";
+        if (activeWishFilter !== filter || activeWishSearch || clearCategory) {
+          if (clearCategory) activeCategory = "all";
           activeWishSearch = "";
           elements.searchInput.value = "";
           setWishFilter(filter);
@@ -821,6 +829,16 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function updateFilterControls() {
         elements.filterSelect.value = activeWishFilter;
+        const categoryFilter = $("wishCategoryFilter"), reset = $("clearWishCategory");
+        if (categoryFilter && reset) {
+          categoryFilter.value = activeCategory;
+          reset.hidden = activeCategory === "all";
+          if (activeCategory !== "all") {
+            const label = categoryLabel(activeCategory);
+            reset.textContent = label + " ×";
+            reset.setAttribute("aria-label", "Сбросить фильтр: " + label);
+          }
+        }
       }
 
       function setWishFilter(filter) {
@@ -881,7 +899,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           const matchesFilter = activeWishFilter === "all" ||
             (activeWishFilter === "active" && !wish.done) ||
             (activeWishFilter === "done" && wish.done);
-          return matchesFilter && (!searchTerm ||
+          const matchesCategory = activeCategory === "all" || (normalizeCategory(wish.category_id) ?? "") === activeCategory;
+          // A partner can reclassify this item mid-edit; never unmount an unsaved draft.
+          if (hasCategories() && wish.id === editingWishId) return true;
+          return matchesCategory && matchesFilter && (!searchTerm ||
             (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm));
         }));
         elements.searchStatus.textContent = searchTerm ? "Найдено: " + visibleWishes.length : "";
@@ -889,9 +910,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           paintWishList(elements.list, {
             kind: "empty", initial: false,
             icon: searchTerm ? "🔎" : (activeWishFilter === "active" ? "🎉" : "🌱"),
-            title: searchTerm ? "Ничего не найдено"
+            title: activeCategory !== "all" && !searchTerm ? "Нет желаний в этой выборке" : searchTerm ? "Ничего не найдено"
               : (activeWishFilter === "active" ? "Все желания уже выполнены!" : "Пока нет выполненных желаний"),
-            message: searchTerm ? "Попробуй изменить запрос или переключить фильтр."
+            message: activeCategory !== "all" && !searchTerm ? "Выбери другую категорию или сбрось фильтр." : searchTerm ? "Попробуй изменить запрос или переключить фильтр."
               : (activeWishFilter === "active" ? "Можно добавить новую мечту или посмотреть выполненные."
                 : "Отмечайте желания галочкой, когда они исполнятся.")
           });
@@ -1096,14 +1117,23 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const syncVersion = fullSyncVersion;
         if (!quiet) elements.list.setAttribute("aria-busy", "true");
         try {
-          const { data, error } = await supabaseClient
-            .from("wishlist_items")
-            .select("id, text, done, url, description, priority, created_at")
-            .eq("room_id", requestedRoomId)
-            .order("created_at", { ascending: true });
+          const read = columns => supabaseClient.from("wishlist_items").select(columns)
+            .eq("room_id", requestedRoomId).order("created_at", { ascending: true });
+          const current = () => requestSequence === listLoadSequence && session === roomSession &&
+            (!quiet || (syncVersion === fullSyncVersion && !editingWishId && !pendingWishActions.size));
+          const probe = categoryReleaseEnabled && !categoryMissingInSession;
+          let {data, error} = await read(probe ? categoryWishColumns : legacyWishColumns);
+          if (!current()) return false;
+          const missing = probe && missingCategoryColumn(error);
+          if (missing) {
+            // Previous DB, or PostgREST schema cache catching up: keep the actual list working.
+            // Never mask RLS, transport or other schema errors.
+            ({data, error} = await read(legacyWishColumns));
+            if (!current()) return false;
+          }
           if (error) throw error;
-          if (requestSequence !== listLoadSequence || session !== roomSession
-              || (quiet && (syncVersion !== fullSyncVersion || editingWishId || pendingWishActions.size))) return false;
+          if (missing) { categoryMissingInSession = true; activeCategory = "all"; }
+          setCategoryAvailability(probe && !missing);
           const snapshot = readWishSnapshot(data, excludedIds);
           if (!sameWishSnapshot(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
             wishes = snapshot;
@@ -1120,7 +1150,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function applyRealtimeChange(payload) {
-        const change = resolveWishChange(wishes, payload);
+        const change = resolveWishChange(wishes, payload, hasCategories());
         if (change.kind === "refresh") {
           loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
           return;
@@ -1332,6 +1362,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       async function connectToRoom(id, code, { rememberOnAccount = true } = {}) {
         suggestedDraft = "";
+        activeCategory = "all"; categoryMissingInSession = false; setCategoryAvailability(false);
         const session = ++roomSession;
         roomId = id;
         inviteCode = code || null;
@@ -1434,6 +1465,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         roomId = null;
         inviteCode = null;
         wishes = [];
+        activeCategory = "all"; categoryMissingInSession = false; setCategoryAvailability(false);
         roomProfiles = [];
         presenceUsers = new Set();
         presenceReady = false;
@@ -1550,7 +1582,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         showToast(insertPrompts[attempt.phase][1]);
       }
 
-      async function addWish(textValue, urlValue = "", descriptionValue = "", priorityValue = 2) {
+      async function addWish(textValue, urlValue = "", descriptionValue = "", priorityValue = 2, categoryValue) {
         const cleanText = String(textValue || "").trim().slice(0, 500);
         const cleanDescription = String(descriptionValue || "").trim().slice(0, 1200);
         const cleanPriority = [1, 2, 3].includes(Number(priorityValue)) ? Number(priorityValue) : 2;
@@ -1576,7 +1608,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         try {
           const row = {
             room_id: targetRoomId, text: cleanText, done: false, url: cleanUrl || null,
-            description: cleanDescription || null, priority: cleanPriority
+            description: cleanDescription || null, priority: cleanPriority,
+            ...(hasCategories() ? { category_id: normalizeCategory(categoryValue) } : {})
           };
           const draft = JSON.stringify(row);
           let attempt = currentWishInsert();
@@ -1628,6 +1661,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           pendingWishInsert = null;
           showToast(refreshFailed
             ? "Желание сохранено. Не удалось обновить список — открой приложение снова."
+            : activeCategory !== "all" && activeCategory !== (normalizeCategory(categoryValue) ?? "")
+              ? "Желание добавлено. Сбрось фильтр категории, чтобы его увидеть."
             : suggestedDraft && (activeWishFilter === "done" || (activeWishSearch.trim() &&
                 !(cleanText + " " + cleanDescription).toLocaleLowerCase().includes(activeWishSearch.trim().toLocaleLowerCase())))
               ? "Желание добавлено, но скрыто текущим поиском или фильтром." : "Желание добавлено ✨");
@@ -1832,7 +1867,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const wish = wishes.find(item => item.id === id);
         if (!wish) return;
         editingWishId = id;
-        editingBaseline = { text: wish.text, url: wish.url || null, description: wish.description || "" };
+        editingBaseline = { category_id: wish.category_id ?? null, text: wish.text, url: wish.url || null, description: wish.description || "" };
         render();
         const editor = elements.list.querySelector(".wish-edit-input");
         if (editor) {
@@ -1850,7 +1885,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         row?.querySelector(".wish-more-button")?.focus({ preventScroll: true });
       }
 
-      async function saveWishEdit(id, textValue, urlValue = "", descriptionValue = "") {
+      async function saveWishEdit(id, textValue, urlValue = "", descriptionValue = "", categoryValue) {
         if (!roomId || pendingWishActions.has(id)) return;
         const wish = wishes.find(item => item.id === id);
         if (!wish || editingWishId !== id) return;
@@ -1871,10 +1906,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           return;
         }
         const nextUrl = cleanUrl || null;
-        const decision = planWishEdit(editingBaseline || wish,
-          { text: cleanText, url: nextUrl, description: nextDescription }, wish);
+        const baseline = editingBaseline || wish;
+        const decision = planWishEdit(baseline, {
+          text: cleanText, url: nextUrl, description: nextDescription,
+          ...(hasCategories() && categoryValue !== undefined ? {category_id: normalizeCategory(categoryValue)} : {})
+        }, wish);
         if (decision.kind === "conflict") {
-          const fieldLabel = { text: "название", description: "описание", url: "ссылку" }[decision.field];
+          const fieldLabel = { text: "название", description: "описание", url: "ссылку", category_id: "категорию" }[decision.field];
           showToast("Партнёр изменил " + fieldLabel + ". Твой вариант остался в форме. Скопируй его и открой желание заново.");
           return;
         }
@@ -1894,14 +1932,19 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         render();
 
         try {
-          const { data: updatedRow, error } = await supabaseClient
-            .from("wishlist_items")
-            .update(patch)
-            .eq("id", id)
-            .eq("room_id", targetRoomId)
-            .select("id")
-            .maybeSingle();
+          let write = supabaseClient.from("wishlist_items").update(patch)
+            .eq("id", id).eq("room_id", targetRoomId);
+          // Compare in the write itself: the partner's change may not have reached this tab.
+          if ("category_id" in patch) write = baseline.category_id == null
+            ? write.is("category_id", null) : write.eq("category_id", baseline.category_id);
+          const { data: updatedRow, error } = await write.select("id").maybeSingle();
           if (error) throw error;
+          if (!updatedRow && "category_id" in patch && session === roomSession) {
+            requireFullSync();
+            try { await loadRoomItems(); } catch { /* the next reconciliation will retry */ }
+            if (session === roomSession) showToast("Категория не сохранена: желание изменилось. Проверь список и открой его заново.");
+            return;
+          }
           if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           if (session !== roomSession) return;
           const currentWish = wishes.find(item => item.id === id);
@@ -1987,7 +2030,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (session !== roomSession) return "Список изменился. Попроси другую идею.";
         if (hasIdeaTitle(title)) return "Такое желание уже в списке. Попробуй другую идею.";
         if (editingWishId || addBusy || currentWishInsert()) return "Сначала закончи текущее изменение.";
-        if (elements.input.value || elements.descriptionInput.value || elements.wishUrlInput.value || elements.priorityInput.value !== "2") {
+        if (elements.input.value || elements.descriptionInput.value || elements.wishUrlInput.value || elements.priorityInput.value !== "2" || $("wishCategoryInput")?.value) {
           return "В форме уже есть черновик. Сохрани его или очисти поля.";
         }
         closeTransientMenus();
@@ -1997,6 +2040,17 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         elements.input.focus();
         return null;
       });
+      if (categoryReleaseEnabled) {
+        // Controls mount only after the first successful room projection. Delegate once.
+        appViews.wishes.addEventListener("change", event => {
+          if (event.target.id !== "wishCategoryFilter" || !hasCategories()) return;
+          activeCategory = event.target.value; render();
+        });
+        appViews.wishes.addEventListener("click", event => {
+          if (event.target.id !== "clearWishCategory") return;
+          activeCategory = "all"; render(); $("wishListTitle").focus({preventScroll:true});
+        });
+      }
       elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.searchInput.addEventListener("input", () => {
@@ -2014,7 +2068,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       elements.input.addEventListener("input", () => {
         if (suggestedDraft && normalizeWishIdeaTitle(suggestedDraft) !== normalizeWishIdeaTitle(elements.input.value)) suggestedDraft = "";
       });
-      bindWishComposer(async (text, url, description, priority) => {
+      bindWishComposer(async (text, url, description, priority, category) => {
         // The partner may have added this suggestion between preview and save.
         // Leave receipt reconciliation for previously attempted writes untouched.
         if (suggestedDraft && normalizeWishIdeaTitle(text) === normalizeWishIdeaTitle(suggestedDraft)
@@ -2022,7 +2076,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           showToast("Такое желание уже в списке. Измени название или выбери другую идею.");
           return false;
         }
-        const saved = await addWish(text, url, description, priority);
+        const saved = await addWish(text, url, description, priority, category);
         if (saved) suggestedDraft = "";
         return saved;
       });

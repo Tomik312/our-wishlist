@@ -1,3 +1,6 @@
+import { CategoryField } from "./WishCategory";
+import { categoryLabel, normalizeCategory } from "../wish-categories";
+import { useCategories } from "../category-rollout";
 import { memo, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { renderInRegion } from "./renderInRegion";
 import { DuetIcon } from "./DuetIcon";
@@ -10,6 +13,7 @@ type Wish = {
   description?: string;
   done: boolean;
   priority?: number;
+  category_id?: string | null;
 };
 
 type RowState = {
@@ -23,7 +27,7 @@ type RowState = {
 type Actions = {
   toggle: (id: Id) => void;
   edit: (id: Id) => void;
-  save: (id: Id, title: string, url: string, description: string) => void;
+  save: (id: Id, title: string, url: string, description: string, category?: string) => void;
   cancel: (id: Id) => void;
   remove: (id: Id) => void;
   prioritize: (id: Id, priority: number) => void;
@@ -41,11 +45,13 @@ const priorityOptions = [
   { value: 1, label: "Когда-нибудь", icon: "clock", className: "low" }
 ] as const;
 
-function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; pending: boolean; actions: Actions }) {
+function EditFields({ wish, url, pending, actions, withCategories }: { wish: Wish; url: string; pending: boolean; actions: Actions; withCategories:boolean }) {
   const title = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
   const link = useRef<HTMLInputElement>(null);
-  const save = () => actions.save(wish.id, title.current!.value, link.current!.value, description.current!.value);
+  const category = useRef<HTMLSelectElement>(null);
+  const initialCategory = useRef(wish.category_id);
+  const save = () => actions.save(wish.id, title.current!.value, link.current!.value, description.current!.value, category.current?.value);
   const onKeyDown = (event: KeyboardEvent) => {
     // Some mobile keyboards report the final IME key after compositionend.
     if (pending || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
@@ -70,6 +76,7 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
         defaultValue={wish.description} readOnly={pending} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
       <input ref={link} className="wish-edit-url-input" type="text" inputMode="url" maxLength={2048}
         defaultValue={url} readOnly={pending} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
+      {withCategories && <CategoryField mode="edit" inputRef={category} initial={initialCategory.current} disabled={pending} />}
     </div>
     <div className="wish-edit-actions" onKeyDown={onKeyDown}>
       <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" title="Сохранить желание" disabled={pending} onClick={save}><DuetIcon name="check" size={18} /></button>
@@ -142,10 +149,10 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
 // Controller rows and action wrappers are rebuilt on every update, and wish objects
 // may mutate in place. Pass visible scalar snapshots and the individual callbacks
 // through memo so an unrelated update does not reconcile every card.
-type RowProps = Wish & Omit<RowState, "wish"> & Actions;
+type RowProps = Wish & Omit<RowState, "wish"> & Actions & {withCategories:boolean};
 const WishRow = memo(function WishRow({ id, text, description, done, priority: level,
-  editing, pending, completed, url, ...actions }: RowProps) {
-  const wish = { id, text, description, done, priority: level };
+  category_id, withCategories, editing, pending, completed, url, ...actions }: RowProps) {
+  const wish = { id, text, description, done, priority: level, category_id };
   const priority = priorityOptions.find(option => option.value === Number(wish.priority)) ?? priorityOptions[1];
   const label = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
   return <article className={["wish", wish.done && "done", completed && "just-completed", editing && "is-editing"].filter(Boolean).join(" ")}
@@ -155,13 +162,14 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
       <span className="wish-check-mark" aria-hidden="true">✓</span>
     </button>
     {editing
-      ? <EditFields wish={wish} url={url} pending={pending} actions={actions} />
+      ? <EditFields withCategories={withCategories} wish={wish} url={url} pending={pending} actions={actions} />
       : <>
         <div className="wish-content">
           <span className="wish-text">{wish.text}</span>
           {wish.description && <p className="wish-description">{wish.description}</p>}
           <span className={"wish-priority-badge " + priority.className} data-priority={priority.value}
             aria-label={"Приоритет: " + priority.label}><DuetIcon name={priority.icon} size={13} />{priority.label}</span>
+          {withCategories && normalizeCategory(wish.category_id) && <span className="wish-category-tag">{categoryLabel(wish.category_id)}</span>}
           {url && <a className="wish-link" href={url} target="_blank" rel="noopener noreferrer"
             aria-label={"Открыть ссылку для желания: " + wish.text}
             onClick={event => actions.openLink(event, url)}>Открыть ссылку <DuetIcon name="external" size={14} /></a>}
@@ -172,6 +180,7 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
 });
 
 function WishList({ model }: { model: ListState }) {
+  const withCategories = useCategories();
   if (model.kind === "loading") return <div className="loading-state" role="status">
     <span className="loading-label">{model.message}</span>
     <div className="wish-loading-skeletons" aria-hidden="true">
@@ -190,6 +199,7 @@ function WishList({ model }: { model: ListState }) {
   </div>;
   if (model.kind === "rows") return <>{model.rows.map(({ wish, editing, pending, completed, url }) =>
     <WishRow key={wish.id} id={wish.id} text={wish.text} description={wish.description} done={wish.done}
+      category_id={withCategories ? wish.category_id : undefined} withCategories={withCategories}
       priority={wish.priority} editing={editing} pending={pending} completed={completed} url={url} {...model.actions} />)}</>;
   return null;
 }

@@ -7,3 +7,5 @@
 20261220235359_add_wishlist_item_priority.sql
 20261221012703_harden_wishlist_table_grants.sql
 20261221093437_add_account_active_room.sql
+20261222152701_add_wishlist_item_category.sql
+20261222152715_validate_wishlist_item_category.sql

@@ -185,7 +185,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       let columns = "*";
       let ordering = null;
       const filters = [];
-      const matches = row => filters.every(([key, value]) => row[key] === value);
+      const matches = row => filters.every(([key, value, op]) => op === "is" && value === null ? row[key] == null : row[key] === value);
 
       async function execute() {
         if (table === "wishlist_rooms") {
@@ -207,6 +207,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }
           const kind = columns === "id" ? "id" : "full";
           testState.wishReads.push(kind);
+          testState.lastWishProjection = columns;
+          if (columns.split(",").some(key => key.trim() === "category_id")) {
+            testState.categoryProjectionCount = (testState.categoryProjectionCount || 0) + 1;
+            if (window.__mockMissingWishCategory) return {data:null,error:{code:"42703",message:"column wishlist_items.category_id does not exist"}};
+          }
           if (slowRestore && testState.wishReads.length === 1) await new Promise(resolve => setTimeout(resolve, 120));
           if (testState.holdWishRead === kind) {
             testState.holdWishRead = null;
@@ -273,6 +278,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       const query = {
         select(value = "*") { columns = value; return query; },
         eq(key, value) { filters.push([key, value]); return query; },
+        is(key, value) { filters.push([key, value, "is"]); return query; },
         order(column, options = {}) { ordering = { column, ascending: options.ascending !== false }; return query; },
         insert(value) { operation = "insert"; payload = value; return query; },
         update(value) { operation = "update"; payload = value; return query; },
@@ -3305,4 +3311,123 @@ test("startup: metadata arriving after leaving a room cannot restore its code or
   await expect(page.locator("#inviteCodeWrap")).toBeHidden();
   await expect(page.locator("#connectionParticipantsCount")).toHaveText("0 из 2");
   expect(await page.evaluate(() => localStorage.getItem("our-wishlist-room-v2"))).toBeNull();
+});
+
+
+// Run `npm run test:categories` to exercise the separately gated rollout against both schemas.
+if (process.env.OWL_CATEGORY_FIXTURE === "1") test.describe("category rollout", () => {
+  test("enabled build on an old schema keeps the list usable and makes only one failed projection per room", async ({page}) => {
+    await page.addInitScript(()=>{window.__mockMissingWishCategory=true;});
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await expect(page.locator("#wishCategoryInput, #wishCategoryFilter, #clearWishCategory")).toHaveCount(0);
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Клиент со старой схемой");
+    await page.locator('#addForm button[type=submit]').click();
+    await expect(page.locator("#wishList .wish-text")).toContainText("Клиент со старой схемой");
+    const state=await page.evaluate(()=>({row:window.__ourWishlistTestState.items[0],
+      probes:window.__ourWishlistTestState.categoryProjectionCount}));
+    expect(state.row).not.toHaveProperty("category_id"); expect(state.probes).toBe(1);
+  });
+  test("explicitly disabled rollback build never exposes the UI or reads/writes category_id", async ({browser}) => {
+    const context = await browser.newContext({baseURL:"http://127.0.0.1:4298",serviceWorkers:"block"});
+    try {
+      await context.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1" ? route.continue() : route.abort());
+      const page=await context.newPage();
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await expect(page.locator("#wishCategoryInput, #wishCategoryFilter, #clearWishCategory")).toHaveCount(0);
+      await page.locator("#addWishToggle").click();
+      await page.locator("#wishInput").fill("Обычная сборка");
+      await page.locator('#addForm button[type=submit]').click();
+      await expect(page.locator("#wishList .wish-text")).toContainText("Обычная сборка");
+      const state=await page.evaluate(()=>({row:window.__ourWishlistTestState.items[0],
+        projection:window.__ourWishlistTestState.lastWishProjection}));
+      expect(state.row).not.toHaveProperty("category_id");
+      expect(state.projection.split(",").map(s=>s.trim())).not.toContain("category_id");
+    } finally {await context.close();}
+  });
+  for (const [width, theme] of [[320,"dark"], [320,"light"], [1280,"dark"], [1280,"light"]]) test(`create, reclassify, filter and sync at ${width}px / ${theme}`, async ({browser}) => {
+    const context = await browser.newContext({viewport:{width,height:800}, hasTouch:width===320,
+      isMobile:width===320, colorScheme:theme, reducedMotion:"reduce", serviceWorkers:"block"});
+    try {
+      await context.route("**/*",route => new URL(route.request().url()).hostname === "127.0.0.1"
+        ? route.continue() : route.abort());
+      await context.addInitScript(t => localStorage.setItem("our-wishlist-theme-v1",t),theme);
+      const page = await context.newPage();
+      const unexpected = []; page.on("pageerror",err=>unexpected.push(String(err)));
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+      await page.evaluate(() => {
+        const s=window.__ourWishlistTestState;
+        s.emitDatabaseChange("INSERT",s.addRemoteWish({id:"old",text:"Старая запись",priority:3}));
+      });
+      const wish = id => page.locator('#wishList [data-wish-id="'+id+'"]');
+      const old = wish("old");
+      await expect(old.locator(".wish-text")).toHaveText("Старая запись");
+      await expect(old.locator(".wish-category-tag")).toHaveCount(0);
+      await expect(page.locator("#clearWishCategory")).toBeHidden();
+      await page.locator("#addWishToggle").click();
+      const picker = page.locator("#wishCategoryInput");
+      await expect(picker).toHaveValue("");
+      const size = await picker.boundingBox(); expect(size.height).toBeGreaterThanOrEqual(44);
+      expect(size.x).toBeGreaterThanOrEqual(0); expect(size.x+size.width).toBeLessThanOrEqual(width+1);
+      expect(await picker.locator("option").evaluateAll(nodes=>nodes.map(n=>n.value)))
+        .toEqual(["","outdoors","food","culture","creative","travel","things"]);
+      await page.locator("#wishInput").fill("Домашняя пицца");
+      await picker.selectOption("food");
+      await page.locator('#addForm button[type=submit]').click();
+      const created = page.locator("#wishList .wish").filter({hasText:"Домашняя пицца"});
+      await expect(created.locator(".wish-category-tag")).toHaveText("Еда");
+      const id = await created.getAttribute("data-wish-id");
+      const row = wish(id);
+      const dropdown = page.locator("#wishCategoryFilter");
+      const menu = page.locator("#wishlistTools > summary");
+      const filter = async value => {
+        await menu.click(); await dropdown.selectOption(value); await menu.click();
+      };
+      const edit = async card => {
+        await card.locator(".wish-more-button").click();
+        await card.getByRole("button",{name:"Изменить",exact:true}).click();
+        return card.getByLabel("Категория (необязательно)");
+      };
+      const save = card => card.getByRole("button",{name:"Сохранить желание"}).click();
+      const remote = (id,category,emit=true) => page.evaluate(({id,category,emit})=>{
+        const s=window.__ourWishlistTestState, row=s.items.find(r=>r.id===id);
+        row.category_id=category;if(emit)s.emitDatabaseChange("UPDATE",row);
+      },{id,category,emit});
+      await filter("food");
+      await expect(row).toBeVisible(); await expect(old).toHaveCount(0);
+      await expect(page.locator("#clearWishCategory")).toHaveText(/Еда/);
+      await filter("creative"); await expect(page.getByText("Нет желаний в этой выборке")).toBeVisible();
+      await filter(""); await expect(old).toBeVisible(); await expect(row).toHaveCount(0);
+      await remote("old","travel"); await expect(old).toHaveCount(0);
+      await page.locator("#clearWishCategory").click();
+      await expect(old.locator(".wish-category-tag")).toHaveText("Поездки");
+
+      const oldPicker=await edit(old);
+      await expect(oldPicker).toHaveValue("travel");
+      await oldPicker.selectOption("culture"); await save(old);
+      await expect(old.locator(".wish-category-tag")).toHaveText("Культура");
+      await (await edit(old)).selectOption(""); await save(old);
+      await expect(old.locator(".wish-text")).toBeVisible(); await expect(old.locator(".wish-category-tag")).toHaveCount(0);
+      await (await edit(old)).selectOption("outdoors"); await save(old);
+      await expect(old.locator(".wish-category-tag")).toHaveText("Прогулки");
+      // A category-only partner event while our title input is dirty must not be overwritten.
+      await edit(row); await row.getByLabel("Изменить текст желания").fill("Ужин дома");
+      await remote(id,"things"); await save(row);
+      await expect(row.locator(".wish-text")).toHaveText("Ужин дома");
+      await expect(row.locator(".wish-category-tag")).toHaveText("Покупки");
+      // Partner moves edited row out of our category view. Preserve draft and reject collision.
+      await filter("things");
+      await (await edit(row)).selectOption("creative"); await remote(id,"food");
+      await save(row); await expect(row.getByLabel("Категория (необязательно)")).toHaveValue("creative");
+      await row.getByRole("button",{name:"Отменить редактирование"}).click(); await expect(row).toHaveCount(0);
+      await page.locator("#clearWishCategory").click();
+      await expect(row.locator(".wish-category-tag")).toHaveText("Еда");
+      // A missed change never overwrites the other member's unseen category either.
+      await (await edit(row)).selectOption("travel"); await remote(id,"culture",false); await save(row);
+      await expect(row.getByLabel("Категория (необязательно)")).toHaveValue("travel");
+      expect(await page.evaluate(id=>window.__ourWishlistTestState.items.find(r=>r.id===id).category_id,id)).toBe("culture");
+      await noHorizontalOverflow(page); expect(unexpected).toEqual([]);
+    } finally {await context.close();}
+  });
 });
