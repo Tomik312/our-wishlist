@@ -156,8 +156,8 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
   const priority = priorityOptions.find(option => option.value === Number(wish.priority)) ?? priorityOptions[1];
   const label = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
   return <article className={["wish", wish.done && "done", completed && "just-completed", editing && "is-editing"].filter(Boolean).join(" ")}
-    data-wish-id={String(wish.id)} data-priority={priority.value} tabIndex={-1}>
-    <button className="check-button" type="button" title={label} aria-label={label} aria-pressed={wish.done}
+    data-wish-id={String(wish.id)} data-priority={priority.value} tabIndex={-1} aria-label={wish.text}>
+    <button className="check-button" type="button" title={label} aria-label={label + ": " + wish.text} aria-pressed={wish.done}
       aria-busy={pending} disabled={pending || editing} onClick={() => actions.toggle(wish.id)}>
       <span className="wish-check-mark" aria-hidden="true">✓</span>
     </button>
@@ -205,5 +205,18 @@ function WishList({ model }: { model: ListState }) {
 }
 
 export function paintWishList(host: HTMLElement, state: ListState) {
+  const doc = host.ownerDocument;
+  const control = doc.activeElement;
+  const row = control instanceof HTMLElement && host.contains(control)
+    ? control.closest<HTMLElement>(".wish[data-wish-id]") : null;
+  const next = row?.nextElementSibling, prev = row?.previousElementSibling;
   renderInRegion(host, <WishList model={state} />);
+
+  // The pending check may become disabled before a filtered row disappears.
+  // Never send Enter to an adjacent action or disturb a field outside the list.
+  if (!row || doc.activeElement !== doc.body || host.closest("[inert],[hidden]")
+      || (state.kind !== "rows" && state.kind !== "empty")) return;
+  const target = [row, next, prev].find((item): item is HTMLElement =>
+    item instanceof HTMLElement && item.parentElement === host && item.matches(".wish"));
+  (target ?? doc.getElementById("wishListTitle"))?.focus({ preventScroll: true });
 }

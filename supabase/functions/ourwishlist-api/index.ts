@@ -263,14 +263,20 @@ Deno.serve(async (req: Request) => {
       ]));
       const { data: accountMemberships, error: accountMembershipError } = await admin
         .from("wishlist_members")
-        .select("room_id")
+        .select("room_id, user_id")
         .in("user_id", accountUserIds);
       if (accountMembershipError) throw accountMembershipError;
 
       const accountRoomIds = Array.from(new Set(
         (accountMemberships || []).map((membership: { room_id: string }) => String(membership.room_id))
       ));
-      const deviceMemberships = accountRoomIds.map((room_id) => ({ room_id, user_id: userId }));
+      const ownedRoomIds = new Set((accountMemberships || [])
+        .filter((row: { user_id: string }) => row.user_id === userId)
+        .map((row: { room_id: string }) => String(row.room_id)));
+      // On a normal reopen nothing needs to be written. New devices still
+      // mirror every missing membership before the final authoritative read.
+      const deviceMemberships = accountRoomIds.filter(room => !ownedRoomIds.has(room))
+        .map((room_id) => ({ room_id, user_id: userId }));
       if (deviceMemberships.length) {
         const { error: mirrorError } = await admin
           .from("wishlist_members")
@@ -287,15 +293,24 @@ Deno.serve(async (req: Request) => {
         ? canonicalActiveRoomId
         : null;
       if (!activeRoomId && requestedActiveRoomId && accountRoomIds.includes(requestedActiveRoomId)) {
-        const { error: activeRoomError } = await admin
-          .from("wishlist_profiles")
-          .update({
-            active_room_id: requestedActiveRoomId,
-            updated_at: new Date().toISOString()
-          })
+        // A saved choice is only a fallback. Since the profile read, another
+        // device may have explicitly chosen a room (or restored it first).
+        const preference = admin.from("wishlist_profiles")
+          .update({ active_room_id: requestedActiveRoomId, updated_at: new Date().toISOString() })
           .eq("telegram_id", telegramUser.id);
+        const { data: savedChoice, error: activeRoomError } = await (canonicalActiveRoomId === null
+          ? preference.is("active_room_id", null)
+          : preference.eq("active_room_id", canonicalActiveRoomId))
+          .select("active_room_id").maybeSingle();
         if (activeRoomError) throw activeRoomError;
-        activeRoomId = requestedActiveRoomId;
+        if (savedChoice) {
+          activeRoomId = requestedActiveRoomId;
+        } else {
+          const { data: latest, error: latestError } = await admin.from("wishlist_profiles")
+            .select("active_room_id").eq("telegram_id", telegramUser.id).maybeSingle();
+          if (latestError) throw latestError;
+          activeRoomId = latest?.active_room_id ? String(latest.active_room_id) : null;
+        }
       }
 
       const { data: ownMemberships, error: ownMembershipError } = await admin
@@ -303,6 +318,11 @@ Deno.serve(async (req: Request) => {
         .select("room_id")
         .eq("user_id", userId);
       if (ownMembershipError) throw ownMembershipError;
+      // Membership can change between the account-wide read and this device's
+      // final read. Never return an active room missing from the response.
+      if (activeRoomId && !(ownMemberships || []).some((row: { room_id: string }) => String(row.room_id) === activeRoomId)) {
+        activeRoomId = null;
+      }
       return json({
         ok: true,
         displayName,

@@ -3431,3 +3431,56 @@ if (process.env.OWL_CATEGORY_FIXTURE === "1") test.describe("category rollout", 
     } finally {await context.close();}
   });
 });
+
+for (const [width, theme, reducedMotion] of [[320, "light", "reduce"], [390, "dark", "no-preference"], [1280, "dark", "reduce"]]) {
+  test(`wish actions keep keyboard position through removal and empty results at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion });
+    await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    if (await page.locator("html").getAttribute("data-theme") !== theme) {
+      if (width <= 760) await toggleThemeFromSidebar(page); else await page.locator("#themeToggle").click();
+    }
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await page.evaluate(() => {
+      const t = window.__ourWishlistTestState;
+      for (const [id, text] of [["a", "Первое"], ["b", "Второе"], ["c", "Третье"]]) {
+        t.emitDatabaseChange("INSERT", t.addRemoteWish({ id, text, done: false, priority: 2, created_at: "2030-01-01T00:00:00Z" }));
+      }
+    });
+    const row = id => page.locator(`#wishList .wish[data-wish-id="${id}"]`);
+    const heading = page.locator("#wishListTitle");
+    await page.locator("#homeActiveFilter").click();
+    await expect(page.locator("#wishFilter")).toHaveValue("active");
+
+    // Delete a middle row with the keyboard. Do not select or invoke the
+    // adjacent destructive action; focus a neutral row instead.
+    await row("b").locator(".wish-more-button").press("Enter");
+    await row("b").getByRole("button", { name: "Удалить", exact:true }).press("Enter");
+    await expect(row("b")).toHaveCount(0);
+    await expect(row("c")).toBeFocused();
+    await expect(row("c")).toHaveAccessibleName("Третье");
+    await expect(row("c").locator(".check-button")).toHaveAccessibleName("Отметить выполненным: Третье");
+    await page.keyboard.press("Tab");
+    await expect(row("c").locator(".check-button")).toBeFocused();
+    await row("c").locator(".check-button").press("Enter");
+    await expect(row("c")).toHaveCount(0);
+    await expect(row("a")).toBeFocused();
+    await row("a").locator(".check-button").press("Enter");
+    await expect(page.locator("#wishList .wish")).toHaveCount(0);
+    await expect(heading).toBeFocused();
+    await expect(page.locator("#wishList .empty")).toContainText("Все желания уже выполнены");
+    await noHorizontalOverflow(page);
+
+    // Updates in the shared list must not steal focus while typing elsewhere.
+    const search = page.locator("#wishSearch");
+    await search.fill("партнёр");
+    await page.evaluate(() => {
+      const t = window.__ourWishlistTestState;
+      t.emitDatabaseChange("INSERT", t.addRemoteWish({id:"partner",text:"Идея партнёра",done:false}));
+    });
+    await expect(row("partner")).toBeVisible();
+    await expect(search).toBeFocused();
+    expect(await page.evaluate(() => window.__ourWishlistTestState.wishWriteCount)).toBe(3);
+  });
+}
