@@ -1,10 +1,16 @@
+import { createPortal } from "react-dom";
+import { useScreen } from "../navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { DuetIcon } from "./DuetIcon";
 import { submitNewWish } from "../composer-transport";
 
 export function WishComposer() {
   const view = useRef<HTMLDetailsElement>(null);
-  const trigger = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
+  const screen = useScreen();
+  useLayoutEffect(() => { setDockHost(view.current?.closest(".app-main") ?? null); }, []);
   const input = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
   const priority = useRef<HTMLSelectElement>(null);
@@ -13,8 +19,34 @@ export function WishComposer() {
   const [expanded, setExpanded] = useState(false);
   const previous = useRef(false);
 
+  // The dock is fixed in the viewport but ends at the actual list edge, even
+  // with a desktop sidebar or Telegram safe areas. No scroll listeners.
   useLayoutEffect(() => {
-    if (!expanded && previous.current) trigger.current?.focus();
+    const rail = dock.current, list = view.current?.parentElement;
+    if (!rail || !list) return;
+    let lastWidth = -1;
+    const measure = () => {
+      const { left, width } = list.getBoundingClientRect();
+      if (!width) return;
+      rail.style.setProperty("--dock-left", left + "px");
+      rail.style.setProperty("--dock-width", width + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width;
+      if (width !== lastWidth) { lastWidth = width; measure(); }
+    });
+    observer.observe(list);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [dockHost]);
+
+  useLayoutEffect(() => {
+    if (!expanded && previous.current && !view.current?.closest("[hidden],[inert]")) {
+      const restore = trigger.current?.getClientRects().length ? trigger.current
+        : document.querySelector<HTMLElement>("#viewWishes[data-searching] #wishSearch");
+      restore?.focus({ preventScroll: true });
+    }
     previous.current = expanded;
   }, [expanded]);
 
@@ -37,12 +69,9 @@ export function WishComposer() {
     if (view.current) view.current.open = false;
   }
 
-  return <details className={"add-wish-disclosure" + (expanded ? " is-composing" : "")}
+  return <><details className={"add-wish-disclosure" + (expanded ? " is-composing" : "")}
     id="addWishDisclosure" ref={view} onToggle={handleToggle}>
-    <summary className="add-wish-toggle" id="addWishToggle" ref={trigger}
-      aria-expanded={expanded} aria-controls="addWishComposer" hidden={expanded}>
-      <DuetIcon name="pencil" size={20} /><span>Добавить желание</span>
-    </summary>
+    <summary hidden>Новое желание</summary>
     <section className="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
       <h3 className="duet-composer-heading">Новое желание</h3>
       <form className="add-form" id="addForm" aria-label="Добавить желание" onSubmit={submit}>
@@ -77,5 +106,13 @@ export function WishComposer() {
           maxLength={2048} placeholder="Ссылка на товар или сайт" autoComplete="url" aria-label="Ссылка на желание" />
       </details>
     </section>
-  </details>;
+  </details>
+  {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>
+    <button className="add-wish-toggle" id="addWishToggle" type="button" ref={trigger}
+      aria-expanded={expanded} aria-label="Добавить желание" aria-controls="addWishComposer"
+      onClick={() => { if (view.current) { view.current.open = true; input.current?.focus(); } }}>
+      <DuetIcon name="heartPlus" size={19} /><span>Добавить</span>
+    </button>
+  </div>, dockHost)}
+  </>;
 }

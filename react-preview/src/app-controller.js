@@ -414,7 +414,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         },
         {
           icon: "✧", kicker: "ШАГ 2 · ДОБАВЛЯЙТЕ МЕЧТЫ", title: "Записывайте всё, чего хочется",
-          description: "Нажмите «Добавить желание», укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
+          description: "Нажмите «Добавить» внизу справа и укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
           view: "wishes", target: "#addWishToggle"
         },
         {
@@ -522,7 +522,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           description = "Общий список уже подключён. Здесь можно посмотреть участников и скопировать или отправить код приглашения. Все изменения видны обоим.";
         }
         if (onboardingStepIndex === 2 && !roomId) {
-          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить желание», укажите название и при желании добавьте описание, ссылку или приоритет.";
+          description = "Сначала создайте общий список или подключитесь по коду на предыдущем шаге. Затем нажмите «Добавить» внизу справа, укажите название и при желании добавьте описание, ссылку или приоритет.";
         }
         if (onboardingStepIndex === 3 && !visibleCoachTarget(elements.list.querySelector(".wish-more-button:not([aria-disabled=true])"))) {
           description = visibleCoachTarget($("wishPriorityInput"))

@@ -70,10 +70,35 @@ html[data-theme] #wishProgress #homeParticipantList .home-participant-state.onli
 .duet-previews > :last-child .duet-preview-row:last-child { border-bottom-color:transparent; }
 html[data-theme] #viewWishes #wishlistSection { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0; width:100%; padding:0 !important; margin:0; background:none !important; border:0 !important; box-shadow:none !important; border-radius:0; overflow:visible; }
 #viewWishes #wishlistSection::before,#viewWishes #wishlistSection::after { display:none; }
-#viewWishes #wishlistSection > #addWishDisclosure { grid-column:1/-1; width:100%; padding:0; margin:25px auto 26px; }
-#viewWishes #wishlistSection #addWishToggle { position:static; display:flex; width:min(250px,100%) !important; max-width:100%; min-height:56px; height:auto; gap:9px; justify-content:center; align-items:center; margin:0 auto; padding:12px 25px; border:0 !important; border-radius:999px; background:var(--duet-pink) !important; color:var(--duet-fg) !important; box-shadow:none !important; font-size:16px; }
-#viewWishes #wishlistSection #addWishToggle::before,#viewWishes #wishlistSection #addWishToggle::after { display:none; }
-#viewWishes #wishlistSection #addWishToggle[hidden] { display:none !important; }
+/* Keep the editor in the list and the single action dock outside its grid
+   and compositing contexts. The last row scrolls above the opaque action rail. */
+:root { --duet-dock-bottom:calc(12px + var(--our-safe-area-bottom,0px)); --duet-dock-height:calc(52px + var(--duet-dock-bottom)); }
+#viewWishes #wishlistSection > #addWishDisclosure { grid-area:1/1/2/-1; display:none; margin:0; padding:0; }
+#viewWishes #wishlistSection > #addWishDisclosure[open] { display:block; width:100%; margin:22px auto 16px; }
+#appShell .wish-action-dock {
+  position:fixed; z-index:12; left:var(--dock-left, max(16px,var(--our-safe-area-left))); bottom:0;
+  display:flex; align-items:flex-start; justify-content:flex-end; box-sizing:border-box;
+  width:var(--dock-width,calc(100% - 32px)); max-width:none; min-height:var(--duet-dock-height);
+  padding:8px 0 var(--duet-dock-bottom); border:0; background:var(--duet-bg); box-shadow:none;
+}
+#appShell #addWishToggle {
+  position:static; display:flex; flex:none; box-sizing:border-box; width:124px !important; min-width:44px; max-width:100%;
+  min-height:44px; height:auto; gap:7px; justify-content:center; align-items:center;
+  margin:0; padding:8px 13px; border:0 !important; border-radius:999px;
+  background:var(--duet-pink) !important; color:var(--duet-fg) !important; box-shadow:none !important;
+  font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; touch-action:manipulation; cursor:pointer;
+}
+#appShell #addWishToggle:focus-visible { outline:2px solid var(--duet-ink) !important; outline-offset:2px; }
+#appShell #addWishToggle::before,#appShell #addWishToggle::after { display:none; }
+#appShell .wish-action-dock[hidden],
+#appShell:has(#viewWishes[data-searching], #wishSearch:focus,#wishlistTools[open],.wish-menu[open],.wish.is-editing,#addWishDisclosure[open]) .wish-action-dock,
+#appShell.sidebar-open .wish-action-dock,
+body.onboarding-active:not(:has(#onboardingOverlay[data-shows-add])) #appShell .wish-action-dock { display:none; }
+#viewWishes #wishlistSection .duet-list-filters { grid-row:3; }
+#viewWishes #wishlistSection #wishList { grid-row:4; }
+html:has(#viewWishes:not([hidden]) #addWishDisclosure:not([open])) { scroll-padding-bottom:var(--duet-dock-height); }
+body:has(#viewWishes:not([hidden]) #addWishDisclosure:not([open])) #appShell .app-content { padding-bottom:var(--duet-dock-height) !important; }
+body:has(#viewWishes:not([hidden]) #addWishDisclosure:not([open])) #toast.show { bottom:calc(var(--duet-dock-height) + 6px); }
 #viewWishes #wishlistSection .duet-full-head { grid-area:2/1/3/2; margin:0; padding-top:14px; }
 #viewWishes #wishlistSection #wishlistTools { position:relative; grid-area:2/2/3/3; justify-self:end; inset:auto; margin:14px 0 0; width:auto; }
 #viewWishes #wishlistSection .wishlist-tools-toggle { width:44px; min-width:44px; height:44px; min-height:44px; padding:0; background:transparent; color:var(--duet-sub); border:0; box-shadow:none; }
