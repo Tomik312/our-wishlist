@@ -1,0 +1,7 @@
+{
+  "name": "ourwishlist-isolated-db",
+  "private": true,
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.16"
+  }
+}
