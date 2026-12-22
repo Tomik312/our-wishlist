@@ -1,3 +1,5 @@
+import { useCategories } from "../category-rollout";
+import { CategoryField } from "./WishCategory";
 import { WishIdeaGenerator } from "./WishIdeaGenerator";
 import { WishComposer } from "./WishComposer";
 import { Dashboard, ListFilters } from "./Dashboard";
@@ -6,6 +8,7 @@ import { screenProps, useScreen } from "../navigation";
 
 export function WishesScreen() {
   const screen = useScreen();
+  const withCategories = useCategories();
   return (
     <section className={"app-view"} id={"viewWishes"} data-app-view={"wishes"} {...screenProps("wishes", screen)}>
       <Dashboard />
@@ -23,6 +26,7 @@ export function WishesScreen() {
                 <option value={"done"}>{"Выполненные"}</option>
               </select>
             </div>
+            {withCategories && <CategoryField mode="filter" />}
             <div className={"wish-sort"}>
               <label htmlFor={"wishSort"}>{"Сортировать желания"}</label>
               <select id={"wishSort"} aria-label={"Сортировка желаний"} defaultValue={"priority-first"}>
@@ -36,7 +40,7 @@ export function WishesScreen() {
             <WishIdeaGenerator />
           </div>
         </details>
-        <ListFilters />
+        <ListFilters extra={withCategories && <button type="button" className="wish-category-clear" id="clearWishCategory" hidden aria-label="Сбросить фильтр категории" />} />
         <div className={"wish-list"} id={"wishList"} aria-live={"polite"} />
       </section>
     </section>

@@ -6,15 +6,17 @@ select 'catalog-ok' where
              and schemaname='public' and tablename='wishlist_items')
  and (select bool_and(has_table_privilege('authenticated','public.wishlist_items',p))
       from unnest(array['SELECT','INSERT','UPDATE','DELETE']) p)
+ and exists (select 1 from information_schema.columns where table_schema='public' and table_name='wishlist_items' and column_name='category_id' and data_type='text' and is_nullable='YES' and column_default is null)
+ and exists (select 1 from pg_constraint where conrelid='public.wishlist_items'::regclass and conname='wishlist_items_category_id_check' and convalidated)
  and not has_table_privilege('anon','public.wishlist_items','SELECT')
  and not has_table_privilege('authenticated','public.wishlist_profiles','SELECT');
 set role authenticated;
 set request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
 select 'owner-ok' from public.wishlist_items where id='00000000-0000-4000-8000-000000000099'
- and text='Synthetic native fixture' and description='No user data' and priority=3 and done;
+ and text='Synthetic native fixture' and description='No user data' and priority=3 and done and category_id='culture';
 set request.jwt.claim.sub='00000000-0000-4000-8000-000000000002';
 select 'partner-ok' from public.wishlist_items where id='00000000-0000-4000-8000-000000000099'
- and text='Synthetic native fixture' and description='No user data' and priority=3 and done;
+ and text='Synthetic native fixture' and description='No user data' and priority=3 and done and category_id='culture';
 set request.jwt.claim.sub='00000000-0000-4000-8000-000000000003';
 select 'outsider-ok' where not exists(select 1 from public.wishlist_items)
  and not exists(select 1 from public.wishlist_rooms) and not exists(select 1 from public.wishlist_members);

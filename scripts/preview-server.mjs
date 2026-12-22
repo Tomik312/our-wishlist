@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
+const repository = resolve(fileURLToPath(new URL("../", import.meta.url)));
+// Test-only static server: serve either the Pages tree or an isolated build inside the checkout.
+const root = resolve(repository, process.argv[2] ?? ".");
+if (root !== repository && !root.startsWith(repository + sep)) throw new Error("Preview directory must be inside the checkout");
 const port = Number(process.env.PORT || 4173);
 const mime = {
   ".html": "text/html; charset=utf-8",

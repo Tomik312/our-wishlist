@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
 import { dashboardActions, useDashboard, type WishPreview } from "../dashboard";
 
@@ -65,11 +66,12 @@ export function Dashboard() {
   </section>;
 }
 
-export function ListFilters() {
+export function ListFilters({extra}: {extra?: ReactNode}) {
   const { total, completed } = useDashboard();
   const ref = useProgressMotion(total, completed);
   return <div className="duet-list-filters" aria-label="Быстрые фильтры">
     <button id="homeActiveFilter" type="button" disabled={total === completed} onClick={() => dashboardActions.filter("active")}>Активные <strong id="homeActiveCount">{total - completed}</strong></button>
     <button id="homeDoneFilter" type="button" disabled={!completed} onClick={() => dashboardActions.filter("done")}>Исполнено <strong id="homeDoneCount" ref={ref}>{completed}</strong></button>
+    {extra}
   </div>;
 }
