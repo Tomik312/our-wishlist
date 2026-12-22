@@ -5697,6 +5697,11 @@
       box-shadow: 0 5px 14px rgba(201, 101, 134, .16) !important;
     }
 
+    /* Keep the white create-list label legible on a solid rose fill in both themes. */
+    #viewConnection #createRoomButton:enabled {
+      background-color: #a34d72 !important;
+    }
+
     html[data-theme="light"] .app-view .connection-button.secondary,
     html[data-theme="light"] .connection-button.secondary,
     html[data-theme="light"] #viewConnection .join-row .connection-button,
@@ -7514,7 +7519,6 @@
       .home-highlights { grid-template-columns: minmax(0, 1fr); gap: var(--ios-space-3); }
     }
     #wishListTitle { margin: 11px 0 7px; color: var(--ios-label); font: 720 18px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    #wishListTitle, #wishList .wish { scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px)); }
     #wishList .wish-text { overflow-wrap: anywhere; }
 
     /* Leave short lists, opened menus and keyboard / dashboard targets uncontained.
@@ -8817,21 +8821,65 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       }
     }
 
-    /* Final mobile override: keep the drawer trigger pinned to the left edge. */
+    /* Telegram's native controls sit inside the device-safe region. The browser
+       and SDK can report the same physical notch, so count that part only once. */
+    :root {
+      --our-safe-area-top: calc(
+        max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-viewport-safe-area-inset-top, 0px))
+        + max(var(--tg-content-safe-area-inset-top, 0px), var(--tg-viewport-content-safe-area-inset-top, 0px))
+      );
+      --our-safe-area-left: calc(
+        max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px), var(--tg-viewport-safe-area-inset-left, 0px))
+        + max(var(--tg-content-safe-area-inset-left, 0px), var(--tg-viewport-content-safe-area-inset-left, 0px))
+      );
+      --our-safe-area-right: calc(
+        max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px), var(--tg-viewport-safe-area-inset-right, 0px))
+        + max(var(--tg-content-safe-area-inset-right, 0px), var(--tg-viewport-content-safe-area-inset-right, 0px))
+      );
+    }
+    #wishListTitle, #wishList .wish {
+      scroll-margin-top: calc(76px + var(--our-safe-area-top));
+    }
+
+    /* Wide landscape phones keep the rail instead of switching to the drawer. */
+    @media (min-width: 761px) {
+      body {
+        padding-top: max(20px, var(--our-safe-area-top));
+        padding-left: max(24px, var(--our-safe-area-left));
+        padding-right: max(24px, var(--our-safe-area-right));
+      }
+      .app-sidebar, .app-topbar { top: var(--our-safe-area-top); }
+    }
+
     @media (max-width: 760px) {
       .app-topbar {
         position: sticky;
         isolation: isolate;
+        min-height: calc(58px + var(--our-safe-area-top));
+        padding: var(--our-safe-area-top) var(--our-safe-area-right) 0 var(--our-safe-area-left);
+      }
+      .app-topbar-brand {
+        /* Center in the usable row, not in the strip under Telegram's controls. */
+        position: static;
+        transform: none;
       }
       .app-topbar > #sidebarToggle {
         position: absolute !important;
-        inset-inline-start: max(13px, env(safe-area-inset-left, 0px)) !important;
+        inset-inline-start: calc(13px + var(--our-safe-area-left)) !important;
         inset-inline-end: auto !important;
-        inset-block-start: calc(env(safe-area-inset-top, 0px) + 7px) !important;
+        inset-block-start: calc(7px + var(--our-safe-area-top)) !important;
         margin: 0 !important;
         transform: none !important;
         z-index: 10;
       }
+      .app-sidebar {
+        /* Padding alone scrolls away when the drawer focuses a navigation item. */
+        top: var(--our-safe-area-top);
+        height: calc(var(--tg-viewport-stable-height, 100dvh) - var(--our-safe-area-top));
+        padding-top: 18px;
+        padding-left: max(17px, var(--our-safe-area-left));
+      }
+      .network-status { top: calc(58px + var(--our-safe-area-top)); }
     }
 
     /* Mobile interaction reliability: editable drafts, deterministic popovers and Telegram safe areas. */

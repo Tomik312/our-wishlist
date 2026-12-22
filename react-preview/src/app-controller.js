@@ -6,6 +6,7 @@ import { bindDashboard, updateDashboard } from "./dashboard";
 import { bindWishComposer } from "./composer-transport";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
+import { compareWishes, summarizeWishes } from "./wish-order";
 import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sync";
 
     (() => {
@@ -97,8 +98,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       const ambientGarden = $("ambientGarden");
+      function isAppInactive() {
+        return document.hidden || telegram?.isActive === false;
+      }
       function syncAmbientMotion() {
-        ambientGarden.toggleAttribute("data-paused", document.hidden || appViews.wishes.hidden || telegram?.isActive === false);
+        ambientGarden.toggleAttribute("data-paused", isAppInactive() || appViews.wishes.hidden);
       }
 
       function setAppView(viewName) {
@@ -275,11 +279,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
 
       const telegram = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-      // Telegram can minimize the app without hiding its document.
-      if (typeof telegram?.isActive === "boolean" && typeof telegram.onEvent === "function") {
-        telegram.onEvent("activated", syncAmbientMotion);
-        telegram.onEvent("deactivated", syncAmbientMotion);
-      }
       syncAmbientMotion();
       function getCurrentTelegramId() {
         const telegramId = telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.user
@@ -756,26 +755,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (!elements.input.disabled) elements.input.focus();
       });
 
-      function wishCreatedTime(wish) {
-        return Date.parse(wish.created_at || "") || 0;
-      }
-
       function updateProgress() {
-        let priority;
-        let completed = 0;
-        const latest = [];
-        for (const wish of wishes) {
-          if (wish.done) completed++;
-          const time = wishCreatedTime(wish);
-          const insertAt = latest.findIndex(item => time >= wishCreatedTime(item));
-          if (insertAt !== -1) latest.splice(insertAt, 0, wish);
-          else if (latest.length < 3) latest.push(wish);
-          if (latest.length > 3) latest.pop();
-          const rank = priority ? compareWishPriority(wish, priority) : -1;
-          if (!wish.done && (!priority || rank < 0 || (rank === 0 && time >= wishCreatedTime(priority)))) priority = wish;
-        }
-        const recent = latest.filter(wish => wish.id !== priority?.id).slice(0, 2);
-        updateDashboard({ total: wishes.length, completed, priority, recent });
+        updateDashboard(summarizeWishes(wishes));
       }
 
       function sparkleAt(targetOrRect) {
@@ -825,37 +806,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         render();
       }
 
-      function compareWishPriority(a, b) {
-        const priorityA = [1, 2, 3].includes(Number(a.priority)) ? Number(a.priority) : 2;
-        const priorityB = [1, 2, 3].includes(Number(b.priority)) ? Number(b.priority) : 2;
-        return priorityB - priorityA;
-      }
-
       function getSortedWishes(items) {
-        const sorted = items.slice();
-        const getTime = wish => {
-          const value = Date.parse(wish.created_at || "");
-          return Number.isFinite(value) ? value : 0;
-        };
-
-        sorted.sort((a, b) => {
-          if (activeWishSort === "newest") return getTime(b) - getTime(a);
-          if (activeWishSort === "oldest") return getTime(a) - getTime(b);
-          if (activeWishSort === "active-first" && a.done !== b.done) {
-            return Number(a.done) - Number(b.done);
-          }
-          if (activeWishSort === "done-first" && a.done !== b.done) {
-            return Number(b.done) - Number(a.done);
-          }
-          if (activeWishSort === "priority-first") {
-            if (a.done !== b.done) return Number(a.done) - Number(b.done);
-            const priorityDifference = compareWishPriority(a, b);
-            if (priorityDifference) return priorityDifference;
-            return getTime(b) - getTime(a);
-          }
-          return getTime(a) - getTime(b);
-        });
-        return sorted;
+        return items.sort((a, b) => compareWishes(a, b, activeWishSort));
       }
 
       function normalizeWishUrl(value) {
@@ -1101,7 +1053,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       async function loadRoomItems({ quiet = false } = {}) {
         const requestedRoomId = roomId;
         const session = roomSession;
-        if (!requestedRoomId || (quiet && (editingWishId || pendingWishActions.size))) return false;
+        if (!requestedRoomId || (quiet && (isAppInactive() || editingWishId || pendingWishActions.size))) return false;
         const requestSequence = ++listLoadSequence;
         // Deletes started after this point invalidate this request. A read started
         // during a delete may still contain that row, even if its ACK arrives first.
@@ -1119,7 +1071,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             .order("created_at", { ascending: true });
           if (error) throw error;
           if (requestSequence !== listLoadSequence || session !== roomSession
-              || (quiet && (editingWishId || pendingWishActions.size))) return false;
+              || (quiet && (syncVersion !== fullSyncVersion || editingWishId || pendingWishActions.size))) return false;
           const snapshot = readWishSnapshot(data, excludedIds);
           if (!sameWishSnapshot(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
             wishes = snapshot;
@@ -1165,7 +1117,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       async function syncDeletedWishes() {
         const requestedRoomId = roomId;
         const session = roomSession;
-        if (!requestedRoomId || document.hidden || deletionSyncFlight?.session === session) return false;
+        if (!requestedRoomId || isAppInactive() || deletionSyncFlight?.session === session) return false;
         const useFullSnapshot = !realtimeSubscribed || needsFullSync;
         if (useFullSnapshot && (editingWishId || pendingWishActions.size)) return false;
         const flight = { session };
@@ -1200,7 +1152,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           console.warn("Не удалось выполнить фоновую сверку списка:", error);
           return false;
         } finally {
-          if (deletionSyncFlight === flight) deletionSyncFlight = null;
+          if (deletionSyncFlight === flight) {
+            deletionSyncFlight = null;
+            if (flight.resumeRequested && session === roomSession && needsFullSync) void syncDeletedWishes();
+          }
         }
       }
 
@@ -1210,10 +1165,24 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         syncDeletedWishes();
       }
 
-      document.addEventListener("visibilitychange", () => {
+      // Telegram can suspend a still-visible WebView without disconnecting Realtime.
+      // Merge the two signals: a single real return needs one up-to-date full snapshot.
+      let wasInactive = isAppInactive();
+      function syncAppActivity() {
         syncAmbientMotion();
-        if (!document.hidden) syncDeletedWishes();
-      });
+        const inactive = isAppInactive();
+        if (inactive === wasInactive) return;
+        wasInactive = inactive;
+        if (inactive || !roomId) return;
+        requireFullSync();
+        if (deletionSyncFlight?.session === roomSession) deletionSyncFlight.resumeRequested = true;
+        else void syncDeletedWishes();
+      }
+      document.addEventListener("visibilitychange", syncAppActivity);
+      if (typeof telegram?.isActive === "boolean" && typeof telegram.onEvent === "function") {
+        telegram.onEvent("activated", syncAppActivity);
+        telegram.onEvent("deactivated", syncAppActivity);
+      }
       window.addEventListener("focus", syncDeletedWishes);
 
       async function subscribeToRoom() {
@@ -1770,9 +1739,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function cancelEditingWish(id) {
         if (pendingWishActions.has(id) || editingWishId !== id) return;
+        const row = elements.list.querySelector(".wish.is-editing");
         editingWishId = null;
         editingBaseline = null;
         render();
+        row?.querySelector(".wish-more-button")?.focus({ preventScroll: true });
       }
 
       async function saveWishEdit(id, textValue, urlValue = "", descriptionValue = "") {

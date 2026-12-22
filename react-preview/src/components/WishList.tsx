@@ -46,12 +46,18 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
   const link = useRef<HTMLInputElement>(null);
   const save = () => actions.save(wish.id, title.current!.value, link.current!.value, description.current!.value);
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      save();
-    } else if (event.key === "Escape") {
+    // Some mobile keyboards report the final IME key after compositionend.
+    if (pending || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    if (event.key === "Escape") {
       event.preventDefault();
       actions.cancel(wish.id);
+      return;
+    }
+    const saveOnEnter = event.target === title.current || event.target === link.current ||
+      (event.target === description.current && (event.ctrlKey || event.metaKey));
+    if (event.key === "Enter" && saveOnEnter) {
+      event.preventDefault();
+      save();
     }
   };
 
@@ -64,7 +70,7 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
       <input ref={link} className="wish-edit-url-input" type="text" inputMode="url" maxLength={2048}
         defaultValue={url} readOnly={pending} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
     </div>
-    <div className="wish-edit-actions">
+    <div className="wish-edit-actions" onKeyDown={onKeyDown}>
       <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" disabled={pending} onClick={save}>✓</button>
       <button className="wish-edit-action cancel" type="button" aria-label="Отменить редактирование" disabled={pending} onClick={() => actions.cancel(wish.id)}>×</button>
     </div>
