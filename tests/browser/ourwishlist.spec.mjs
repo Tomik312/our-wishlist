@@ -1027,6 +1027,29 @@ test("only newly saved wishes animate, respecting reduced motion", async ({ brow
   } finally { await context.close(); }
 });
 
+test("long lists avoid bulk row animations but keep intentional motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await installSafeAppMocks(page);
+  const motion = await page.locator("#wishList").evaluate(list => {
+    // Exercise the shipped CSS cascade, not machine-dependent timing thresholds.
+    const rows = Array.from({ length: 60 }, () => Object.assign(document.createElement("article"), { className: "wish" }));
+    list.replaceChildren(...rows);
+    const tail = rows.at(-1), content = document.createElement("span");
+    content.className = "wish-content wish-arriving"; tail.append(content);
+    const resting = rows.slice(30).every(row => getComputedStyle(row).animationName === "none");
+    tail.classList.add("just-completed");
+    const completion = getComputedStyle(tail).animationName, arrival = getComputedStyle(content).animationName;
+    // React moves keyed articles when the order changes: the row newly in the tail must be quiet.
+    list.append(rows[0]);
+    return { resting, completion, arrival, moved: getComputedStyle(rows[0]).animationName };
+  });
+  expect(motion).toEqual({ resting: true, completion: "wish-card-celebrate", arrival: "wish-arrive", moved: "none" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const selector of [".just-completed", ".wish-arriving"])
+    await expect(page.locator("#wishList " + selector)).toHaveCSS("animation-name", "none");
+});
+
 test("completion visuals provide a floral card pulse and particles without changing list semantics", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
@@ -2040,8 +2063,8 @@ test("Дуэт: totals, important and recent wishes link to the current list", a
     await expect(recentCard).toHaveAttribute("data-preview-target", "");
     expect(await recentCard.evaluate(el => getComputedStyle(el, "::before").borderTopWidth)).toBe("2px");
     const [importantBox, recentBox] = await Promise.all([important.boundingBox(), recent.boundingBox()]);
-    expect(recentBox.y).toBeGreaterThan(importantBox.y + importantBox.height);
-    expect(recentBox.x).toBeCloseTo(importantBox.x, 0);
+    expect(recentBox.y).toBeCloseTo(importantBox.y, 0);
+    expect(recentBox.x).toBeGreaterThan(importantBox.x + importantBox.width);
     expect(recentBox.width).toBeCloseTo(importantBox.width, 0);
     for (const preview of [important, recent]) {
       await expect(preview).toHaveCSS("white-space", "normal");
@@ -2887,6 +2910,7 @@ for (const width of [390, 1280]) {
       await title.press("Enter");
       await expect(row.locator(".wish-text")).toHaveText("Новое название");
       await edit();
+      await row.locator(".wish-edit-fields summary").click();
       await url.fill("https://example.com/wish");
       await url.press("Enter");
       await expect(row.locator(".wish-link")).toHaveAttribute("href", "https://example.com/wish");
@@ -3356,20 +3380,20 @@ if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () 
     await page.locator("#wishInput").fill("Пикник в парке");await page.locator("#wishCategoryInput").selectOption("outdoors");
     await page.locator("#wishPlannedFor").fill("2028-08-03");
     const disclosure=page.locator("#wishUrlDisclosure"), toggle=page.locator("#wishUrlToggle"), url=page.locator("#wishUrlInput");
-    await expect(url).toBeHidden();await expectPriceBelow(disclosure,price);
-    await toggle.click();await url.fill("https://example.com/picnic");await expectPriceBelow(disclosure,price);
+    await expect(url).toBeHidden();await expect(price).toBeHidden();await expect(toggle).toHaveText(/Ссылка и цена/);
+    await toggle.click();await url.fill("https://example.com/picnic");await expectPriceBelow(url,price);
     await url.press("Tab");await expect(price).toBeFocused();
     if (width < 400) {
       await price.fill("1 200,50");await price.blur();
       await page.locator("#addWishComposer").screenshot({path:test.info().outputPath("price-below-link.png"),animations:"disabled"});
     }
-    await toggle.click();await expect(url).toBeHidden();await expectPriceBelow(disclosure,price);
+    const box=await price.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
+    await price.fill("12,149");await toggle.click();await expect(url).toBeHidden();await expect(price).toBeHidden();
 
-    await expect(price).toBeVisible(); const box=await price.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
-    await price.fill("12,149");await page.locator("#addForm button[type=submit]").click();
+    await page.locator("#addForm button[type=submit]").click();
     await expect(price).toBeFocused();expect(await page.evaluate(()=>window.__ourWishlistTestState.wishInsertCount)).toBe(0);
-    await price.fill("1 200,50");await page.locator("#addForm button[type=submit]").click();
-    await expect(price).toHaveValue("");await expect(url).toHaveValue("");
+    await price.fill("1 200,50");await toggle.click();await page.locator("#addForm button[type=submit]").click();
+    await expect(price).toHaveValue("");await expect(url).toHaveValue("");await expect(disclosure).toHaveJSProperty("open",false);
     const row=page.locator("#wishList .wish").filter({hasText:"Пикник в парке"});
     await expect(row.locator(".wish-price-note")).toHaveText(/≈\s*1\s*200,50\s*₽/);
     await expect(row.locator(".wish-category-tag")).toHaveText("Прогулки");
@@ -3384,7 +3408,7 @@ if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () 
     const p=await edit(), editLink=card.getByLabel("Изменить ссылку желания");
     await expect(editLink).toHaveValue("https://example.com/picnic");await expectPriceBelow(editLink,p);
     await editLink.press("Tab");await expect(p).toBeFocused();
-    await expect(p).toHaveValue("1200,50");await p.fill("0");await save();
+    await expect(p).toHaveValue("1200,50");await p.fill("0");await card.locator(".wish-edit-fields summary").click();await expect(p).toBeHidden();await save();
     await expect(card.locator(".wish-price-note")).toHaveText(/≈\s*0\s*₽/);expect((await data()).estimated_price_kopecks).toBe(0);
     await (await edit()).fill("");await save();await expect(card.locator(".wish-text")).toBeVisible();await expect(card.locator(".wish-price-note")).toHaveCount(0);expect((await data()).estimated_price_kopecks).toBeNull();
     await (await edit()).fill("52");await partner(1340,true);await save();await expect(card.getByLabel("Примерная цена, ₽")).toHaveValue("52");expect((await data()).estimated_price_kopecks).toBe(1340);await cancel();
@@ -3411,6 +3435,54 @@ if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () 
     expect(await data()).toMatchObject({estimated_price_kopecks:222,planned_for:"2028-08-10",category_id:"outdoors"});await cancel();
     await noHorizontalOverflow(page);
   });
+  test("price-only wish; collapsed errors reopen the right editor",async({page})=>{
+    await page.setViewportSize({width:320,height:680});await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await page.locator("#addWishToggle").click();
+    const title=page.locator("#wishInput"),link=page.locator("#wishUrlInput"),price=page.locator("#wishPriceInput"),toggle=page.locator("#wishUrlToggle");
+    await title.fill("Вечер вдвоём");await toggle.click();await price.fill("0");await link.fill("bad://wish");await toggle.click();
+    await page.locator("#addForm button[type=submit]").click();await expect(link).toBeFocused();
+    await link.fill("");await toggle.click();await page.locator("#addForm button[type=submit]").click();
+    const row=page.locator("#wishList .wish").filter({hasText:"Вечер вдвоём"});
+    await expect(row.locator(".wish-price-note")).toHaveText(/0\s*₽/);await expect(row.locator(".wish-link")).toHaveCount(0);
+    const id=await row.getAttribute("data-wish-id"),card=page.locator('#wishList [data-wish-id="'+id+'"]');
+    const edit=async()=>{await card.locator(".wish-more-button").click();await card.getByRole("button",{name:"Изменить",exact:true}).click();};
+    const editLink=card.getByLabel("Изменить ссылку желания"),editPrice=card.getByLabel("Примерная цена, ₽"),toggleEdit=card.locator(".wish-edit-fields summary");
+    const save=()=>card.getByRole("button",{name:"Сохранить желание"}).click();
+    await edit();await expect(editLink).toBeVisible();await expect(editPrice).toHaveValue("0");
+    await editPrice.fill("-1");await toggleEdit.click();await save();await expect(editPrice).toBeFocused();await editPrice.fill("");
+    await editLink.fill("bad://wish");await toggleEdit.click();await save();await expect(editLink).toBeFocused();
+    await editLink.fill("");await toggleEdit.click();await save();await expect(card.locator(".wish-price-note")).toHaveCount(0);
+    await edit();await expect(editLink).toBeHidden();await expect(editPrice).toBeHidden();
+    await toggleEdit.click();await expectPriceBelow(editLink,editPrice);await expect(editPrice).toHaveValue("");
+  });
+  test("stale URL blocks the whole combined edit, including an unseen partner link or a cleared URL", async ({page}) => {
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Наш чай");
+    await page.locator("#addForm button[type=submit]").click();
+    const card=page.getByRole("article",{name:"Наш чай",exact:true});
+    const id=await card.getAttribute("data-wish-id");
+    const link=card.getByLabel("Изменить ссылку желания"), price=card.getByLabel("Примерная цена, ₽");
+    // First race starts from a SQL NULL; second starts from a nonempty URL and attempts to clear it.
+    for (const [draft,partner] of [["https://example.com/ours","https://example.com/partner"],["","https://example.com/latest"]]) {
+      await card.locator(".wish-more-button").click();
+      await card.getByRole("button",{name:"Изменить",exact:true}).click();
+      const toggle=card.locator(".wish-edit-fields summary");
+      if (!await link.isVisible()) await toggle.click();
+      await link.fill(draft); await price.fill("5"); await toggle.click();
+      await page.evaluate(({id,partner}) => {
+        window.__ourWishlistTestState.items.find(w=>w.id===id).url=partner; // before Realtime
+      },{id,partner});
+      await card.getByRole("button",{name:"Сохранить желание"}).click();
+      await expect(page.locator("#toast")).toContainText("Изменения не сохранены");
+      const stored=await page.evaluate(id=>window.__ourWishlistTestState.items.find(w=>w.id===id),id);
+      expect(stored.url).toBe(partner);
+      expect(stored.estimated_price_kopecks??null).toBeNull();
+      await toggle.click(); await expect(link).toHaveValue(draft); await expect(price).toHaveValue("5");
+      await card.getByRole("button",{name:"Отменить редактирование"}).click();
+      await expect(card.locator(".wish-link")).toHaveAttribute("href",partner);
+    }
+  });
   // All eight schema shapes plus the default-off client on a fully capable DB.
   const shapes=[...Array.from({length:8},(_,mask)=>[!!(mask&1),!!(mask&2),!!(mask&4),true]),[false,false,false,false]];
   for (const [missingPrice,missingCategory,missingDay,enabled] of shapes) test("schema price="+!missingPrice+" category="+!missingCategory+" date="+!missingDay+" flag="+enabled,async({browser})=>{
@@ -3430,7 +3502,9 @@ if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () 
       expect(failed).toHaveLength(bits);expect(new Set(failed).size).toBe(bits);
       if(!missingDay) await page.locator("#wishPlannedFor").fill("2028-07-14");
       if(!missingCategory) await page.locator("#wishCategoryInput").selectOption("food");
-      if(enabled&&!missingPrice)await page.locator("#wishPriceInput").fill("10");
+      const linkToggle=page.locator("#wishUrlToggle");
+      if(enabled&&!missingPrice){await linkToggle.click();await page.locator("#wishPriceInput").fill("10");await linkToggle.click();}
+      else await expect(linkToggle).not.toContainText("цена");
       await page.locator("#addForm button[type=submit]").click();await expect(page.locator("#wishList .wish-text")).toContainText("Старая форма");
       const state=await page.evaluate(()=>({row:window.__ourWishlistTestState.items[0],probes:window.__ourWishlistTestState.priceProbes||0}));
       if(missingDay)expect(state.row).not.toHaveProperty("planned_for");else expect(state.row.planned_for).toBe("2028-07-14");
@@ -3699,3 +3773,81 @@ if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
 });
 
 if(process.env.OWL_TRASH_FIXTURE==="1")runTrashScenarios(test,expect,installSafeAppMocks);
+
+for (const width of [320, 390, 1280]) {
+  test(`home wish shelf at ${width}px has bounded overflow, full names and exact targets`, async ({page, browserName}, info) => {
+    await page.setViewportSize({width, height:844});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, expectedConnected:true});
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      const state=window.__ourWishlistTestState;
+      for(const [id, text, category_id, priority, done, day] of [
+        ["earlier-1","Написать письма друг другу",null,1,false,1],
+        ["earlier-2","Увидеть море","travel",2,false,2],
+        ["earlier-3","Разобрать старые снимки","creative",2,true,3],
+        ["first","Встретить закат у озера","outdoors",3,false,4],
+        ["second","Поехать на выходные в маленький город у моря","travel",2,false,6],
+        ["third","Сварить кофе вдвоём","food",2,true,5]
+      ]) state.emitDatabaseChange("INSERT",state.addRemoteWish({id,text,category_id,priority,done,created_at:`2099-01-0${day}T08:00:00Z`}));
+    });
+    const shelf=page.locator("#homeHighlights"), buttons=shelf.getByRole("button");
+    const names=["Встретить закат у озера","Поехать на выходные в маленький город у моря","Сварить кофе вдвоём"];
+    await expect(buttons).toHaveText(names);
+    await expect(page.locator("#homeWishAction")).toHaveText("Все 6");
+    for(const theme of ["light", "dark"]) {
+      // The app's theme control updates the real theme; don't restyle the fixture DOM.
+      if(await page.locator("html").getAttribute("data-theme")!==theme) {
+        if(width<=760) await toggleThemeFromSidebar(page);
+        else await page.locator("#themeToggle").click();
+      }
+      await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+      await shelf.scrollIntoViewIfNeeded();
+      const {clientWidth,scrollWidth}=await shelf.evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
+      if(width<640) expect(scrollWidth).toBeGreaterThan(clientWidth); else expect(scrollWidth).toBe(clientWidth);
+      await noHorizontalOverflow(page);
+      const rect=await buttons.nth(1).boundingBox();
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      await expect(buttons.nth(1)).toHaveAccessibleName(names[1]);
+      if(process.env.OWL_SHELF_SHOTS && browserName==="chromium") {
+        await shelf.evaluate(el=>{el.scrollLeft=0;});
+        const h=await page.locator(".duet-preview-head").boundingBox(), g=await shelf.boundingBox();
+        await mkdir(process.env.OWL_SHELF_SHOTS,{recursive:true});
+        await page.screenshot({path:`${process.env.OWL_SHELF_SHOTS}/${width}-${theme}.png`,animations:"disabled", clip:{x:h.x,y:h.y,width:h.width,height:g.y+g.height-h.y}});
+      }
+    }
+    await buttons.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(buttons.nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(buttons.nth(2)).toBeFocused();
+    await page.keyboard.press("Enter");
+    const target=page.locator('#wishList [data-wish-id="third"]');
+    await expect(target).toBeFocused();
+    await expect(target).toHaveAttribute("data-preview-target","");
+  });
+}
+
+test("native swipe scrolls the home wish shelf without opening the drawer", async({browser,browserName})=>{
+  test.skip(browserName!=="chromium","Native touch input in this test uses CDP");
+  const {context,page}=await newMobilePage(browser,browserName,390);
+  try {
+    await createConnectedRoom(page);
+    const shelf=page.locator("#homeHighlights"), shell=page.locator("#appShell");
+    await shelf.scrollIntoViewIfNeeded();
+    const box=await shelf.boundingBox(), client=await context.newCDPSession(page);
+    const y=box.y+Math.min(50,box.height/2);
+    async function drag(from,to){
+      await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:from,y,id:1}]});
+      for(let step=1;step<=8;step++)await client.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:from+(to-from)*step/8,y,id:1}]});
+      await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    await drag(box.x+box.width-10,box.x+25);
+    await expect.poll(()=>shelf.evaluate(el=>el.scrollLeft)).toBeGreaterThan(20);
+    const previous=await shelf.evaluate(el=>el.scrollLeft);
+    await drag(box.x+10,box.x+box.width-20);
+    await expect.poll(()=>shelf.evaluate(el=>el.scrollLeft)).toBeLessThan(previous-10);
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await expect(page.locator("#wishList [data-preview-target]")).toHaveCount(0);
+  } finally {await context.close();}
+});

@@ -1,6 +1,7 @@
 import { usePlans } from "../plan-rollout";
 import { PlanField } from "./WishPlans";
-import {WishPriceField,priceFromField} from "./WishPrice";
+import { priceFromField } from "./WishPrice";
+import { WishLinkFields } from "./WishLinkFields";
 import {usePrices} from "../price-rollout";
 import { useCategories } from "../category-rollout";
 import { CategoryField } from "./WishCategory";
@@ -117,12 +118,7 @@ export function WishComposer() {
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».
       </p>
-      <details className="wish-url-disclosure" id="wishUrlDisclosure" ref={urlDisclosure}>
-        <summary id="wishUrlToggle" aria-controls="wishUrlInput"><DuetIcon name="link" size={16} />Ссылка (необязательно)<DuetIcon name="chevron" size={13} /></summary>
-        <input ref={url} className="wish-url-input" id="wishUrlInput" type="text" inputMode="url"
-          maxLength={2048} placeholder="Ссылка на товар или сайт" autoComplete="url" aria-label="Ссылка на желание" />
-      </details>
-      {withPrices && <WishPriceField adding inputRef={price}/>}
+      <WishLinkFields adding withPrices={withPrices} linkRef={url} priceRef={price} disclosureRef={urlDisclosure} />
     </section>
   </details>
   {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>

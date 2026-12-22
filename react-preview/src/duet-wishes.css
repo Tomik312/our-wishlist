@@ -146,10 +146,10 @@
   font-size: 13px; font-weight: 600;
 }
 #viewWishes #addWishComposer #wishPriorityInput { width: 100%; min-height: 44px; padding-inline: 8px; }
-#viewWishes #wishUrlToggle { color: var(--duet-ink); padding: 3px 2px; font-size: 13px; }
-#viewWishes #wishUrlToggle::before { content: none; }
-#wishUrlToggle > svg:last-child { transform: rotate(90deg); }
-#wishUrlDisclosure[open] #wishUrlToggle > svg:last-child { transform: rotate(-90deg); }
+#viewWishes .wish-url-disclosure > summary { color: var(--duet-ink); padding: 3px 2px; font-size: 13px; }
+#viewWishes .wish-url-disclosure > summary::before { content: none; }
+#viewWishes .wish-url-disclosure > summary > svg:last-child { transform: rotate(90deg); }
+#viewWishes .wish-url-disclosure[open] > summary > svg:last-child { transform: rotate(-90deg); }
 #viewWishes #wishlistSection :is(.wish-edit-action,.add-button,.add-wish-close,.state-retry) {
   display: inline-grid; place-items: center; min-height: 44px; min-width: 44px;
   border: 0; border-radius: 11px; background: transparent !important; color: var(--duet-sub) !important; box-shadow: none;

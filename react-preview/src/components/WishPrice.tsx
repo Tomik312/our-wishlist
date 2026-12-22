@@ -20,6 +20,8 @@ export function priceFromField(field: HTMLInputElement|null): {estimatedPrice?:n
   if (!field) return {};
   const value = parseWishPrice(field.value);
   if (value !== undefined) return {estimatedPrice:value};
+  const disclosure = field.closest("details");
+  if (disclosure) disclosure.open = true;
   field.setCustomValidity("Введите сумму от 0 до 9 999 999,99 ₽, не больше двух цифр после запятой.");
   field.setAttribute("aria-invalid","true");field.focus();field.reportValidity();return false;
 }

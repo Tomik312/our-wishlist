@@ -17,6 +17,7 @@ function fixture(opt={}){
     if(name==="wish_trash_available")return {data:args.p_room===ROOM};
     if(name==="list_wish_trash")return {data:Array.from(archive,([entry_id,r])=>({entry_id,deleted_at:"2026-12-22T13:40:00.654321Z",title:r.text})).reverse()};
     if(name==="move_wish_to_trash"){
+      if(opt.moveRevoked)return {error:{code:"42501",message:"Move disabled"}};
       if(restored.has(args.p_entry))return {data:"restored"};
       if(archive.has(args.p_entry))return {data:"moved"};
       const r=active.get(args.p_item);
@@ -81,6 +82,27 @@ export function runTrashScenarios(test,expect,install){
     }finally{await ctx.close();}
    });
   }
+  for (const recovery of ["healthy ID check", "network recovery snapshot"]) {
+   test("open trash follows a partner move and restore after missed events via "+recovery,async({browser})=>{
+    const fx=fixture(),a=await setup(browser,fx,390),b=await setup(browser,fx,1280);
+    const signal=recovery==="healthy ID check"?"focus":"online";
+    try{
+     await openArchive(a.p);await expect(dialog(a.p)).toContainText("Корзина пуста");
+     // The server-side rows keep changing, but this client misses both change messages.
+     await a.p.evaluate(()=>{window.__ourWishlistTestState.emitDatabaseChange=()=>{};});
+     await openRow(b.p);await b.p.getByRole("button",{name:"В корзину",exact:true}).click();
+     await dialog(b.p).getByRole("button",{name:"Переместить",exact:true}).click();
+     const undo=b.p.getByRole("button",{name:"Отменить",exact:true});await expect(undo).toBeVisible();
+     await a.p.evaluate(type=>window.dispatchEvent(new Event(type)),signal);
+     await expect(row(a.p)).toHaveCount(0);
+     await expect(dialog(a.p)).toContainText(original.text);
+     await undo.click();await expect(row(b.p)).toHaveCount(1);
+     await a.p.evaluate(type=>window.dispatchEvent(new Event(type)),signal);
+     await expect(row(a.p)).toHaveCount(1);
+     await expect(dialog(a.p)).toContainText("Корзина пуста");
+    }finally{await a.ctx.close();await b.ctx.close();}
+   });
+  }
   test("lost ACK, other participant restores before first retry",async({browser})=>{
    const fx=fixture({drop:true}),a=await setup(browser,fx,390),b=await setup(browser,fx,1280);
    try{
@@ -120,6 +142,34 @@ export function runTrashScenarios(test,expect,install){
     await a.p.locator("#wishlistTools summary").click();await expect(a.p.getByRole("button",{name:"Корзина",exact:true})).toHaveCount(0);
     expect(fx.calls.map(x=>x.name)).toEqual(["wish_trash_available"]);expect(fx.active.size).toBe(1);
    }finally{await a.ctx.close();}
+  });
+  test("cached active client after move revocation cannot hard-delete and can still recover older wishes",async({browser})=>{
+   const server={moveRevoked:false},fx=fixture(server);
+   const archiveEntry="00000000-0000-4000-8000-000000000033";
+   const archivedWish={...original,id:"00000000-0000-4000-8000-000000000044",text:"Ранее отложенная прогулка"};
+   fx.archive.set(archiveEntry,archivedWish);
+   const {p,ctx}=await setup(browser,fx,390);
+   try{
+    // The enabled bundle and its positive capability check both predate the server change.
+    await openRow(p);await p.getByRole("button",{name:"В корзину",exact:true}).click();
+    server.moveRevoked=true;
+    await dialog(p).getByRole("button",{name:"Переместить",exact:true}).click();
+    await expect(dialog(p).getByRole("alert")).toBeVisible();
+    await dialog(p).getByRole("button",{name:"Отмена",exact:true}).click();
+    await expect(row(p)).toBeVisible();await openRow(p);
+    await expect(row(p).getByRole("button",{name:"Удалить",exact:true})).toHaveCount(0);
+    await row(p).locator("summary").click();
+    await openArchive(p);
+    await dialog(p).getByRole("button",{name:"Восстановить: "+archivedWish.text}).click();
+    await expect(dialog(p)).toContainText("Корзина пуста");await p.keyboard.press("Escape");
+    await expect(row(p)).toBeVisible();
+    await expect(p.locator('#wishList article[data-wish-id="'+archivedWish.id+'"]')).toContainText(archivedWish.text);
+    expect(fx.calls.filter(c=>c.name==="move_wish_to_trash")).toHaveLength(1);
+    expect(fx.calls.filter(c=>c.name==="restore_trashed_wish").map(c=>c.args.p_entry)).toEqual([archiveEntry]);
+    expect(fx.active.get(ITEM)).toEqual(original);expect(fx.active.get(archivedWish.id)).toEqual(archivedWish);
+    // The separate mocked table client counts even unsuccessful hard DELETE attempts.
+    expect(await p.evaluate(()=>window.__ourWishlistTestState.wishWriteCount)).toBe(0);
+   }finally{await ctx.close();}
   });
   test("recovery rollback can restore existing archived content but has no move or legacy delete",async({browser})=>{
    const fx=fixture(),entry="00000000-0000-4000-8000-000000000022";

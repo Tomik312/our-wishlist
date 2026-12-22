@@ -7523,6 +7523,12 @@
 
     /* Leave short lists, opened menus and keyboard / dashboard targets uncontained.
        Long lists retain every native row and action; the browser skips offscreen layout. */
+    /* The legacy card-in retains a transform after it ends. Don't start that
+       animation on every offscreen row after mount, sort or filter. A newly
+       saved wish still animates its content, and completed wishes keep their pulse. */
+    #viewWishes #wishList > .wish:nth-child(n + 31):not(.wish-arriving, .just-completed) {
+      animation: none;
+    }
     @supports (content-visibility: auto) and (contain-intrinsic-block-size: auto 64px) {
       #wishList > .wish:nth-child(n + 31):not(:focus-within, .menu-open, .is-editing, .just-completed, [data-preview-target]) {
         content-visibility: auto;
