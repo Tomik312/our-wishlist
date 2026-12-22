@@ -495,7 +495,7 @@ test("support sends through the bot and keeps the message when changing sections
     await expect(page.locator("#supportTopic")).toHaveValue("idea");
     await expect(page.locator("#supportMessage")).toHaveValue("");
     await toggleThemeFromSidebar(page);
-    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(39, 39, 48)");
+    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(46, 48, 49)");
     await noHorizontalOverflow(page);
     await page.locator("#appSidebar").evaluate(async el => {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
@@ -721,20 +721,36 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
       topbar: read(".app-topbar")
     };
   });
-  expect(surfaces.connectionPanel).toBe("rgb(28, 28, 34)");
-  expect(surfaces.membersPanel).not.toBe("rgb(255, 255, 255)");
-  expect(surfaces.connectionParticipant).toBe("rgb(39, 39, 48)");
+  expect(surfaces.connectionPanel).toBe("rgba(0, 0, 0, 0)");
+  expect(surfaces.membersPanel).toBe("rgba(0, 0, 0, 0)");
+  expect(surfaces.connectionParticipant).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.homeParticipant).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.wishList).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.topbar).not.toBe("rgb(255, 255, 255)");
 
-  await expect(connectionCard.locator(".home-participant-name")).toHaveCSS("color", "rgb(243, 234, 240)");
+  await expect(connectionCard.locator(".home-participant-name")).toHaveCSS("color", "rgb(245, 240, 233)");
   await expect(homeCard.locator(".home-participant-state")).toHaveCSS("color", "rgb(163, 196, 176)");
+  const rowSurface = async card => card.evaluate(el => {
+    for (let node = el; node; node = node.parentElement) {
+      const color = getComputedStyle(node).backgroundColor;
+      if (color.startsWith("rgb(")) return color;
+    }
+    return null;
+  });
+  await expect(homeCard).toBeVisible();
+  expect(await rowSurface(homeCard)).toBe("rgb(32, 33, 34)");
+  await page.locator("#sidebarToggle").click();
+  await page.locator('#appSidebar [data-view="connection"]').click();
+  await expect(connectionCard).toBeVisible();
+  const darkRow = await rowSurface(connectionCard);
+  expect(darkRow).toBe("rgb(32, 33, 34)");
+  expect(textContrast(await connectionCard.locator(".home-participant-name").evaluate(el => getComputedStyle(el).color), darkRow)).toBeGreaterThanOrEqual(4.5);
   await screenshot(page, testInfo, "shared-participants-dark-theme.png");
 
   await toggleThemeFromSidebar(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(connectionCard).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(connectionCard).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  expect(await rowSurface(connectionCard)).toBe("rgb(247, 243, 238)");
   await screenshot(page, testInfo, "shared-participants-light-theme.png");
 });
 
@@ -1002,6 +1018,42 @@ test("completion visuals provide a floral card pulse and particles without chang
   await expect.poll(() => page.locator("#wishList .wish.just-completed").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
   await expect.poll(() => page.locator("#sparkleLayer .celebration-particle").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
 });
+async function assertToolsPopoverPaint(page) {
+  const panel = page.locator("#wishlistTools > .wishlist-tools-popover");
+  await expect(panel).toBeVisible();
+  const paint = await panel.evaluate(el => {
+    const style = getComputedStyle(el);
+    const color = style.backgroundColor.match(/[\d.]+/g).map(Number);
+    return { alpha: color[3] ?? 1, image: style.backgroundImage,
+      backdrop: style.backdropFilter || style.webkitBackdropFilter || "none", opacity: style.opacity,
+      filter: style.filter, transform: style.transform };
+  });
+  expect(paint.alpha).toBe(1);
+  expect(paint.image).toBe("none");
+  expect(paint.backdrop).toBe("none");
+  expect(paint.opacity).toBe("1");
+  expect(paint.filter).toBe("none");
+  expect(paint.transform).toBe("none");
+  const layout = await panel.evaluate(el => {
+    const first = document.querySelector("#wishList .wish");
+    return { mobile: window.innerWidth <= 760, panelBottom: el.getBoundingClientRect().bottom,
+      rowTop: first?.getBoundingClientRect().top ?? null };
+  });
+  if (layout.mobile && layout.rowTop !== null) {
+    expect(layout.panelBottom, "mobile tools must not overpaint wish rows").toBeLessThanOrEqual(layout.rowTop + 1);
+  }
+  for (const selector of ["#wishSearch", "#wishFilter", "#wishSort"]) {
+    const control = page.locator(selector);
+    await control.scrollIntoViewIfNeeded();
+    const hit = await control.evaluate(el => {
+      const p = el.getBoundingClientRect();
+      const node = document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2);
+      return Boolean(node && (node === el || el.contains(node)));
+    });
+    expect(hit, selector + " must be the visible, interactive layer above wishes").toBe(true);
+  }
+}
+
 test("wishlist filter is discreetly tucked into the tools popover", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 320);
   try {
@@ -1021,6 +1073,7 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
     await expect(filter.locator("option")).toHaveCount(3);
     await expect(filter).toHaveCSS("min-height", "44px");
     await expect(filter).toHaveCSS("width", /.+/);
+    await assertToolsPopoverPaint(page);
 
     await filter.selectOption("active");
     await expect(filter).toHaveValue("active");
@@ -1042,6 +1095,8 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
     await expect(tools.locator(".wishlist-tools-popover")).toBeHidden();
     await expect(tools.locator(".wishlist-tools-popover")).toHaveAttribute("hidden", "");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(tools.locator(".wishlist-tools-popover")).toHaveCSS("display", "none");
+    await screenshot(page, testInfo, "mobile-filter-closed-without-ghost-layer.png");
 
     // Exercise the same close path with a real touch tap, not only a synthetic click.
     await trigger.tap();
@@ -1113,7 +1168,7 @@ test("wish priority controls expose three levels and priority sorting on mobile"
     await expect(sort).toHaveValue("priority-first");
     await expect(sort.locator('option[value="priority-first"]')).toHaveText("Сначала важные");
     await expect(sort).toBeVisible();
-    await expect(priority).toHaveCSS("min-height", "40px");
+    await expect(priority).toHaveCSS("min-height", "44px");
     await screenshot(page, testInfo, "mobile-wish-priority-controls.png");
   } finally { await context.close(); }
 });
@@ -1618,6 +1673,7 @@ for (const theme of ["light", "dark"]) {
 test("light theme secondary labels maintain WCAG AA text contrast", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await createConnectedRoom(page);
     await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
 
@@ -1637,39 +1693,61 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
     await normalWish.locator(".check-button").click();
     await expect(normalWish).toHaveClass(/done/);
 
-    const colors = await page.evaluate(() => {
-      const color = (selector, pseudo = null) => {
+    const inspect = selectorSpecs => page.evaluate(specs => {
+      const parse = color => {
+        const values = color.match(/[\d.]+/g).map(Number);
+        return [values[0], values[1], values[2], values[3] ?? 1];
+      };
+      const composite = (above, below) => {
+        const alpha = above[3] + below[3] * (1 - above[3]);
+        if (!alpha) return [0, 0, 0, 0];
+        return [0, 1, 2].map(n => (above[n] * above[3] + below[n] * below[3] * (1 - above[3])) / alpha).concat(alpha);
+      };
+      const rgb = color => `rgb(${color.slice(0, 3).map(Math.round).join(', ')})`;
+      return specs.map(([name, selector, pseudo]) => {
         const element = document.querySelector(selector);
-        return element ? getComputedStyle(element, pseudo).color : null;
-      };
-      return {
-        mutedLabel: color("#progressNote"),
-        sidebarLabel: color(".sidebar-label"),
-        sidebarUtility: color(".sidebar-utility-copy small"),
-        sidebarEyebrow: color(".sidebar-bottom-copy small"),
-        sidebarDecoration: color(".sidebar-bottom-copy > span"),
-        description: color("#wishList .wish-description"),
-        normalPriority: color("#wishList .wish-priority-badge.normal"),
-        lowPriority: color("#wishList .wish-priority-badge.low"),
-        completedWish: color("#wishList .wish.done .wish-text"),
-        placeholder: color("#wishInput", "::placeholder")
-      };
-    });
-
-    for (const [name, foreground, background] of [
-      ["sidebar utility", colors.sidebarUtility, "rgb(255, 247, 250)"],
-      ["sidebar footer heading", colors.sidebarEyebrow, "rgb(248, 246, 248)"],
-      ["sidebar footer text", colors.sidebarDecoration, "rgb(248, 246, 248)"],
-      ["muted label", colors.mutedLabel, "rgb(255, 255, 255)"],
-      ["sidebar label", colors.sidebarLabel, "rgb(255, 255, 255)"],
-      ["wish description", colors.description, "rgb(255, 255, 255)"],
-      ["normal priority", colors.normalPriority, "rgb(248, 241, 244)"],
-      ["low priority", colors.lowPriority, "rgb(246, 245, 235)"],
-      ["completed wish", colors.completedWish, "rgb(255, 250, 253)"],
-      ["input placeholder", colors.placeholder, "rgb(240, 237, 242)"]
-    ]) {
-      expect(foreground, name + " must exist").toBeTruthy();
-      expect(textContrast(foreground, background), name + " contrast ratio").toBeGreaterThanOrEqual(4.5);
+        if (!element || !element.getClientRects().length || element.closest("[hidden], [inert]")) return { name, missing: true };
+        let background = [0, 0, 0, 0], unsupported = false;
+        for (let node = element; node; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if (Number(style.opacity) !== 1) unsupported = true;
+          if (background[3] < 0.999) {
+            if (style.backgroundImage !== "none") unsupported = true;
+            background = composite(background, parse(style.backgroundColor));
+          }
+        }
+        if (background[3] < 0.999) return { name, missing: true };
+        const style = getComputedStyle(element, pseudo || null);
+        const foreground = parse(style.color);
+        if (pseudo) foreground[3] *= Number(style.opacity || 1);
+        return { name, foreground: rgb(composite(foreground, background)), background: rgb(background), unsupported };
+      });
+    }, selectorSpecs);
+    // Test actual rendered states, including the drawer and the expanded form.
+    await page.locator("#sidebarToggle").click();
+    await expect(page.locator("#appSidebar")).not.toHaveAttribute("aria-hidden", "true");
+    const sidebar = await inspect([
+      ["sidebar utility", ".sidebar-utility-copy small"],
+      ["sidebar footer heading", ".sidebar-bottom-copy small"],
+      ["sidebar footer text", ".sidebar-bottom-copy > span"],
+      ["sidebar label", ".sidebar-label"]
+    ]);
+    await page.locator("#sidebarBackdrop").click({ position: { x: 388, y: 420 } });
+    await expect(page.locator(".app-shell")).not.toHaveClass(/sidebar-open/);
+    const wishes = await inspect([
+      ["muted label", ".duet-count > span"],
+      ["wish description", "#wishList .wish-description"],
+      ["normal priority", "#wishList .wish-priority-badge.normal"],
+      ["low priority", "#wishList .wish-priority-badge.low"],
+      ["completed wish", "#wishList .wish.done .wish-text"]
+    ]);
+    await page.locator("#addWishToggle").click();
+    await expect(page.locator("#wishInput")).toBeVisible();
+    const form = await inspect([["input placeholder", "#wishInput", "::placeholder"]]);
+    for (const { name, foreground, background, missing, unsupported } of [...sidebar, ...wishes, ...form]) {
+      expect(missing, name + " must render and have an opaque inherited background").toBeFalsy();
+      expect(unsupported, name + " must be measured on solid surfaces without opacity layers").toBeFalsy();
+      expect(textContrast(foreground, background), `${name}: ${foreground} on ${background}`).toBeGreaterThanOrEqual(4.5);
     }
   } finally {
     await context.close();
@@ -1711,7 +1789,7 @@ test("mobile wish composer uses three compact rows and the centered header has s
     expect(priorityBox.y).toBeGreaterThan(descriptionBox.y + descriptionBox.height - 1);
     expect(descriptionBox.width).toBeGreaterThanOrEqual(220);
     await expect(priority.locator("select")).toBeVisible();
-    await expect(priority.locator("select")).toHaveCSS("min-height", "40px");
+    await expect(priority.locator("select")).toHaveCSS("min-height", "44px");
     await expect(page.locator("#addWishComposer")).toHaveCSS("animation-name", "composer-reveal");
 
     await page.locator("#progressCount").evaluate(el => { el.textContent = "0/10"; });
@@ -1796,8 +1874,8 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
     await wish.locator(".wish-more-button").click();
     const priorityOption = wish.locator(".wish-menu-priority-option").first();
     await priorityOption.hover();
-    await expect(priorityOption).toHaveCSS("color", "rgb(255, 244, 248)");
-    await expect(priorityOption).toHaveCSS("background-color", "rgb(61, 48, 64)");
+    await expect(priorityOption).toHaveCSS("color", "rgb(245, 240, 233)");
+    await expect(priorityOption).toHaveCSS("background-color", "rgb(46, 48, 49)");
 
     await page.locator("#sidebarToggle").click();
     await page.locator('.sidebar-link[data-view="connection"]').click();
@@ -1809,9 +1887,9 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
       foreground: getComputedStyle(el).color,
       copy: getComputedStyle(el.querySelector(".connection-exit-copy")).color
     }));
-    expect(colors.background).not.toBe("rgb(255, 255, 255)");
-    expect(colors.foreground).toBe("rgb(245, 237, 245)");
-    expect(colors.copy).toBe("rgb(193, 178, 193)");
+    expect(colors.background).toBe("rgb(46, 48, 49)");
+    expect(colors.foreground).toBe("rgb(245, 240, 233)");
+    expect(colors.copy).toBe("rgb(189, 184, 185)");
     await screenshot(page, testInfo, "mobile-dark-exit-confirmation.png");
   } finally { await context.close(); }
 });
@@ -1939,6 +2017,7 @@ test("250 wishes: clearing search and dashboard links keep distant cards reachab
     const tools = page.locator("#wishlistTools > summary");
     const search = page.locator("#wishSearch");
     await tools.tap();
+    await assertToolsPopoverPaint(page);
     await page.locator("#wishSort").selectOption("oldest");
     await search.fill("Желание 249");
     await expect(rows).toHaveCount(1);
@@ -2281,13 +2360,15 @@ test("support textarea yields space in a short mobile viewport", async ({ browse
     for (const theme of ["light", "dark"]) {
       const current = await page.locator("html").getAttribute("data-theme");
       if (current !== theme) await toggleThemeFromSidebar(page);
-      await expect(message).toHaveCSS("min-height", "120px");
+      const shortHeight = parseFloat(await message.evaluate(el => getComputedStyle(el).minHeight));
+      expect(shortHeight).toBeGreaterThanOrEqual(72);
+      expect(shortHeight).toBeLessThanOrEqual(120);
       await expect(message).toHaveCSS("font-size", "16px");
       expect((await submit.boundingBox()).height).toBeGreaterThanOrEqual(48);
       await noHorizontalOverflow(page);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(message).toHaveCSS("min-height", "180px");
+    await expect.poll(() => message.evaluate(el => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(128);
   } finally { await context.close(); }
 });
 
@@ -2303,6 +2384,11 @@ test("phone onboarding keeps navigation reachable and does not cover its highlig
   const card = page.getByRole("dialog");
   const next = page.locator("#onboardingNext");
   const halo = page.locator("#onboardingSpotlight");
+  // Telegram may report content insets after the initial intro has painted.
+  await expect.poll(async () => {
+    const panel = await card.boundingBox();
+    return !!panel && panel.y >= 28 && panel.y + panel.height <= 606;
+  }).toBe(true);
   await next.click();
   await expect(halo).toBeVisible();
   for (let step = 1; step <= 4; step++) {
@@ -2682,6 +2768,9 @@ test("a full invitation can be pasted into the room code field", async ({ page }
     input.dispatchEvent(paste);
   });
   await expect(code).toHaveValue("ABCDEF1234");
+  await code.press("Enter");
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  expect(await page.evaluate(() => window.__supabaseMockCalls.filter(call => call.type === "rpc" && call.name === "join_wishlist_room").length)).toBe(1);
 });
 
 test("an obsolete local room does not override verified Telegram membership", async ({ page }) => {
@@ -2853,4 +2942,65 @@ test("Duet: Escape restores the actual search opener and shrinking the keyboard 
   await expect(page.locator("#addWishToggle")).toBeFocused();
   await page.locator("#addWishToggle").click();
   await expect(page.locator("#wishInput")).toHaveValue("Черновик для проверки");
+});
+
+test("Duet secondary surfaces share the theme, retain reachable actions and stay unclipped", async ({ browser, browserName }, testInfo) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await createConnectedRoom(page);
+    async function checkActions(selectors) {
+      for (const selector of selectors) {
+        const control = page.locator(selector).first();
+        await expect(control).toBeVisible();
+        const size = await control.boundingBox();
+        expect(size.height, selector + " hit target").toBeGreaterThanOrEqual(44);
+      }
+      await noHorizontalOverflow(page);
+    }
+    for (const theme of ["light", "dark"]) {
+      if (await page.locator("html").getAttribute("data-theme") !== theme) await toggleThemeFromSidebar(page);
+      await page.locator("#sidebarToggle").click();
+      await checkActions(["#appSidebar [data-view=wishes]", "#appSidebar [data-view=connection]", "#themeToggle", "#onboardingReplay", "#appSidebar [data-view=support]"]);
+      await page.screenshot({path:testInfo.outputPath(`duet-drawer-${theme}.png`)});
+      await page.locator('#appSidebar [data-view="connection"]').click();
+      await checkActions(["#copyInviteButton", "#shareInviteButton", "#exitRoomButton"]);
+      await page.screenshot({path:testInfo.outputPath(`duet-connection-${theme}.png`)});
+      await page.locator("#sidebarToggle").click();
+      await page.locator('#appSidebar [data-view="support"]').click();
+      await checkActions(["#supportTopic", "#supportMessage", "#supportForm button[type=submit]"]);
+      await page.screenshot({path:testInfo.outputPath(`duet-support-${theme}.png`)});
+      await page.locator("#sidebarToggle").click();
+      await page.locator('#appSidebar [data-view="wishes"]').click();
+      await page.locator("#homeWishAction").click();
+      await checkActions([".wish .check-button", ".wish .wish-more-button"]);
+      await page.screenshot({path:testInfo.outputPath(`duet-full-list-${theme}.png`)});
+    }
+  } finally { await context.close(); }
+});
+
+
+test("focused shared-access and support fields stay visible when the mobile keyboard shrinks the viewport", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const check = async selector => {
+      const field = page.locator(selector);
+      await field.focus();
+      await expect(field).toBeFocused();
+      await page.setViewportSize({ width: 390, height: 360 });
+      await expect.poll(async () => {
+        const box = await field.boundingBox();
+        return !!box && box.y + box.height <= 361 && box.y >= 0;
+      }).toBe(true);
+      await expect(field).toBeFocused();
+      await page.setViewportSize({ width: 390, height: 844 });
+    };
+    await page.locator("#sidebarToggle").click();
+    await page.locator('#appSidebar [data-view="connection"]').click();
+    await check("#inviteInput");
+    await page.locator("#sidebarToggle").click();
+    await page.locator('#appSidebar [data-view="support"]').click();
+    await check("#supportMessage");
+  } finally { await context.close(); }
 });

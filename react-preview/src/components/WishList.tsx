@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { renderInRegion } from "./renderInRegion";
+import { DuetIcon } from "./DuetIcon";
 
 type Id = string | number;
 
@@ -35,10 +36,10 @@ type ListState =
   | { kind: "rows"; rows: RowState[]; actions: Actions };
 
 const priorityOptions = [
-  { value: 3, label: "Очень хочется", icon: "✿", className: "high" },
-  { value: 2, label: "В планах", icon: "♡", className: "normal" },
-  { value: 1, label: "Когда-нибудь", icon: "🌱", className: "low" }
-];
+  { value: 3, label: "Очень хочется", icon: "heart", className: "high" },
+  { value: 2, label: "В планах", icon: "flag", className: "normal" },
+  { value: 1, label: "Когда-нибудь", icon: "clock", className: "low" }
+] as const;
 
 function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; pending: boolean; actions: Actions }) {
   const title = useRef<HTMLInputElement>(null);
@@ -71,8 +72,8 @@ function EditFields({ wish, url, pending, actions }: { wish: Wish; url: string; 
         defaultValue={url} readOnly={pending} placeholder="Ссылка (необязательно)" aria-label="Изменить ссылку желания" />
     </div>
     <div className="wish-edit-actions" onKeyDown={onKeyDown}>
-      <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" disabled={pending} onClick={save}>✓</button>
-      <button className="wish-edit-action cancel" type="button" aria-label="Отменить редактирование" disabled={pending} onClick={() => actions.cancel(wish.id)}>×</button>
+      <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" title="Сохранить желание" disabled={pending} onClick={save}><DuetIcon name="check" size={18} /></button>
+      <button className="wish-edit-action cancel" type="button" aria-label="Отменить редактирование" title="Отменить редактирование" disabled={pending} onClick={() => actions.cancel(wish.id)}><DuetIcon name="close" size={18} /></button>
     </div>
   </>;
 }
@@ -113,7 +114,7 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
     <details ref={details} className={"wish-menu" + (pending ? " is-busy" : "")} onToggle={handleToggle}>
       <summary className="wish-more-button" title="Действия с желанием"
         aria-label={"Действия с желанием: " + wish.text} aria-disabled={pending || undefined}
-        tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}>⋯</summary>
+        tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}><DuetIcon name="ellipsis" size={21} /></summary>
       {open && <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
         <div className="wish-menu-priority">
           <span className="wish-menu-caption">Приоритет</span>
@@ -124,12 +125,15 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
               onClick={() => {
                 if (details.current) details.current.open = false;
                 actions.prioritize(wish.id, option.value);
-              }}>{option.icon + " " + option.label}</button>
+              }}>
+              <DuetIcon name={option.icon} size={16} /><span>{option.label}</span>
+              {priority === option.value && <span className="duet-choice-mark"><DuetIcon name="check" size={16} /></span>}
+            </button>
           )}
         </div>
-        <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}>✎ Изменить</button>
+        <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}><DuetIcon name="pencil" size={16} />Изменить</button>
         <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
-          onClick={() => actions.remove(wish.id)}>{pending ? "… Удаление" : "⌫ Удалить"}</button>
+          onClick={() => actions.remove(wish.id)}><DuetIcon name="trash" size={16} />{pending ? "Удаление…" : "Удалить"}</button>
       </div>}
     </details>
   </div>;
@@ -152,10 +156,10 @@ function WishRow({ row, actions }: { row: RowState; actions: Actions }) {
           <span className="wish-text">{wish.text}</span>
           {wish.description && <p className="wish-description">{wish.description}</p>}
           <span className={"wish-priority-badge " + priority.className} data-priority={priority.value}
-            aria-label={"Приоритет: " + priority.label}>{priority.icon + " " + priority.label}</span>
+            aria-label={"Приоритет: " + priority.label}><DuetIcon name={priority.icon} size={13} />{priority.label}</span>
           {url && <a className="wish-link" href={url} target="_blank" rel="noopener noreferrer"
             aria-label={"Открыть ссылку для желания: " + wish.text}
-            onClick={event => actions.openLink(event, url)}>Открыть ссылку ↗</a>}
+            onClick={event => actions.openLink(event, url)}>Открыть ссылку <DuetIcon name="external" size={14} /></a>}
         </div>
         <WishMenu key={wish.done ? "done" : "active"} wish={wish} priority={priority.value} pending={pending} actions={actions} />
       </>}
@@ -172,11 +176,11 @@ function WishList({ model }: { model: ListState }) {
     </div>
   </div>;
   if (model.kind === "error") return <div className="empty">
-    <span className="empty-emoji" aria-hidden="true">☁️</span><strong>Не удалось загрузить желания</strong>
+    <strong>Не удалось загрузить желания</strong>
     <span>{model.message}</span><button className="state-retry" type="button" onClick={() => location.reload()}>Повторить загрузку</button>
   </div>;
   if (model.kind === "empty") return <div className={model.initial ? "empty empty-wishlist" : "empty"}>
-    <span className="empty-emoji" aria-hidden="true">{model.icon}</span><strong>{model.title}</strong>
+    <span className="duet-empty-mark" aria-hidden="true"><DuetIcon name={model.initial ? "pencil" : "search"} size={20} /></span><strong>{model.title}</strong>
     <span className={model.initial ? "empty-description" : undefined}>{model.message}</span>
   </div>;
   if (model.kind === "rows") return <>{model.rows.map(row => <WishRow key={row.wish.id} row={row} actions={model.actions} />)}</>;

@@ -1,5 +1,25 @@
 import { experienceAction, useExperience } from "../experience";
-import { navigationProps, useScreen } from "../navigation";
+import { navigationProps, useScreen, type Screen } from "../navigation";
+import { DuetIcon } from "./DuetIcon";
+
+const destinations = {
+  wishes: { label: "Желания", icon: "home" },
+  connection: { label: "Общий доступ", icon: "users" },
+  support: { label: "Поддержка", icon: "mail" }
+} as const;
+
+function Destination({ target, screen }: { target: Screen; screen: Screen }) {
+  const { icon, label } = destinations[target];
+  return (
+    <button type="button" data-view={target} {...navigationProps(target, screen)}>
+      <DuetIcon name={icon} size={22} />
+      <strong>{label}</strong>
+      {target === "wishes" ? <span className="duet-rail-count">
+        <span className="duet-sr">Всего:</span> <span id="sidebarWishCount">0</span>
+      </span> : <DuetIcon name="chevron" size={15} />}
+    </button>
+  );
+}
 
 export function Sidebar() {
   const screen = useScreen();
@@ -7,78 +27,33 @@ export function Sidebar() {
   const themeLabel = dark ? "Включена тёмная тема. Переключить на светлую"
     : "Включена светлая тема. Переключить на тёмную";
   return (
-    <aside className={"app-sidebar"} id={"appSidebar"} aria-label={"Основная навигация"}>
-      <div className={"sidebar-brand"}>
-        <span className={"sidebar-brand-mark"} aria-hidden={"true"}>{"✿"}</span>
-        <span className={"sidebar-brand-copy"}>
-          <strong>{"OurWishlist"}</strong>
-          <small>{"МЕСТО ДЛЯ НАШИХ МЕЧТ"}</small>
-        </span>
+    <aside className="app-sidebar" id="appSidebar" aria-label="Основная навигация">
+      <div className="duet-rail-wordmark">
+        <DuetIcon name="leaf" size={26} /><strong>OurWishlist</strong>
       </div>
-      <div className={"sidebar-section-heading"}>
-        <p className={"sidebar-label"}>{"ВАШЕ ПРОСТРАНСТВО"}</p>
-        <span className={"sidebar-section-line"} aria-hidden={"true"} />
-      </div>
-      <nav className={"sidebar-nav"} aria-label={"Разделы приложения"}>
-        <button type="button" data-view="wishes" {...navigationProps("wishes", screen)}>
-          <span className={"sidebar-icon"} aria-hidden={"true"}>{"⌂"}</span>
-          <span className={"sidebar-link-copy"}>
-            <strong>{"Желания"}</strong>
-            <small>{"То, что хочется исполнить"}</small>
-          </span>
-          <span className={"sidebar-badge"} id={"sidebarWishCount"}>{"0"}</span>
-        </button>
-        <button type="button" data-view="connection" {...navigationProps("connection", screen)}>
-          <span className={"sidebar-icon"} aria-hidden={"true"}>{"♡"}</span>
-          <span className={"sidebar-link-copy"}>
-            <strong>{"Общий доступ"}</strong>
-            <small>{"Ваши мечты вдвоём"}</small>
-          </span>
-          <span className={"sidebar-link-arrow"} aria-hidden={"true"}>{"↗"}</span>
-        </button>
+      <nav className="sidebar-nav" aria-label="Разделы приложения">
+        <p className="sidebar-label">Разделы</p>
+        <Destination target="wishes" screen={screen} />
+        <Destination target="connection" screen={screen} />
       </nav>
-      <section className={"sidebar-utilities"} aria-label={"Настройки приложения"}>
-        <p className={"sidebar-utilities-heading"}>{"НАСТРОЙКИ"}</p>
-        <div className={"sidebar-utilities-list"}>
-          <button className={"sidebar-utility-button theme-toggle"} id={"themeToggle"} type={"button"} aria-label={themeLabel} aria-pressed={dark} title={themeLabel} onClick={() => experienceAction("theme")}>
-            <span className={"sidebar-utility-icon"} id="themeToggleIcon" aria-hidden="true">{dark ? "☼" : "☾"}</span>
-            <span className={"sidebar-utility-copy"}>
-              <strong>{"Тема оформления"}</strong>
-              <small>{"Светлая или тёмная"}</small>
-            </span>
-            <span className={"sidebar-utility-chevron"} aria-hidden={"true"}>{"↗"}</span>
-          </button>
-          <button className={"sidebar-utility-button onboarding-help"} id="onboardingReplay" onClick={() => experienceAction("replay")} type={"button"} aria-label={"Показать обучение"} title={"Как пользоваться"}>
-            <span className={"sidebar-utility-icon"} aria-hidden={"true"}>{"?"}</span>
-            <span className={"sidebar-utility-copy"}>
-              <strong>{"Обучение"}</strong>
-              <small>{"Посмотреть подсказки ещё раз"}</small>
-            </span>
-            <span className={"sidebar-utility-chevron"} aria-hidden={"true"}>{"↗"}</span>
-          </button>
-        </div>
+      <section className="sidebar-utilities" aria-label="Настройки приложения">
+        <p className="sidebar-label">Настройки</p>
+        <button className="duet-rail-action" id="themeToggle" type="button" aria-label={themeLabel}
+          aria-pressed={dark} title={themeLabel} onClick={() => experienceAction("theme")}>
+          <span id="themeToggleIcon"><DuetIcon name={dark ? "moon" : "sun"} size={22} /></span>
+          <span className="sidebar-utility-copy"><strong>Тема оформления</strong><small>{dark ? "Тёмная" : "Светлая"}</small></span>
+        </button>
+        <button className="duet-rail-action" id="onboardingReplay" type="button" aria-label="Показать обучение"
+          onClick={() => experienceAction("replay")}>
+          <DuetIcon name="help" size={22} /><strong>Обучение</strong><DuetIcon name="chevron" size={15} />
+        </button>
       </section>
-      <nav className={"sidebar-nav"} aria-label={"Поддержка"}>
-        <button type="button" data-view="support" {...navigationProps("support", screen)}>
-          <span className={"sidebar-icon"} aria-hidden={"true"}>{"✉"}</span>
-          <span className={"sidebar-link-copy"}>
-            <strong>{"Поддержка"}</strong>
-            <small>{"Идеи и сообщения об ошибках"}</small>
-          </span>
-          <span className={"sidebar-link-arrow"} aria-hidden={"true"}>{"↗"}</span>
-        </button>
+      <nav className="sidebar-nav" aria-label="Поддержка">
+        <Destination target="support" screen={screen} />
       </nav>
-      <div className={"sidebar-bottom"} aria-label={"Напоминание о совместных мечтах"}>
-        <span className={"sidebar-bottom-art"} aria-hidden={"true"}>
-          <i>{"✿"}</i>
-          <b>{"♡"}</b>
-          <em>{"✦"}</em>
-        </span>
-        <span className={"sidebar-bottom-copy"}>
-          <small>{"МАЛЕНЬКИЕ ШАГИ"}</small>
-          <strong>{"Большие воспоминания"}</strong>
-          <span>{"Пусть у каждой мечты будет свой счастливый момент."}</span>
-        </span>
+      <div className="sidebar-bottom">
+        <DuetIcon name="heart" size={19} />
+        <span className="sidebar-bottom-copy"><small>Для двоих</small><span>Приглашение в разделе «Общий доступ».</span></span>
       </div>
     </aside>
   );

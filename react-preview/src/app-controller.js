@@ -218,7 +218,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           syncSidebarAccessibility();
         });
       }
-      keepFocusedWishFieldVisible(appViews.wishes, document.querySelector(".app-topbar"));
+      keepFocusedWishFieldVisible(appMain || appViews.wishes, document.querySelector(".app-topbar"));
       const wishSearchShortcut = $("duetFindWish");
       let wishlistToolsOpener = null;
       const wishlistTools = $("wishlistTools");

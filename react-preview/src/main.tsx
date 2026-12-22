@@ -3,6 +3,11 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./app.css";
 import "./duet.css";
+import "./duet-sidebar.css";
+import "./duet-connection.css";
+import "./duet-support.css";
+import "./duet-wishes.css";
+import "./duet-guidance.css";
 
 const host = document.getElementById("react-root");
 if (!host) throw new Error("Missing OurWishlist React entry point");

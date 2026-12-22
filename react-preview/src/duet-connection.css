@@ -1,0 +1,141 @@
+/* Shared access: one canvas; the code and the real list members are the focus.
+   Keep compatibility hooks for the coach and the participant rendering island. */
+#viewConnection.duet-connection {
+  width: 100%; max-width: 660px; min-width: 0; margin-inline: auto;
+  color: var(--duet-fg);
+}
+#viewConnection [hidden] { display: none !important; }
+#viewConnection .duet-access-heading {
+  display: block; overflow: visible; margin: 0 0 18px; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+#viewConnection .duet-access-heading::after { display: none; }
+#viewConnection .duet-access-kicker {
+  margin: 0 0 8px; color: var(--duet-sub);
+  font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: .14em; text-transform: uppercase;
+}
+#viewConnection #connectionHeading {
+  margin: 0; color: var(--duet-fg) !important;
+  font: 700 clamp(34px, 8.8vw, 46px)/1.07 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -.055em; overflow-wrap: anywhere;
+}
+/* The legacy sheet has !important theme fills on these two retained hooks. */
+html[data-theme] #viewConnection .duet-access-body {
+  display: block; width: 100%; min-width: 0; margin: 0; padding: 0;
+  border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none !important;
+}
+#viewConnection .duet-access-state { padding: 0 0 20px; }
+#viewConnection #connectionStatus {
+  display: inline-flex; gap: 7px; align-items: center;
+  color: var(--duet-sub); font-size: 14px; font-weight: 650; line-height: 1.4;
+}
+#viewConnection #connectionStatus::before {
+  content: ""; flex: 0 0 8px; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%;
+}
+#viewConnection #connectionStatus[data-state="connected"] { color: var(--duet-available); }
+#viewConnection #connectionStatus[data-state="connected"]::before { background: currentColor; }
+#viewConnection #connectionStatus[data-state="loading"]::before { border-style: dashed; }
+#viewConnection #connectionStatus[data-state="error"] { color: var(--duet-ink); }
+#viewConnection #connectionHelp {
+  max-width: 52ch; margin: 6px 0 0; color: var(--duet-sub);
+  font-size: 14px; line-height: 1.48; overflow-wrap: anywhere;
+}
+#viewConnection .duet-access-section, html[data-theme] #viewConnection .connection-members {
+  margin: 0; padding: 20px 0; min-width: 0; border: 0; border-radius: 0;
+  border-top: 1px solid var(--duet-line); background: transparent; box-shadow: none;
+}
+html[data-theme] #viewConnection .connection-members {
+  border-color: var(--duet-line) !important; background: transparent !important;
+}
+#viewConnection .duet-access-body h2 {
+  margin: 0; color: var(--duet-fg); font: inherit; font-size: 19px;
+  font-weight: 680; letter-spacing: -.035em; line-height: 1.28; overflow-wrap: anywhere;
+}
+#viewConnection .duet-access-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-width: 44px; min-height: 48px; max-width: 100%; margin: 0; padding: 10px 14px;
+  border: 1px solid transparent; border-radius: 14px;
+  background: var(--duet-field); color: var(--duet-fg); box-shadow: none;
+  font: inherit; font-size: 14px; font-weight: 640; line-height: 1.25; white-space: normal;
+  overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
+}
+#viewConnection .duet-access-button > svg { flex: none; }
+#viewConnection .duet-access-button > span { min-width: 0; }
+#viewConnection .duet-access-button:disabled { opacity: .58; cursor: default; }
+#viewConnection .duet-access-primary { background: var(--duet-pink); }
+#viewConnection #createRoomButton:enabled { background-color: var(--duet-pink) !important; }
+#viewConnection #createRoomButton { padding-inline: 20px; border-radius: 999px; }
+#viewConnection .duet-access-join { display: grid; gap: 8px; max-width: 26rem; margin: 18px 0 0; }
+#viewConnection .duet-access-join label { color: var(--duet-fg); font-size: 14px; font-weight: 620; }
+#viewConnection .duet-access-join-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#viewConnection #inviteInput {
+  width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 10px 13px;
+  border: 1px solid var(--duet-sub); border-radius: 13px;
+  background: transparent; color: var(--duet-fg); font: inherit; font-size: 16px; line-height: 1.35;
+  scroll-margin-block: calc(72px + var(--our-safe-area-top, 0px)) 32px;
+}
+#viewConnection #inviteInput::placeholder { color: var(--duet-sub); opacity: 1; }
+#viewConnection .duet-access-button:focus-visible, #viewConnection #inviteInput:focus-visible,
+#viewConnection #connectionHeading:focus-visible {
+  outline: 2px solid var(--duet-ink) !important; outline-offset: 3px;
+}
+#viewConnection .duet-access-invitation {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 18px; margin-top: 10px;
+}
+#viewConnection #inviteCodeText {
+  display: block; min-width: 0; max-width: 100%; color: var(--duet-fg);
+  font: 600 clamp(21px, 5.8vw, 27px)/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums; letter-spacing: .055em; overflow-wrap: anywhere;
+  -webkit-user-select: all; user-select: all;
+}
+#viewConnection .duet-access-buttons {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 19.5rem);
+}
+#viewConnection .duet-access-buttons .duet-access-button { padding-inline: 8px; }
+#viewConnection .duet-access-members-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#viewConnection #connectionParticipantsCount { flex: none; color: var(--duet-sub); font-size: 13px; font-variant-numeric: tabular-nums; }
+#viewConnection #connectionParticipantList {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 12px 20px;
+  min-width: 0; margin-top: 12px;
+}
+#viewConnection #connectionParticipantList .home-participant {
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 0; border-radius: 0;
+  border: 0 !important; color: var(--duet-fg) !important; background: transparent !important; box-shadow: none !important;
+}
+#viewConnection #connectionParticipantList .home-participant-avatar {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; margin: 0; overflow: hidden;
+  border: 0 !important; border-radius: 50%; box-shadow: none !important;
+  background: var(--duet-left) !important; color: var(--duet-left-ink) !important;
+  font: 400 23px/1 Georgia, "Times New Roman", serif;
+}
+#viewConnection #connectionParticipantList .home-participant:nth-child(even) .home-participant-avatar {
+  color: var(--duet-right-ink) !important; background: var(--duet-right) !important;
+}
+#viewConnection #connectionParticipantList .home-participant-avatar[data-initials="2"] { font-size: 17px; }
+#viewConnection #connectionParticipantList .home-participant-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#viewConnection #connectionParticipantList .home-participant-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; }
+#viewConnection #connectionParticipantList .home-participant-name, #viewConnection #connectionParticipantList .home-participant-state {
+  min-width: 0; max-width: none; margin: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.35;
+}
+#viewConnection #connectionParticipantList .home-participant-name { color: var(--duet-fg) !important; font-size: 15px; font-weight: 650; }
+#viewConnection #connectionParticipantList .home-participant-state { color: var(--duet-sub) !important; font-size: 12px; }
+#viewConnection #connectionParticipantList .home-participant-state.online { color: var(--duet-available) !important; }
+#viewConnection #connectionParticipantList .home-presence-empty {
+  grid-column: 1 / -1; margin: 0; padding: 0; color: var(--duet-sub); font-size: 14px; line-height: 1.45;
+}
+#viewConnection .duet-access-exit { padding-top: 10px; }
+#viewConnection .duet-access-quiet { justify-content: start; padding-inline: 2px; color: var(--duet-sub); background: transparent; }
+#viewConnection #connectionExitConfirm {
+  padding: 16px; border: 0; border-radius: 15px; background: var(--duet-field); color: var(--duet-fg); box-shadow: none;
+}
+#viewConnection #connectionExitTitle { color: var(--duet-fg); font-size: 17px; line-height: 1.32; }
+#viewConnection #connectionExitCopy { margin: 7px 0 13px; color: var(--duet-sub); font-size: 14px; line-height: 1.48; }
+#viewConnection .duet-access-outline { border-color: var(--duet-sub); background: transparent; }
+@media (hover: hover) {
+  #viewConnection .duet-access-button:enabled:hover { text-decoration: underline; text-underline-offset: .17em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #viewConnection .duet-access-button { transition: transform 110ms ease-out; }
+  #viewConnection .duet-access-button:enabled:active { transform: scale(.98); }
+}
