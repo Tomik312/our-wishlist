@@ -52,3 +52,27 @@ test("timestamps missing or invalid keep the epoch fallback", () => {
   const values = [wish("b", null), wish("a", "broken"), wish("c", "1970-01-01T00:00:00.000001Z")];
   assert.deepEqual(ids(values.toSorted((a, b) => compareWishes(a, b, "newest"))), ["c", "a", "b"]);
 });
+
+test("sorting a snapshot and choosing postcards parses each row timestamp at most once", () => {
+  const count = 1000;
+  const input = Array.from({length:count}, (_,i) => wish(String(i),
+    new Date(1700000000000 + ((i*401)%1009)*2963).toISOString(), 1+i%3, i%5 === 0));
+  const parse = Date.parse;
+  let calls = 0;
+  Date.parse = text => { calls++; return parse(text); };
+  try {
+    const sort = () => input.toSorted((a,b) => compareWishes(a,b,"newest"));
+    const expectedFirst = sort()[0].id;
+    summarizeWishes(input);
+    assert.ok(calls <= count, `parsed ${calls} timestamps for ${count} rows`);
+    // Local reconciliation can retain the object identity; don't cache a stale instant.
+    const renamed = input[2];
+    renamed.text = "Просто новое имя";
+    calls = 0;
+    assert.equal(sort()[0].id, expectedFirst);
+    assert.equal(calls, 0);
+    renamed.created_at = "2100-01-01T10:00:00.000123Z";
+    assert.equal(sort()[0].id, renamed.id);
+    assert.equal(calls, 1);
+  } finally { Date.parse = parse; }
+});

@@ -24,7 +24,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, slowRestore = false, startupProbe = "", expectedConnected = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, slowRestore = false, startupProbe = "", expectedConnected = false, expectRestoreFailure = false, duringStartup } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -231,6 +231,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
             testState.failNextFullRead = false;
             return { data: null, error: { message: "Failed to fetch" } };
           }
+          // A test may hold the first snapshot and fail it; never hit a real backend.
+          if (window.__activationReadGate) {
+            await window.__activationReadGate;
+            return { data: null, error: { code:"NETWORK", message:"mock snapshot unavailable" } };
+          }
           testState.lastWishProjection = columns;
           if(kind==="full" && window.__traceWishProjections)(testState.projectionTrace??=[]).push(columns);
           if(columns.split(",").some(key=>key.trim()==="planned_for")){
@@ -286,6 +291,11 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
             return { data: [], error: null };
           }
           rows.forEach(row => Object.assign(row, payload));
+          if ("done" in payload && testState.loseCompletionReplyOnce) {
+            // The UPDATE committed. Neither its HTTP reply nor its Realtime echo arrived.
+            testState.loseCompletionReplyOnce = false;
+            return { data: null, error: { message: "Failed to fetch" } };
+          }
           rows.forEach(row => emitDatabaseChange("UPDATE", row));
           if (payload.done === true && testState.undoNextCompletionBeforeRefresh) {
             testState.undoNextCompletionBeforeRefresh = false;
@@ -489,7 +499,8 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe });
 
   await page.goto(process.env.OWL_TEST_REACT === "1" ? "/our-wishlist/?v=react-preview" : "/");
-  await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
+  if (duringStartup) await duringStartup();
+  await expect(page.locator("#connectionStatus")).toHaveText(expectRestoreFailure ? "Не удалось открыть список" : expectedConnected ? "Подключено 💗" : "Не подключено");
   await expect(page.locator("#premiumHeroTitle")).toBeVisible();
   if (dismissOnboarding) {
     await expect(page.locator("#onboardingOverlay")).toBeVisible();
@@ -877,7 +888,7 @@ test("theme toggle changes the welcome hero for both themes", async ({ page }, t
   expect(darkTitle).not.toBe(lightTitle);
   expect(darkBackground).toBe("rgba(0, 0, 0, 0)");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(32, 33, 34)");
-  await expect(page.locator("#homeWishAction")).toHaveCSS("color", "rgb(189, 184, 185)");
+  await expect(page.locator(".duet-start > span")).toHaveCSS("color", "rgb(189, 184, 185)");
   await screenshot(page, testInfo, "welcome-hero-dark-theme.png");
   await toggleThemeFromSidebar(page);
   await expect(root).toHaveAttribute("data-theme", "light");
@@ -2065,7 +2076,11 @@ test("mobile wish composer uses three compact rows and the centered header has s
     await expect(priority.locator("select")).toHaveCSS("min-height", "44px");
     await expect(page.locator("#addWishComposer")).toHaveCSS("animation-name", "composer-reveal");
 
-    await page.locator("#progressCount").evaluate(el => { el.textContent = "0/10"; });
+    // A disconnected account has no real progress. Check the original
+    // clipping invariant with real synthetic room data instead of a fake count.
+    await page.locator("#closeAddWishComposer").click();
+    await createConnectedRoom(page);
+    await expect(page.locator("#progressCount")).toHaveText("0 из 6");
     const capsule = await page.locator("#progressCount").boundingBox();
     const progress = await page.locator("#wishProgress").boundingBox();
     expect(capsule).toBeTruthy();
@@ -2182,12 +2197,13 @@ test("Дуэт: empty mobile home opens the existing wish composer", async ({ br
     await expect(page.locator("#homeDoneCount")).toHaveText("0");
     await expect(page.locator("#homeHighlights")).toBeHidden();
     await expect(page.locator(".duet-preview-head h2")).toHaveCount(0);
-    await expect(page.locator("#homeWishAction")).toHaveText("Новая мечта");
+    await expect(page.locator("#homeWishAction")).toHaveCount(0);
+    await expect(page.locator("#addWishToggle")).toHaveAccessibleName("Заполнить черновик желания");
     await noHorizontalOverflow(page);
     await page.keyboard.press("Tab");
-    await page.locator("#homeWishAction").focus();
-    await expect(page.locator("#homeWishAction")).toHaveCSS("outline-color", "rgb(128, 71, 91)");
-    await page.locator("#homeWishAction").tap();
+    await page.locator(".duet-start-primary").focus();
+    await expect(page.locator(".duet-start-primary")).toHaveCSS("outline-color", "rgb(128, 71, 91)");
+    await page.locator("#addWishToggle").tap();
     await expect(page.locator("#addWishToggle")).toBeHidden();
     await expect(page.locator("#wishInput")).toBeFocused();
   } finally { await context.close(); }
@@ -3342,15 +3358,18 @@ test("an obsolete local room does not override verified Telegram membership", as
 });
 
 // Duet uses actual room profiles. The action in the vacant slot is not a participant.
-test("Duet: no fabricated member when disconnected or alone; top search filters without opening tools", async ({ page }) => {
+test("Duet: explicit start creates once; no fabricated member, optional invite, top search", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installSafeAppMocks(page);
   await expect(page.getByRole("heading", { name: "Вместе", exact: true })).toBeVisible();
-  await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(0);
-  await page.locator("#homeParticipantList").getByRole("button", { name: "Подключить список" }).click();
+  const home = page.locator("#homeParticipantList");
+  await expect(home.locator(".home-participant")).toHaveCount(0);
+  const creations = () => page.evaluate(() => window.__supabaseMockCalls.filter(c => c.type === "rpc" && c.name === "create_wishlist_room").length);
+  expect(await creations()).toBe(0);
+  await home.getByRole("button", { name: "Создать список", exact: true }).click();
   await expect(page.locator("#viewConnection")).toBeVisible();
   await expect(page.locator("#connectionHeading")).toBeFocused();
-  await page.locator("#createRoomButton").click();
+  expect(await creations()).toBe(1);
   await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
   await page.locator("#sidebarToggle").click();
   await page.locator('.sidebar-link[data-view="wishes"]').click();
@@ -3390,7 +3409,7 @@ test("Duet: two supplied profiles surround progress, retaining independently acc
 
 test("Duet: one continuous progress track gives the exact fraction for empty and large lists", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await installSafeAppMocks(page);
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
   await page.emulateMedia({ reducedMotion: "reduce" });
   const meter = page.locator("#progressTrack");
   const count = page.locator("#progressCount");
@@ -3421,7 +3440,6 @@ test("Duet: one continuous progress track gives the exact fraction for empty and
   await toggleThemeFromSidebar(page);
   await assertProgress(0, 0);
   await toggleThemeFromSidebar(page);
-  await createConnectedRoom(page);
   for (const done of [0, 133, 250]) {
     await page.evaluate(done => {
       const state = window.__ourWishlistTestState;
@@ -3569,9 +3587,19 @@ test("Telegram keyboard burst keeps an optional price in sight and restores the 
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
   await page.getByRole("heading",{name:"Все желания", exact:true}).click();
-  await add.click();
+  // The outside search click collapsed the link group, not its draft. Capture
+  // what the user sees on the opening click, before a queued native toggle.
   const linkDisclosure=page.locator("#wishUrlDisclosure");
-  if (!(await linkDisclosure.evaluate(el=>el.open))) await page.locator("#wishUrlToggle").click();
+  await expect(linkDisclosure).toHaveJSProperty("open",false);
+  await add.evaluate(button => {
+    document.addEventListener("click", event => {
+      if (button.contains(event.target)) {
+        window.__priceOpenOnReturn = document.querySelector("#wishUrlDisclosure").open;
+      }
+    }, {once:true});
+  });
+  await add.click();
+  expect(await page.evaluate(()=>window.__priceOpenOnReturn)).toBe(true);
   await expect(price).toBeVisible();
   await expect(price).toHaveValue("1200");
 });
@@ -4345,7 +4373,11 @@ for (const width of [320, 390, 1280]) {
     if(width===320) {
       // Changing the root size (not scaling a screenshot) exercises reflow and the final cascade.
       await page.locator("html").evaluate(el=>el.style.setProperty("font-size","200%"));
-      expect(await shelf.locator(".duet-preview-title").first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
+      // Chromium can present one frame at the old text size after the root style changes.
+      const title = shelf.locator(".duet-preview-title").first();
+      await expect.poll(() => title.evaluate(el => parseFloat(getComputedStyle(el).fontSize)), {
+        message: "the first postcard title scales to at least 32px at 200% root text size",
+      }).toBeGreaterThanOrEqual(32);
       await expect(shelf.locator(".duet-preview-meta").first()).toHaveCSS("font-size","24px");
       await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","86px");
       await expect(page.locator("#wishList .wish-text").first()).toHaveCSS("font-size","32px");
@@ -4439,3 +4471,65 @@ runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});
 
 completionMotionScenarios({test,expect,installSafeAppMocks});
 runWishFormScenarios({test,expect,installSafeAppMocks});
+
+for (const width of [320, 1280]) test(`activation: invite by code without room creation, ${width}px`, async ({page}) => {
+  await page.setViewportSize({width, height:780});
+  await installSafeAppMocks(page);
+  const home = page.locator("#homeParticipantList");
+  for (const theme of ["light", "dark"]) {
+    if (await page.locator("html").getAttribute("data-theme")!==theme) {
+      if (width < 640) await toggleThemeFromSidebar(page); else await page.locator("#themeToggle").click();
+    }
+    if (process.env.OWL_ACTIVATION_SHOTS) {
+      await mkdir(process.env.OWL_ACTIVATION_SHOTS, {recursive:true});
+      await page.screenshot({path:`${process.env.OWL_ACTIVATION_SHOTS}/${width}-${theme}.png`,animations:"disabled"});
+    }
+    const join = home.getByRole("button",{name:"У меня есть код"});
+    for (const item of [join, home.getByRole("button", { name:"Создать список", exact:true })]) {
+      await expect(item).toBeVisible(); const box = await item.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44); expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    await noHorizontalOverflow(page);
+  }
+  await page.context().setOffline(true);
+  await expect(home.getByRole("button",{name:"Создать список",exact:true})).toBeDisabled();
+  await home.getByRole("button",{name:"У меня есть код"}).press("Enter");
+  await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect(page.locator("#inviteInput")).toBeFocused();
+  expect(await page.evaluate(()=>window.__supabaseMockCalls.filter(c => c.type === "rpc" && /^(create|join)_wishlist_room$/.test(c.name)))).toEqual([]);
+  await page.locator("#inviteInput").fill("C0FFEE1234");
+  await expect(page.locator("#joinRoomButton")).toBeDisabled();
+  await page.context().setOffline(false);
+  await expect(page.locator("#joinRoomButton")).toBeEnabled();
+  await page.locator("#inviteInput").press("Enter");
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+});
+
+test("activation: connected empty list offers adding, never room setup", async ({page}) => {
+  await page.setViewportSize({width:375,height:720});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await expect(page.locator("#wishList .wish")).toHaveCount(0);
+  await expect(page.locator("#homeWishAction")).toHaveCount(0);
+  await expect(page.locator("#addWishToggle")).toHaveAccessibleName("Добавить желание");
+  await expect(page.locator("#progressCount")).toHaveText("0 из 0");
+  await expect(page.locator("#homeParticipantList").getByRole("button",{name:"Создать список",exact:true})).toHaveCount(0);
+  await page.locator("#addWishToggle").click();
+  await expect(page.locator("#wishInput")).toBeFocused();
+});
+
+test("activation: failed saved room never looks empty or invites creating a replacement",async({page})=>{
+  await page.setViewportSize({width:320,height:680});
+  await page.addInitScript(()=>{window.__activationReadGate=new Promise(r=>{window.__releaseActivationRead=r;});});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectRestoreFailure:true,dismissOnboarding:false,duringStartup:async()=>{
+    await expect(page.locator("#homeParticipantList")).toContainText("Проверяем подключение");
+    await expect(page.locator("#homeParticipantList").getByRole("button")).toHaveCount(0);
+    await expect(page.locator("#progressTrack")).toBeHidden();
+    await page.evaluate(()=>window.__releaseActivationRead());
+  }});
+  await expect(page.locator("#homeParticipantList")).toContainText("Не удалось открыть список");
+  await expect(page.locator("#wishList")).toContainText("Сохранённый список не удалён");
+  await expect(page.locator("#homeParticipantList").getByRole("button",{name:"Создать список"})).toHaveCount(0);
+  await page.locator("#homeParticipantList").getByRole("button",{name:"Проверить подключение"}).click();
+  await expect(page.locator("#viewConnection")).toBeVisible();
+  expect(await page.evaluate(()=>window.__supabaseMockCalls.filter(c=>c.type==="rpc"&&/^(create|join)_wishlist_room$/.test(c.name)))).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { openWishComposer } from "./open-wish-composer";
 import { indicateConfirmedWish } from "./completion-feedback";
 import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
@@ -823,10 +824,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         focusWishTarget(target || $("wishListTitle"));
       }
 
-      bindDashboard(showWishes, () => {
-        elements.addWishDisclosure.open = true;
-        if (!elements.input.disabled) elements.input.focus();
-      });
+      bindDashboard(showWishes, () => openWishComposer(elements.addWishDisclosure));
 
       function updateProgress() {
         updateDashboard(summarizeWishes(wishes));
@@ -1885,6 +1883,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             await loadRoomItems();
           } catch (refreshError) {
             refreshFailed = true;
+            // The partner may have changed the same row without changing its ID.
+            requireFullSync();
             console.error("Изменение сохранено, но список не удалось обновить:", refreshError);
           }
           if (session !== roomSession) return;
@@ -1903,8 +1903,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             console.warn("Не удалось сверить желание после ошибки изменения:", refreshError);
           }
           if (session !== roomSession) return;
-          if (error === notMatched && refreshed && wishes.some(item => item.id === id && item.done === nextDone)) {
+          // A lost ACK is not a failed write. A fresh snapshot proves the current
+          // state, not who changed it: never replay the toggle or notify on this path.
+          if (refreshed && wishes.some(item => item.id === id && item.done === nextDone)) {
             showToast(nextDone ? "Желание уже отмечено выполненным" : "Отметка уже снята");
+            return;
+          }
+          if (!refreshed && error !== notMatched) {
+            showToast("Не удалось подтвердить отметку. Сверим список при подключении.");
             return;
           }
           showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
@@ -2113,8 +2119,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         closeTransientMenus();
         suggestedDraft = title;
         elements.input.value = title;
-        elements.addWishDisclosure.open = true;
-        elements.input.focus();
+        openWishComposer(elements.addWishDisclosure);
         return null;
       });
       if (categoryReleaseEnabled) {
@@ -2296,7 +2301,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             roomId = null;
             inviteCode = null;
             updateConnectionUI(false);
-            updateRoomUi({ hint: "Не получилось открыть сохранённый список. Данные не удалены: проверь интернет или введи код приглашения." });
+            updateRoomUi({ phase: "error", status: "Не удалось открыть список", hint: "Не получилось открыть сохранённый список. Данные не удалены: проверь интернет или введи код приглашения." });
             renderListError("Сохранённый список не удалён. Повтори открытие приложения после проверки интернета.");
             showToast("Не удалось загрузить список. Попробуй снова позже.");
           }
