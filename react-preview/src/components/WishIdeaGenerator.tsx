@@ -22,7 +22,7 @@ export function WishIdeaGenerator() {
 
   function generate(inTheme: WishIdeaTheme = theme) {
     const ctx = readIdeaContext();
-    if (!ctx) { setExhausted(false); setNotice("Подборка загружается. Попробуй ещё раз."); return; }
+    if (!ctx) { setExhausted(false); setNotice("Подборка загружается. Можно повторить позже."); return; }
     if (session.current !== ctx.session) { session.current = ctx.session; seen.current.clear(); }
     const next = pickWishIdea(ctx.titles, seen.current, Math.random, inTheme);
     setHasPrevious(Boolean(previousWishIdea(ctx.titles, seen.current, "", inTheme)));
@@ -32,7 +32,7 @@ export function WishIdeaGenerator() {
       setIdea("");
       setNotice(inTheme === "all"
         ? "Новых идей не осталось: все уже в списке или просмотрены."
-        : "В этой теме новых идей не осталось. Выбери другую.");
+        : "В этой теме новых идей не осталось. Можно сменить тему.");
       return;
     }
     seen.current.add(next); setNotice(""); setIdea(next);
@@ -41,7 +41,7 @@ export function WishIdeaGenerator() {
     // Realtime can add a previously suggested title after the controls were painted.
     const ctx = readIdeaContext();
     if (!ctx || ctx.session !== session.current) {
-      setIdea(""); setHasPrevious(false); setNotice("Список изменился. Попроси другую идею.");
+      setIdea(""); setHasPrevious(false); setNotice("Список изменился. Можно подобрать другую идею.");
       return;
     }
     const earlier = previousWishIdea(ctx.titles, seen.current, idea, theme);
@@ -79,9 +79,9 @@ export function WishIdeaGenerator() {
         <DuetIcon name="shuffle" size={17} />{otherThemes ? "Идея из другой темы" : idea ? "Другая идея" : exhausted ? "Проверить ещё раз" : "Придумать желание"}
       </button>
     </div>
-    {idea && <button className="wish-idea-use" type="button" onClick={prepare}>В форму добавления <DuetIcon name="arrow" size={16} /></button>}
+    {idea && <button className="wish-idea-use" type="button" onClick={prepare} aria-describedby="wishIdeaHint">Использовать идею <DuetIcon name="arrow" size={16} /></button>}
     <small className="wish-idea-hint" id="wishIdeaHint" role="status" aria-atomic="true">
-      {notice || (idea ? "Сначала черновик. Название можно изменить." : "Без повторов в этом сеансе. В список попадёт только то, что вы сохраните.")}
+      {notice || (idea ? "Сначала черновик. Название можно изменить." : "Без повторов в этом сеансе. В список попадут только сохранённые желания.")}
     </small>
   </section>;
 }

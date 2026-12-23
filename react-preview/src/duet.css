@@ -154,7 +154,7 @@ html[data-theme] #viewWishes #wishList .wish-text { color:var(--duet-fg); }
 @media (min-width:761px) {
   #viewWishes { max-width:700px; margin-inline:auto; }
   #viewWishes .duet-home { width:100%; max-width:660px; margin:0 auto; }
-  #viewWishes #wishlistSection { max-width:660px; margin-inline:auto; }
+  html[data-theme] #viewWishes #wishlistSection { max-width:660px; margin-inline:auto; }
   .duet-pair .duet-count strong { font-size:31px; }
   #appShell .duet-share { top:50%; transform:translateY(-50%); }
 }

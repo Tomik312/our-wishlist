@@ -104,7 +104,7 @@
 #viewWishes .wish-idea-actions .wish-idea-back { width:44px; flex:0 0 44px; padding:0; }
 .wish-idea-back svg { transform:rotate(180deg); }
 #viewWishes .wish-idea-back[aria-disabled=true] { color:var(--duet-sub); cursor:default; }
-#viewWishes .wish-idea .wish-idea-use { justify-self:start; justify-content:flex-start; padding-inline:2px 6px; font-weight:650; background:transparent; color:var(--duet-ink); }
+#viewWishes .wish-idea .wish-idea-use { justify-self:stretch; justify-content:space-between; font-weight:650; background:var(--duet-pink); color:var(--duet-ink); }
 #viewWishes .wish-idea button:focus-visible,#viewWishes #wishList .wish-blank-action:focus-visible { outline:2px solid var(--duet-ink); outline-offset:2px; }
 .wish-idea-result { margin:0; color:var(--duet-fg); font:500 1.25rem/1.36 Georgia,"Times New Roman",serif; overflow-wrap:anywhere; }
 .wish-idea-result:empty { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }

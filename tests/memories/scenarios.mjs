@@ -42,7 +42,8 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
       const screen=page.locator("#viewMemories"), entries=screen.locator(".memory-page");
       await jump(page,"memories");
       await expect(screen).toBeVisible(); await expect(page.locator("#memoriesHeading")).toBeFocused();
-      await expect(screen.getByText("Ваш альбом для двоих")).toBeVisible();
+      await expect(screen.getByRole("heading",{name:"Подключите общий список"})).toBeVisible();
+      await expect(screen.getByText(/альбом для двоих/i)).toHaveCount(1);
       await screen.getByRole("button",{name:"Общий доступ"}).click();
       await page.locator("#createRoomButton").click(); await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
       await jump(page,"memories"); await expect(screen.getByText("Пока чистая страница")).toBeVisible();
@@ -102,7 +103,7 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
       await screen.getByRole("button",{name:"Показать ещё 6"}).click();await expect(entries).toHaveCount(18); await expect(entries.nth(12)).toBeFocused();
       await jump(page,"connection");await page.locator("#exitRoomButton").click();await page.locator("#confirmExitRoomButton").click();
       await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
-      await jump(page,"memories"); await expect(entries).toHaveCount(0); await expect(screen.getByText("Ваш альбом для двоих")).toBeVisible();
+      await jump(page,"memories"); await expect(entries).toHaveCount(0); await expect(screen.getByRole("heading",{name:"Подключите общий список"})).toBeVisible();
     } finally {await context.close();}
   });
 }

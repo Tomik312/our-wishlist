@@ -71,8 +71,11 @@ export function Dashboard() {
       <button id="wishSearchClear" type="button" aria-label="Очистить поиск" hidden><DuetIcon name="close" size={18} /></button>
     </div>
     <p id="wishSearchStatus" className="duet-search-status" role="status" />
-    <div className="duet-preview-head"><h2>Желания</h2><button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button></div>
-    <div className="duet-previews" id="homeHighlights" role="group" aria-label="Избранные и недавние желания" hidden={!total} onKeyDown={moveAlongShelf}>
+    <div className="duet-preview-head" data-empty={!total || undefined}>
+      {total > 0 && <h2>{priority ? "Важное и недавнее" : "Недавние"}</h2>}
+      <button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button>
+    </div>
+    <div className="duet-previews" id="homeHighlights" role="group" aria-label={priority ? "Важные и недавние желания" : "Недавние желания"} hidden={!total} onKeyDown={moveAlongShelf}>
       <div id="homePriorityGroup" hidden={!priority}>{priority && <PreviewRow id="homePriorityWish" wish={priority} />}</div>
       <div id="homeRecentList">{recent.map(wish => <PreviewRow key={wish.id} wish={wish} />)}</div>
     </div>

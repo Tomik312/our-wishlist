@@ -75,8 +75,8 @@ function MemoryBody() {
   const entries = useMemo(() => ready ? collectMemories(rows) : [], [revision, ready, rows]);
   if (ready) return <Album key={session} entries={entries}/>;
   if (pending || phase === "loading") return <p className="memory-note" role="status">Открываем общий список…</p>;
-  return <div className="memory-note"><AlbumMark/><h2>Ваш альбом для двоих</h2>
-    <p>{phase === "error" ? "Не удалось загрузить список. Проверьте подключение." : "Подключите общий список, чтобы увидеть исполненные желания."}</p>
+  return <div className="memory-note"><AlbumMark/><h2>{phase === "error" ? "Не удалось загрузить список" : "Подключите общий список"}</h2>
+    <p>{phase === "error" ? "Проверьте подключение." : "Исполненные желания будут появляться в альбоме."}</p>
     <button className="memory-more" type="button" onClick={openSharedAccess}>Общий доступ</button></div>;
 }
 

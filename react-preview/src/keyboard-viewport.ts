@@ -42,4 +42,66 @@ export function keepFocusedWishFieldVisible(root: HTMLElement, header: HTMLEleme
   }
   window.addEventListener("resize", resized, { passive: true });
   viewport?.addEventListener("resize", resized, { passive: true });
+  keepToastClearOfFocus(root, header, viewport);
+}
+
+// A live notification is allowed to move, rather than scrolling a user's
+// draft or obscuring the field. Its normal fixed bottom inset (dock/safe area)
+// remains the default. Recalculate only on focus, viewport/scroll or a toast
+// change; nothing is measured while the toast is hidden.
+function keepToastClearOfFocus(root: HTMLElement, header: HTMLElement | null, viewport: VisualViewport | null) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  let frame = 0;
+  let clearance = 0;
+  const setClearance = (value: number) => {
+    if (value === clearance) return;
+    clearance = value;
+    if (value) toast.style.setProperty("--toast-focus-clearance", `${value}px`);
+    else toast.style.removeProperty("--toast-focus-clearance");
+  };
+  const position = () => {
+    frame = 0;
+    const field = document.activeElement;
+    if (!toast.classList.contains("show") || !(field instanceof HTMLElement) ||
+      !root.contains(field) || !field.matches("input:not([type=hidden]), textarea, select") ||
+      field.closest("[hidden], [inert]") || (viewport?.scale ?? 1) !== 1) {
+      setClearance(0);
+      return;
+    }
+    const rect = field.getBoundingClientRect();
+    const box = toast.getBoundingClientRect();
+    if (!rect.height || !box.height) { setClearance(0); return; }
+    const layoutHeight = document.documentElement.clientHeight;
+    const inset = parseFloat(getComputedStyle(toast).bottom) || 0;
+    const defaultTop = layoutHeight - inset - box.height;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportBottom = Math.min(layoutHeight, viewportTop + (viewport?.height ?? window.innerHeight));
+    // On mobile the topbar's padding is the resolved Telegram/device inset.
+    const insetTop = header ? parseFloat(getComputedStyle(header).paddingTop) || 0 : 0;
+    const ceiling = Math.max(viewportTop + insetTop, header?.getBoundingClientRect().bottom ?? viewportTop) + 8;
+    // Keep the usual bottom clearance, including when a visual-only keyboard
+    // shortens the visible viewport. Only choose the upper placement if needed.
+    let top = viewportBottom - inset - box.height;
+    if (rect.left < box.right && box.left < rect.right &&
+      rect.top < top + box.height + 8 && rect.bottom + 8 > top &&
+      ceiling <= top && ceiling + box.height + 8 <= rect.top) top = ceiling;
+    setClearance(Math.max(0, Math.round(defaultTop - top)));
+  };
+  const schedule = () => {
+    if (!toast.classList.contains("show")) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      setClearance(0);
+      return;
+    }
+    if (!frame) frame = requestAnimationFrame(position);
+  };
+  new MutationObserver(schedule).observe(toast, { attributes: true, attributeFilter: ["class"], childList: true, characterData: true, subtree: true });
+  document.addEventListener("focusin", schedule);
+  document.addEventListener("focusout", schedule);
+  window.addEventListener("resize", schedule, { passive: true });
+  window.addEventListener("scroll", schedule, { passive: true, capture: true });
+  viewport?.addEventListener("resize", schedule, { passive: true });
+  viewport?.addEventListener("scroll", schedule, { passive: true });
 }

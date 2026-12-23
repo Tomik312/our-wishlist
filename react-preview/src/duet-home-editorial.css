@@ -7,6 +7,10 @@
 }
 #viewWishes .duet-pair { margin-block:clamp(18px,4vw,27px) 20px; row-gap:15px; }
 #viewWishes .duet-preview-head { margin:clamp(21px,4vw,32px) 0 2px; }
+#viewWishes .duet-preview-head h2 { min-width:0; overflow-wrap:anywhere; }
+#viewWishes .duet-preview-head .duet-all { flex:none; }
+#viewWishes .duet-preview-head[data-empty] { justify-content:flex-start; margin-block:8px 2px; }
+#viewWishes .duet-preview-head[data-empty] .duet-all { padding-inline-start:0; }
 #viewWishes .duet-preview-head h2, #viewWishes #wishlistSection .duet-full-head h2 {
   font-size:clamp(1.375rem,5.3vw,1.6875rem); line-height:1.16; font-weight:680; letter-spacing:-.035em;
 }
@@ -17,9 +21,11 @@
 }
 /* Metadata is in flow rather than pinned over a variable-height title. Keep its area clickable. */
 #viewWishes #homeHighlights .duet-preview-row > button {
-  flex:1; height:auto; min-height:44px; padding:0; justify-content:flex-start;
+  flex:none; height:auto; min-height:44px; padding:0; justify-content:flex-start;
 }
-#homeHighlights .duet-preview-row > button::after { content:""; position:absolute; inset:0; }
+#homeHighlights .duet-preview-row > button::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+#appShell #homeHighlights .duet-preview-row > button:focus-visible { outline:none !important; }
+#appShell #homeHighlights .duet-preview-row > button:focus-visible::after { outline:2px solid var(--duet-ink); outline-offset:-3px; }
 #homeHighlights .duet-preview-row .duet-cover {
   flex:none; height:clamp(60px,17vw,80px); border-radius:8px;
 }

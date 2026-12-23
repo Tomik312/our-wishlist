@@ -111,6 +111,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       items: [],
       wishReads: [],
       wishWriteCount: 0,
+      wishUpdates: [],
       wishInsertCount: 0,
       wishLookups: [],
       channels: [],
@@ -279,6 +280,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           return { data: inserted.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "update") {
+          testState.wishUpdates.push({ ...payload });
           if (testState.returnEmptyUpdateOnce) {
             testState.returnEmptyUpdateOnce = false;
             return { data: [], error: null };
@@ -1249,6 +1251,67 @@ test("wish priority controls expose three levels and priority sorting on mobile"
 });
 
 for (const width of [320, 1280]) {
+  test(`Duet shows completion without losing priority or other actions at ${width}px`, async ({ browser, browserName, page: desktop }) => {
+    const mobile = width === 320 ? await newMobilePage(browser, browserName, width) : null;
+    const page = mobile?.page ?? desktop;
+    try {
+      if (mobile) {
+        await createConnectedRoom(page);
+      } else {
+        await page.setViewportSize({ width, height: 844 });
+        await installSafeAppMocks(page);
+        await page.locator('.sidebar-link[data-view="connection"]').click();
+        await page.locator("#createRoomButton").click();
+        await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+        await page.locator('.sidebar-link[data-view="wishes"]').click();
+      }
+      const ids = await page.evaluate(() => {
+        const state = window.__ourWishlistTestState;
+        const rows = [
+          state.addRemoteWish({ text: "Приоритетное тестовое желание", priority: 3 }),
+          state.addRemoteWish({ text: "Обычное тестовое желание", priority: 2 })
+        ];
+        rows.forEach(row => state.emitDatabaseChange("INSERT", row));
+        return rows.map(row => row.id);
+      });
+      const high = page.locator(`#wishList [data-wish-id="${ids[0]}"]`);
+      const normal = page.locator(`#wishList [data-wish-id="${ids[1]}"]`);
+      await expect(high.locator(".wish-priority-badge")).toHaveText("Очень хочется");
+      await expect(normal.locator(".wish-priority-badge")).toHaveText("В планах");
+      const relativeOrder = () => page.locator("#wishList > .wish").evaluateAll((rows, ids) =>
+        rows.map(row => row.dataset.wishId).filter(id => ids.includes(id)), ids);
+      expect(await relativeOrder()).toEqual(ids);
+
+      for (const [card, level, label] of [[high, "3", "Очень хочется"], [normal, "2", "В планах"]]) {
+        const badge = card.locator(".wish-priority-badge");
+        const check = card.locator(".check-button");
+        await check.click();
+        await expect(check).toHaveAttribute("aria-pressed", "true");
+        await expect(badge).toHaveText("Исполнено");
+        await expect(badge).not.toHaveAttribute("aria-label", /Приоритет/);
+        await expect(badge).toHaveAttribute("data-priority", level);
+        await expect(card).toHaveAttribute("data-priority", level);
+        await card.locator(".wish-more-button").click();
+        await expect(card.locator(".wish-menu-priority-option").filter({ hasText: label })).toHaveAttribute("aria-pressed", "true");
+        await expect(card.getByRole("button", { name: "Изменить" })).toBeVisible();
+        await card.locator(".wish-more-button").click();
+        await check.click();
+        await expect(check).toHaveAttribute("aria-pressed", "false");
+        await expect(badge).toHaveText(label);
+        await expect(card).toHaveAttribute("data-priority", level);
+      }
+      expect(await relativeOrder()).toEqual(ids);
+      const writes = await page.evaluate(ids => {
+        const state = window.__ourWishlistTestState;
+        return { updates: state.wishUpdates, priorities: ids.map(id => state.items.find(row => row.id === id).priority) };
+      }, ids);
+      expect(writes).toEqual({ updates: [{ done: true }, { done: false }, { done: true }, { done: false }], priorities: [3, 2] });
+      await noHorizontalOverflow(page);
+    } finally { if (mobile) await mobile.context.close(); }
+  });
+}
+
+for (const width of [320, 1280]) {
   test(`Duet heart-plus add action floats safely at bottom center and opens the full-width form at ${width}px`, async ({ browser, browserName, page: desktop }) => {
     const mobile = width === 320 ? await newMobilePage(browser, browserName, width) : null;
     const page = mobile?.page ?? desktop;
@@ -1402,12 +1465,13 @@ test("first-run onboarding guides the user, persists completion and can be repla
   const tour = page.locator("#onboardingOverlay");
   await expect(tour).toBeVisible();
   await expect(page.locator("#onboardingSpotlight")).toBeHidden();
-  await expect(page.locator("#onboardingTitle")).toHaveText("Мечты становятся ближе вместе");
+  await expect(page.locator("#onboardingTitle")).toHaveText("Желания для двоих");
 
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewConnection")).toBeVisible();
-  await expect(page.locator("#onboardingTitle")).toHaveText("Начните с общего пространства");
+  await expect(page.locator("#onboardingTitle")).toHaveText("Как подключить список");
   await expect(page.locator("#createRoomButton")).toBeVisible();
+  await expect(page.locator("#onboardingDescription")).toContainText("Создайте список или введите код партнёра");
   await expect(page.locator("#onboardingSpotlight")).toBeVisible();
   await page.locator("#onboardingBack").click();
   await expect(page.locator("#onboardingSpotlight")).toBeHidden();
@@ -1416,17 +1480,20 @@ test("first-run onboarding guides the user, persists completion and can be repla
 
   await page.locator("#onboardingNext").click();
   await expect(page.locator("#viewWishes")).toBeVisible();
-  await expect(page.locator("#onboardingTitle")).toHaveText("Записывайте всё, чего хочется");
+  await expect(page.locator("#onboardingTitle")).toHaveText("Как добавить желание");
+  await expect(page.locator("#onboardingDescription")).toContainText("Для сохранения нужен общий список");
   await expect(page.locator("#onboardingDescription")).toContainText("«Добавить» внизу по центру");
   await expect(page.locator("#addWishToggle")).toBeInViewport({ ratio: 1 });
 
   await page.locator("#onboardingNext").click();
-  await expect(page.locator("#onboardingTitle")).toHaveText("Выделяйте самые желанные идеи");
+  await expect(page.locator("#onboardingTitle")).toHaveText("Как задать приоритет");
+  await expect(page.locator("#onboardingDescription")).toContainText("Приоритет можно выбрать при добавлении");
   await expect(page.locator("#addWishToggle")).toBeHidden();
 
   await page.locator("#onboardingNext").click();
-  await expect(page.locator("#onboardingTitle")).toHaveText("Смотрите, как мечты сбываются");
+  await expect(page.locator("#onboardingTitle")).toHaveText("Как отметить исполненное");
   await expect(page.locator("#wishProgress")).toBeVisible();
+  await expect(page.locator("#onboardingDescription")).toContainText("галочку слева от желания");
   await screenshot(page, testInfo, "first-run-onboarding-progress-step.png");
 
   await page.locator("#onboardingNext").click();
@@ -1438,13 +1505,44 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await page.reload();
   await expect(page.locator("#connectionStatus")).toHaveText("Не подключено");
   await expect(tour).toBeHidden();
+  await page.locator("#addWishToggle").click();
+  await expect(page.locator("#wishPriorityInput")).toBeVisible();
   await page.locator("#sidebarToggle").click();
   await expect(page.locator("#onboardingReplay")).toBeVisible();
   await page.locator("#onboardingReplay").click();
   await expect(tour).toBeVisible();
-  await expect(page.locator("#onboardingTitle")).toHaveText("Мечты становятся ближе вместе");
+  await expect(page.locator("#onboardingTitle")).toHaveText("Желания для двоих");
+  for (let step = 0; step < 3; step++) {
+    await page.locator("#onboardingNext").click();
+  }
+  await expect(page.locator("#onboardingDescription")).toContainText("Выберите приоритет в открытой форме");
   await page.locator("#onboardingSkip").click();
   await expect(tour).toBeHidden();
+});
+
+test("onboarding replay in a connected room uses its actual actions", async ({ browser, browserName }) => {
+  const { context, page } = await newMobilePage(browser, browserName, 390);
+  try {
+    await createConnectedRoom(page);
+    await page.locator("#sidebarToggle").click();
+    await page.locator("#onboardingReplay").click();
+    const next = page.locator("#onboardingNext");
+    const description = page.locator("#onboardingDescription");
+
+    await next.click();
+    await expect(page.getByRole("dialog", { name: "Как подключить список" })).toBeVisible();
+    await expect(description).toContainText("Список уже подключён");
+    await expect(description).toContainText("отправить код приглашения");
+    await next.click();
+    await expect(description).toContainText("«Добавить» внизу по центру");
+    await expect(description).toContainText("остальные поля необязательны");
+    await expect(description).not.toContainText("Подключитесь");
+    await next.click();
+    await expect(description).toContainText("меню ⋯ на карточке");
+    await expect(page.locator("#wishList .wish-more-button").first()).toBeVisible();
+    await page.locator("#onboardingSkip").click();
+    await expect(page.locator("#onboardingOverlay")).toBeHidden();
+  } finally { await context.close(); }
 });
 
 // End-to-end data-flow coverage uses the in-memory Supabase implementation above.
@@ -1857,7 +1955,8 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
       ["wish description", "#wishList .wish-description"],
       ["normal priority", "#wishList .wish-priority-badge.normal"],
       ["low priority", "#wishList .wish-priority-badge.low"],
-      ["completed wish", "#wishList .wish.done .wish-text"]
+      ["completed wish", "#wishList .wish.done .wish-text"],
+      ["completed status", "#wishList .wish.done .wish-priority-badge"]
     ]);
     await page.locator("#addWishToggle").click();
     await expect(page.locator("#wishInput")).toBeVisible();
@@ -2026,6 +2125,8 @@ test("Дуэт: empty mobile home opens the existing wish composer", async ({ br
     await expect(page.locator("#homeActiveCount")).toHaveText("0");
     await expect(page.locator("#homeDoneCount")).toHaveText("0");
     await expect(page.locator("#homeHighlights")).toBeHidden();
+    await expect(page.locator(".duet-preview-head h2")).toHaveCount(0);
+    await expect(page.locator("#homeWishAction")).toHaveText("Новая мечта");
     await noHorizontalOverflow(page);
     await page.keyboard.press("Tab");
     await page.locator("#homeWishAction").focus();
@@ -2129,7 +2230,7 @@ for (const width of [320, 1024]) {
       const toggle = tools.locator("summary"), preview = page.locator("#wishIdeaPreview");
       const generate = page.getByRole("button", { name: "Придумать желание", exact: true });
       const again = page.getByRole("button", { name: "Другая идея", exact: true });
-      const use = page.getByRole("button", { name: "В форму добавления", exact: true });
+      const use = page.getByRole("button", { name: "Использовать идею", exact: true });
       const writes = () => page.evaluate(() => window.__ourWishlistTestState.wishWriteCount);
       const activate = el => mobile ? el.tap() : el.press("Enter");
       const before = await writes();
@@ -2195,11 +2296,11 @@ for (const [width, theme] of [[320, "dark"], [390, "light"], [1280, "light"]]) {
         await again.click();
       }
       expect(seen.size).toBeGreaterThanOrEqual(5);
-      await expect(preview).toBeEmpty(); await expect(hint).toContainText("Выбери другую");
+      await expect(preview).toBeEmpty(); await expect(hint).toContainText("Можно сменить тему");
       await picker.selectOption("all");
       await expect(preview).not.toBeEmpty(); expect(seen.has(await preview.textContent())).toBe(false);
       await picker.selectOption("kitchen"); // Changing themes did not reset the shared history.
-      await expect(preview).toBeEmpty(); await expect(hint).toContainText("Выбери другую");
+      await expect(preview).toBeEmpty(); await expect(hint).toContainText("Можно сменить тему");
       await picker.selectOption("walk");
       await expect(preview).not.toBeEmpty();
       expect(seen.has(await preview.textContent())).toBe(false);
@@ -2241,6 +2342,25 @@ for (const width of [320, 1280]) for (const theme of ["light", "dark"]) {
       await expect(preview).not.toBeEmpty(); await expect(next).toBeFocused();
       await picker.selectOption("distance");
       await expect(preview).not.toBeEmpty();
+      const use=tools.getByRole("button",{name:"Использовать идею"});
+      const back=tools.getByRole("button",{name:"Предыдущая идея"});
+      await expect(use).toBeVisible();
+      await expect(use).toHaveAccessibleDescription(/черновик/i);
+      const palette=await page.locator("html").evaluate(el=>{
+        const style=getComputedStyle(el), color=v=>"rgb("+v.trim().slice(1).match(/../g).map(x=>parseInt(x,16)).join(", ")+")";
+        return {accent:color(style.getPropertyValue("--duet-pink")),neutral:color(style.getPropertyValue("--duet-field"))};
+      });
+      // Only using the preview is filled with the accent; cycling stays neutral.
+      await expect(use).toHaveCSS("background-color",palette.accent);
+      for(const action of [next,back]) {
+        await expect(action).toHaveCSS("background-color",palette.neutral);
+      }
+      for(const action of [use,next,back]) {
+        const rect=await action.boundingBox();
+        // Firefox may report 43.999969px for a declared 44px hitbox.
+        expect(Number(rect.height.toFixed(2))).toBeGreaterThanOrEqual(44);
+        expect(Number(rect.width.toFixed(2))).toBeGreaterThanOrEqual(44);
+      }
       await shot(tools.locator(".wish-idea"),"idea");
       const rootText=await page.addStyleTag({content:"html[data-theme]{font-size:200% !important}"});
       await expect.poll(()=>preview.evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(39);
@@ -2329,7 +2449,7 @@ test("idea generator protects an existing draft and rechecks partner changes bef
   await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
   const input = page.locator("#wishInput"), tools = page.locator("#wishlistTools > summary");
   const generate = page.getByRole("button", { name: "Придумать желание" });
-  const use = page.getByRole("button", { name: "В форму добавления" });
+  const use = page.getByRole("button", { name: "Использовать идею" });
   const preview = page.locator("#wishIdeaPreview"), hint = page.locator("#wishIdeaHint");
   const writes = () => page.evaluate(() => window.__ourWishlistTestState.wishWriteCount);
   async function partnerAdd(title, id) {
@@ -4121,6 +4241,17 @@ for (const width of [320, 390, 1280]) {
         return status.top>=title.bottom-.5 && status.bottom<=card.getBoundingClientRect().bottom+1;
       }));
       expect(separated).toBe(true);
+      const gaps = await shelf.locator(".duet-preview-row").evaluateAll(cards => cards.map(card =>
+        card.querySelector(".duet-preview-meta").getBoundingClientRect().top -
+        card.querySelector(".duet-preview-title").getBoundingClientRect().bottom
+      ));
+      for (const gap of gaps) expect(gap).toBeLessThanOrEqual(8);
+      const home = await page.locator(".duet-home").boundingBox();
+      const list = await page.locator("#wishlistSection").boundingBox();
+      const add = await page.locator("#addWishToggle").boundingBox();
+      expect(Math.abs(home.x - list.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(home.x + home.width / 2 - add.x - add.width / 2)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".duet-preview-head h2")).toHaveText("Важное и недавнее");
       const statusHit=await shelf.locator(".duet-preview-meta").first().evaluate(status=>{
         status.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
         const r=status.getBoundingClientRect();
@@ -4175,6 +4306,17 @@ for (const width of [320, 390, 1280]) {
     const target=page.locator('#wishList [data-wish-id="third"]');
     await expect(target).toBeFocused();
     await expect(target).toHaveAttribute("data-preview-target","");
+    await page.evaluate(() => {
+      const state = window.__ourWishlistTestState;
+      for (const wish of state.items.filter(wish => !wish.done)) {
+        const updated = {...wish, done: true};
+        Object.assign(wish, updated);
+        state.emitDatabaseChange("UPDATE", updated);
+      }
+    });
+    await expect(page.locator("#homePriorityGroup")).toBeHidden();
+    await expect(page.locator(".duet-preview-head h2")).toHaveText("Недавние");
+    await expect(shelf).toHaveAttribute("aria-label", "Недавние желания");
   });
 }
 

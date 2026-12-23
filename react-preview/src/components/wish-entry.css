@@ -18,7 +18,18 @@
 #viewWishes :is(#addWishComposer,#wishList) .wish-url-disclosure > summary > svg:last-child{margin-inline-start:auto;}
 #viewWishes :is(#addWishComposer,#wishList) .wish-url-disclosure[open]{padding-bottom:4px;}
 #viewWishes :is(#addWishComposer,#wishList) .wish-field-feedback{grid-column:1/-1;color:var(--duet-ink);font-weight:500;font-family:inherit;font-size:13px;line-height:1.4;margin:3px 0 0;}
-#viewWishes :is(#addWishComposer,#wishList) [aria-invalid=true]{border-color:var(--duet-ink);}
+/* A visible field perimeter, rather than adding more containers. Both fills
+   and surrounding canvases retain at least 3:1 contrast with this role. */
+:root { --duet-form-outline: #827e7d; }
+:root[data-theme="dark"] { --duet-form-outline: #878486; }
+/* Retired palette rules still apply !important borders to these fields. Match
+   only composer and editor controls; preserve regular focus outlines. */
+#viewWishes :is(#addWishComposer,#wishList .wish.is-editing) :is(input,textarea,select) {
+  border-color:var(--duet-form-outline) !important;
+}
+#viewWishes :is(#addWishComposer,#wishList .wish.is-editing) :is(input,textarea,select)[aria-invalid=true] {
+  border-color:var(--duet-ink) !important;
+}
 #viewWishes #wishList .wish.is-editing {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;padding-block:12px;}
 #viewWishes #wishList .wish.is-editing > .check-button{display:none;}
 #viewWishes #wishList .wish.is-editing > :is(.wish-edit-fields,.wish-edit-actions){grid-column:1;grid-row:auto;width:100%;min-width:0;}
