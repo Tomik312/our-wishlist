@@ -38,3 +38,22 @@ test("global history and owned titles remain excluded after switching collection
   assert.ok(other.length > 10);
   assert.equal(pickWishIdea(owned, seen, () => assert.fail("catalog exhausted"), "all"), null);
 });
+
+test("distance collection offers eight distinct ideas for couples in different places", () => {
+  assert.ok(wishIdeaThemes.some(({id, label}) => id === "distance" && label === "На расстоянии"));
+  assert.equal(exhaust("distance").length, 8);
+});
+
+test("explicit review walks only eligible previews backwards and never resets the new pool", async () => {
+  const { previousWishIdea } = await import("../../react-preview/src/wish-ideas.ts");
+  const [a,b,c] = exhaust("kitchen"), [walk] = exhaust("walk");
+  const seen = new Set([a,walk,b,c]);
+  assert.equal(previousWishIdea([b.toUpperCase()+"!!"], seen, c, "kitchen"), a);
+  assert.equal(previousWishIdea([], seen, a, "kitchen"), null);
+  assert.equal(previousWishIdea([], seen, "", "kitchen"), c);
+  assert.equal(previousWishIdea([], seen, "", "all"), c);
+  assert.equal(previousWishIdea([c,a,b], seen, "", "kitchen"), null);
+  assert.equal(previousWishIdea([], seen, "not-previewed", "all"), null);
+  assert.equal(seen.size, 4);
+  assert.ok(!seen.has(pickWishIdea([], seen, () => 0)));
+});

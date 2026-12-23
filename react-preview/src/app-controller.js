@@ -6,6 +6,7 @@ import {priceReleaseEnabled, hasPrices, setPriceAvailability} from "./price-roll
 import {isWishPrice,missingPriceColumn} from "./wish-price";
 import { categoryReleaseEnabled, hasCategories, setCategoryAvailability } from "./category-rollout";
 import { categoryLabel, normalizeCategory, legacyWishColumns, categoryWishColumns, missingCategoryColumn } from "./wish-categories";
+import { normalizeWishUrl } from "./wish-url";
 import { planWishEdit } from "./wish-edit";
 import { normalizeWishIdeaTitle } from "./wish-ideas";
 import { keepFocusedWishFieldVisible } from "./keyboard-viewport";
@@ -13,6 +14,7 @@ import { paintWishList } from "./components/WishList";
 import { paintParticipants } from "./components/Participants";
 import { selectScreen, bindScreenNavigation } from "./navigation";
 import { bindSupportTransport } from "./support-transport";
+import { bindMemories, notifyMemories } from "./wish-memories";
 import { bindDashboard, updateDashboard } from "./dashboard";
 import { bindWishComposer, bindWishIdeas } from "./composer-transport";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
@@ -84,6 +86,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
       const appViews = {
         wishes: $("viewWishes"),
+        memories: $("viewMemories"),
         connection: $("viewConnection"),
         support: $("viewSupport")
       };
@@ -117,6 +120,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if(trashBuild && viewName!=="wishes"){trash.close();trash.dismiss();}
         selectScreen(viewName);
         closeAppSidebar();
+        if (viewName === "memories") $("memoriesHeading")?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "instant" });
       }
 
@@ -388,6 +392,16 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let presenceReady = false;
       let profileFlight = null;
       let roomSession = 0;
+      let memorySnapshotSession = -1;
+      bindMemories(() => ({
+        session: roomSession,
+        ready: !!roomId && memorySnapshotSession === roomSession,
+        pending: !!roomId && memorySnapshotSession !== roomSession,
+        rows: roomId && memorySnapshotSession === roomSession ? wishes : []
+      }), id => {
+        if (!roomId || memorySnapshotSession !== roomSession || !wishes.some(w => w.id === id && w.done)) return;
+        setAppView("wishes"); showWishes("all", id);
+      });
       if (trashBuild) {
         bindTrash({context:()=>({room:roomId,session:roomSession}),id:createId,
           rpc:(name,args)=>supabaseClient.rpc(name,args),sync:()=>loadRoomItems()});
@@ -878,22 +892,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         return items.sort((a, b) => compareWishes(a, b, activeWishSort));
       }
 
-      function normalizeWishUrl(value) {
-        const raw = String(value || "").trim();
-        if (!raw) return "";
-        if (raw.length > 2048) return null;
-
-        const candidate = /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : "https://" + raw;
-        try {
-          const parsed = new URL(candidate);
-          if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) return null;
-          if (parsed.username || parsed.password) return null;
-          return parsed.href;
-        } catch (_) {
-          return null;
-        }
-      }
-
       function updateSearchClearButton() {
         if (elements.searchClear) {
           elements.searchClear.hidden = !elements.searchInput.value;
@@ -901,12 +899,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function clearPlanSession() {
+        memorySnapshotSession = -1; notifyMemories();
         if(trashBuild) trash.reset();
         planMissingInSession=false;setPlanAvailability(false);
         const host=$("sharedPlanHost"); if(host) host.hidden=true;
       }
 
       function render() {
+        if (!appViews.memories.hidden) notifyMemories();
         if(planBuild) {
           const host=$("sharedPlanHost");
           if(host) { host.hidden=!hasPlans(); if(!host.hidden) paintPlans(host,wishes,roomSession,showWishes); }
@@ -1172,6 +1172,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           setCategoryAvailability(categories); setPlanAvailability(plans);
           setPriceAvailability(withPrice);
           const snapshot = readWishSnapshot(data, excludedIds);
+          memorySnapshotSession = session;
           if (planAvailabilityChanged || !sameWishSnapshot(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
             // A full read can recover a move/restore whose Realtime event never arrived.
             // Compare membership only while the archive is open; edits must not reset its pages.

@@ -2,6 +2,7 @@ import { openSharedAccess } from "../navigation";
 import { DuetIcon } from "./DuetIcon";
 import { NetworkBanner } from "./SystemMessages";
 import { Sidebar } from "./Sidebar";
+import { MemoriesScreen } from "./MemoriesScreen";
 import { WishesScreen } from "./WishesScreen";
 import { ConnectionScreen } from "./ConnectionScreen";
 import { SupportScreen } from "./SupportScreen";
@@ -23,6 +24,7 @@ export function AppShell() {
         <NetworkBanner />
         <div className={"app-content"}>
           <WishesScreen />
+          <MemoriesScreen />
           <ConnectionScreen />
           <SupportScreen />
         </div>

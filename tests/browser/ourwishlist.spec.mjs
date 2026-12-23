@@ -1,3 +1,4 @@
+import { runMemoryScenarios } from "../memories/scenarios.mjs";
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -2203,6 +2204,36 @@ for (const [width, theme] of [[320, "dark"], [390, "light"], [1280, "light"]]) {
   });
 }
 
+test("idea review: revisit a skipped distance idea without adding it or resetting the pool", async ({ page }) => {
+  await page.setViewportSize({width:320,height:780});
+  await installSafeAppMocks(page, { simulateSavedCurrentRoom:true, expectedConnected:true });
+  await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+  const tools=page.locator("#wishlistTools"), preview=tools.locator("#wishIdeaPreview");
+  const next=tools.getByRole("button",{name:"Другая идея",exact:true});
+  const back=tools.getByRole("button",{name:"Предыдущая идея",exact:true});
+  await tools.locator("summary").click();
+  await tools.getByRole("combobox",{name:"Тема идей"}).selectOption("distance");
+  await tools.getByRole("button",{name:"Придумать желание"}).click();
+  const first=await preview.textContent();
+  await expect(back).toHaveAttribute("aria-disabled","true");
+  await next.click(); const second=await preview.textContent(); expect(second).not.toBe(first);
+  expect((await back.boundingBox()).width).toBeGreaterThanOrEqual(44);
+  await back.focus(); await back.press("Enter"); await expect(preview).toHaveText(first);
+  await expect(back).toBeFocused();
+  await expect(back).toHaveAttribute("aria-disabled","true");
+  await next.click(); const third=await preview.textContent(); expect([first,second]).not.toContain(third);
+  await page.evaluate(title => {
+    const s=window.__ourWishlistTestState;
+    s.emitDatabaseChange("INSERT",s.addRemoteWish({id:"partner-seen",text:title,done:true}));
+  }, second);
+  await expect(page.locator('#wishList [data-wish-id="partner-seen"]')).toHaveCount(1);
+  await back.click(); await expect(preview).toHaveText(first);
+  await tools.getByRole("combobox",{name:"Тема идей"}).selectOption("kitchen");
+  await expect(back).toHaveAttribute("aria-disabled","true");
+  await noHorizontalOverflow(page);
+  expect(await page.evaluate(() => window.__ourWishlistTestState.wishWriteCount)).toBe(0);
+});
+
 test("idea generator protects an existing draft and rechecks partner changes before save", async ({ page }) => {
   await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
   await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
@@ -3364,6 +3395,42 @@ test("startup: metadata arriving after leaving a room cannot restore its code or
 });
 
 
+test("wish link is normalized on create and edit and removed when cleared", async ({page}) => {
+  await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, expectedConnected:true});
+  await page.locator("#addWishToggle").click();
+  await page.locator("#wishInput").fill("Посмотреть подарок");
+  await page.locator("#wishUrlToggle").click();
+  await page.locator("#wishUrlInput").fill("example.com/gift?id=3#pink");
+  await page.locator("#addForm button[type=submit]").click();
+  const row = page.locator("#wishList .wish").filter({hasText:"Посмотреть подарок"});
+  const link = row.locator(".wish-link");
+  await expect(link).toHaveAttribute("href", "https://example.com/gift?id=3#pink");
+  const id = await row.getAttribute("data-wish-id");
+  const storedUrl = () => page.evaluate(id => window.__ourWishlistTestState.items.find(wish => wish.id === id).url, id);
+  expect(await storedUrl()).toBe("https://example.com/gift?id=3#pink");
+  const card = page.locator(`#wishList [data-wish-id="${id}"]`);
+  const edit = async () => {
+    await card.locator(".wish-more-button").click();
+    await card.getByRole("button", {name:"Изменить", exact:true}).click();
+    return card.getByLabel("Изменить ссылку желания");
+  };
+  const save = () => card.getByRole("button", {name:"Сохранить желание"}).click();
+  const editLink = await edit();
+  await editLink.fill("https://member@example.com/gift");
+  await save();
+  await expect(editLink).toBeFocused();
+  expect(await storedUrl()).toBe("https://example.com/gift?id=3#pink");
+  await editLink.fill("HTTP://EXAMPLE.ORG:80/wish");
+  await save();
+  await expect(link).toHaveAttribute("href", "http://example.org/wish");
+  expect(await storedUrl()).toBe("http://example.org/wish");
+  await (await edit()).fill("");
+  await save();
+  await expect(card.locator(".wish-text")).toBeVisible();
+  await expect(link).toHaveCount(0);
+  expect(await storedUrl()).toBeNull();
+});
+
 if (process.env.OWL_PRICE_FIXTURE === "1") test.describe("estimate rollout", () => {
   async function expectPriceBelow(link, price) {
     await expect(price).toBeVisible();
@@ -3851,3 +3918,5 @@ test("native swipe scrolls the home wish shelf without opening the drawer", asyn
     await expect(page.locator("#wishList [data-preview-target]")).toHaveCount(0);
   } finally {await context.close();}
 });
+
+runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});

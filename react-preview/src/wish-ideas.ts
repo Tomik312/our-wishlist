@@ -70,6 +70,16 @@ const collections = [
     "Найти на карте неба созвездие и попробовать увидеть его",
     "Записать три приятных звука обычного дня"
   ] },
+  { id: "distance", label: "На расстоянии", titles: [
+    "Показать друг другу из окна, как начинается вечер в наших городах",
+    "Приготовить одно блюдо по видеосвязи и сравнить, что получилось",
+    "Обменяться голосовыми открытками со звуками своего утра",
+    "Смотреть один фильм из разных мест и устроить созвон на титрах",
+    "Выбрать друг для друга по песне для дороги домой",
+    "Отправить бумажные открытки в один день и дождаться обеих",
+    "Прочитать одну главу порознь и обсудить её за чаем по телефону",
+    "По очереди дорисовать один скетч, пересылая его друг другу"
+  ] },
   { id: "discover", label: "Открытия", titles: [
     "Выбрать город мечты и придумать маршрут на один день",
     "Сходить на бесплатную выставку и выбрать по одной работе",
@@ -108,4 +118,22 @@ export function pickWishIdea(
   for (const title of seenTitles) excluded.add(normalizeWishIdeaTitle(title));
   const candidates = catalog.filter(idea => (theme === "all" || idea.theme === theme) && !excluded.has(idea.key));
   return candidates.length ? candidates[Math.floor(random() * candidates.length)].title : null;
+}
+
+const catalogByTitle = new Map(catalog.map(idea => [idea.title as string, idea]));
+
+/** Review past previews on demand. This never changes the pool for the next new draw. */
+export function previousWishIdea(
+  existingTitles: Iterable<string>, seenTitles: ReadonlySet<string>,
+  before: string, theme: WishIdeaTheme
+): string | null {
+  const history = [...seenTitles];
+  const end = before ? history.indexOf(before) : history.length;
+  if (end < 1) return null;
+  const owned = new Set(Array.from(existingTitles, normalizeWishIdeaTitle));
+  for (let i = end - 1; i >= 0; i--) {
+    const item = catalogByTitle.get(history[i]);
+    if (item && (theme === "all" || item.theme === theme) && !owned.has(item.key)) return item.title;
+  }
+  return null;
 }
