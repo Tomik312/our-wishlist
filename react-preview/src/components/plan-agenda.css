@@ -36,3 +36,34 @@
 #viewWishes .plan-empty p { max-width:37ch; margin:4px 0 0; font-size:.875rem; line-height:1.45; color:var(--duet-sub); }
 #viewWishes .shared-plans :is(button,select,summary,.plan-month-body):focus-visible { outline:2px solid var(--duet-ink); outline-offset:-2px; }
 @media (forced-colors:active) { #viewWishes .plan-month-body time[aria-current=date] b { text-decoration:underline; } }
+
+#viewWishes .plan-modes { display:inline-flex; gap:2px; margin-block:2px 6px; border-radius:12px; background:var(--duet-field); }
+#viewWishes .plan-modes button,#viewWishes .plan-week-nav button,#viewWishes .plan-week-strip button {
+  box-sizing:border-box; min-height:44px; min-width:44px; margin:0; border:0; border-radius:10px;
+  background:transparent; color:var(--duet-sub); cursor:pointer; font:var(--duet-type-title); touch-action:manipulation;
+}
+#viewWishes .plan-modes button { padding:5px 13px; font-size:.875rem; }
+#viewWishes .shared-plans button[aria-pressed=true] { color:var(--duet-ink); background:var(--duet-pink); }
+#viewWishes .plan-week-nav,#viewWishes .plan-agenda-heading { display:flex; align-items:center; gap:2px; }
+#viewWishes :is(.plan-week-nav h3,.plan-agenda-heading h4,.plan-later) { flex:1; margin:0; font:650 1.075rem/1.3 var(--duet-font-ui); color:var(--duet-fg); }
+#viewWishes .plan-week-nav button { display:grid; place-items:center; width:44px; flex:none; }
+#viewWishes .plan-week-nav button:first-of-type svg { transform:rotate(180deg); }
+#viewWishes .plan-week-nav button:disabled { opacity:.45; cursor:default; }
+#viewWishes .plan-week-strip { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(44px,1fr); overflow-x:auto; min-width:0; padding-block:4px 8px; scrollbar-width:thin; }
+/* At 320 px a 7 × 44 px week borrows the outer gutter, rather than hiding Sunday. */
+@media (max-width:339px) { #viewWishes .plan-week-strip { margin-inline:-10px; } }
+#viewWishes .plan-week-strip button { width:100%; display:grid; justify-items:center; gap:3px; padding:6px 0 5px; }
+#viewWishes .plan-week-strip small { font:var(--duet-type-meta); }
+#viewWishes .plan-week-strip b { font:500 1.1rem/1.15 var(--duet-font-ui); color:var(--duet-fg); }
+#viewWishes .plan-week-strip button[aria-current=date] b { color:var(--duet-ink); text-decoration:underline; text-underline-offset:2px; }
+#viewWishes .plan-week-strip i { display:block; width:4px; height:4px; border-radius:50%; }
+#viewWishes .plan-week-strip [data-has-plan] { background:var(--duet-ink); }
+#viewWishes .plan-agenda-heading,#viewWishes .plan-later { border-top:1px solid var(--duet-line); padding-top:10px; }
+#viewWishes .plan-later { margin-top:10px; }
+#viewWishes .plan-row-category { display:block; margin-top:2px; color:var(--duet-sub); font:var(--duet-type-meta); }
+#viewWishes .plan-month-body time small { overflow-wrap:anywhere; }
+#viewWishes .plan-empty .plan-current { padding-inline:0; }
+@media (forced-colors:active) {
+  #viewWishes .shared-plans button[aria-pressed=true] { outline:1px solid SelectedItem; outline-offset:-2px; }
+  #viewWishes .plan-week-strip [data-has-plan] { background:CanvasText; forced-color-adjust:none; }
+}

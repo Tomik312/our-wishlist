@@ -2,12 +2,18 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExterna
 import { navigationProps, openSharedAccess, screenProps, useScreen } from "../navigation";
 import { useRoomUi } from "../room-ui";
 import { categories, normalizeCategory } from "../wish-categories";
-import { collectMemories, memoryRevision, openMemory, readMemories, subscribeMemories, type Memory } from "../wish-memories";
+import { collectMemories, memoryDay, memoryRevision, openMemory, readMemories, subscribeMemories, type Memory } from "../wish-memories";
 import { DuetIcon } from "./DuetIcon";
 import { WishCover } from "./WishCover";
 import "./memories.css";
 
 const pageSize = 12;
+let monthLabel: Intl.DateTimeFormat | undefined, dayLabel: Intl.DateTimeFormat | undefined;
+function memoryLabel(time: number, unit: "month" | "day") {
+  return unit === "month"
+    ? (monthLabel ??= new Intl.DateTimeFormat("ru", {month:"long",year:"numeric"})).format(time)
+    : (dayLabel ??= new Intl.DateTimeFormat("ru", {day:"numeric",month:"long"})).format(time);
+}
 // An open folio, not a photograph or a suggestion that photos have been uploaded.
 function AlbumMark() {
   return <svg aria-hidden="true" focusable="false" width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -49,18 +55,26 @@ function Album({ entries }: { entries: Memory[] }) {
     <button className="memory-more" type="button" onClick={navigationProps("wishes","memories").onClick}>К желаниям</button>
   </div>;
   return <>
-    <div className="memory-index"><strong>Исполнено: {entries.length}</strong><span>По алфавиту</span></div>
+    <div className="memory-index"><strong>Исполнено: {entries.length}</strong></div>
     <ul ref={list} className="memory-pages" aria-label="Исполненные желания">
-      {entries.slice(0, limit).map(entry => {
+      {entries.slice(0, limit).map((entry,index) => {
+        const previous = index ? entries[index-1] : null;
+        const day = memoryDay(entry.completedAt), previousDay = previous && memoryDay(previous.completedAt);
+        const firstMonth = !previous || day?.slice(0,7) !== previousDay?.slice(0,7);
         const category = normalizeCategory(entry.category);
-        return <li key={entry.id} tabIndex={-1} ref={trackRow}><button type="button" className="memory-page" onClick={()=>openMemory(entry.id)}
-          aria-label={`Открыть желание: ${entry.text}`}>
-          <span className="memory-stamp" data-cool={category === "travel" || category === "outdoors" || undefined}>
-            <WishCover category={category} done priority={2}/></span>
-          <span className="memory-copy">{category && <small>{categories[category]}</small>}
-            <strong>{entry.text}</strong>{entry.description && <span className="memory-description">{entry.description}</span>}</span>
-          <DuetIcon name="chevron" size={14}/>
-        </button></li>;
+        return <li key={entry.id} tabIndex={-1} ref={trackRow} className={day ? "memory-dated" : "memory-undated"}>
+          {firstMonth && <h2 className="memory-month">{entry.completedAt !== null ? memoryLabel(entry.completedAt,"month") : "Без даты"}</h2>}
+          {day && day !== previousDay && entry.completedAt !== null && <h3 className="memory-day"><time dateTime={day}>{memoryLabel(entry.completedAt,"day")}</time></h3>}
+          {!day && firstMonth && <p className="memory-date-note">Дата исполнения не сохранена.</p>}
+          <button type="button" className="memory-page" onClick={()=>openMemory(entry.id)}
+            aria-label={`Открыть желание: ${entry.text}`}>
+            {day && category && <span className="memory-stamp" data-cool={category === "travel" || category === "outdoors" || undefined}>
+              <WishCover category={category} done priority={2}/></span>}
+            <span className="memory-copy"><strong>{entry.text}</strong>{category && <small>{categories[category]}</small>}
+              {entry.description && <span className="memory-description">{entry.description}</span>}</span>
+            <DuetIcon name="chevron" size={14}/>
+          </button>
+        </li>;
       })}
     </ul>
     {entries.length > limit && <button className="memory-more" type="button" onClick={()=>{ nextIndex.current=limit; setLimit(n=>n+pageSize); }}>Показать ещё {Math.min(entries.length-limit,pageSize)}</button>}

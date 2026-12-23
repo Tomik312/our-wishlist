@@ -4187,6 +4187,7 @@ if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
       await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
       const calendar=page.locator(".shared-plans");await calendar.locator("summary").click();
       await expect(calendar).toContainText("Пока нет планов");
+      await calendar.getByRole("button",{name:"Месяц",exact:true}).click();
       await page.locator("#addWishToggle").click();
       const date=page.locator("#wishPlannedFor");await expect.poll(async()=>(await date.boundingBox()).height).toBeGreaterThanOrEqual(44);
       await page.locator("#wishInput").fill("Встретить весну");await date.fill("2028-02-29");
@@ -4226,6 +4227,7 @@ if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
       for(let i=1;i<=15;i++)add({id:"march"+i,text:"План "+i,planned_for:"2028-03-"+String(i).padStart(2,"0")});
     });
     const calendar=page.locator(".shared-plans");await calendar.locator("summary").click();
+    await calendar.getByRole("button",{name:"Месяц",exact:true}).click();
     const month=calendar.getByLabel("Месяц планов");await month.selectOption("2028-02");
     await expect(calendar.locator("li button span")).toHaveText(["Сходить на каток","Кофе в новом месте","Пойти на выставку"]);
     await expect(page.locator("#toast")).toHaveCSS("opacity","0");
