@@ -67,10 +67,12 @@ export function runSectionMotion({test, expect, installSafeAppMocks}) {
         expect(switches.map(item=>[item.key,item.shown,item.focus,item.live])).toEqual([
           ["connection","connection","connectionHeading",["connection"]], // Title only; no caption in shared access.
           ["support","support","supportHeading",["support","support"]],
-          ["wishes","wishes","premiumHeroTitle",["wishes","wishes"]]
+          ["wishes","wishes","premiumHeroTitle",["wishes"]] // The new home has only the title; no redundant kicker.
         ]);
         const last=await snapshot();
-        expect(last.turns.slice(-2).map(x=>x.start)).toEqual(["translateX(-12px)","translateX(-5px)"]);
+        const wishTurns = last.turns.filter(x=>x.view==="wishes");
+        expect(wishTurns.map(x=>[x.tag,x.start])).toEqual([["H1","translateX(-12px)"]]);
+        expect(wishTurns.every(x=>x.duration <= 240)).toBe(true);
         await expect.poll(async()=> (await snapshot()).live.length).toBe(0);
         const turnsBefore=last.turns.length;
         await open("wishes"); // same destination does not replay
