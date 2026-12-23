@@ -3594,7 +3594,10 @@ test("startup: metadata arriving after leaving a room cannot restore its code or
 });
 
 
-for (const [width, count] of [[390,100],[1280,1000]]) test(`one remote URL edit does not reparse ${count} visible wish links at ${width}px`, async({page}) => {
+// Serializing the 1000-row DOM into a Playwright trace took 32 s on Firefox.
+// Keep its action log and screenshots; measure URL parsing, not the trace recorder.
+const largeLinkListTest = test.extend({ trace: { mode: "retain-on-failure", snapshots: false } });
+for (const [width, count, check] of [[390, 100, test], [1280, 1000, largeLinkListTest]]) check(`one remote URL edit does not reparse ${count} visible wish links at ${width}px`, async({page}) => {
   await page.setViewportSize({width,height:844});
   await page.emulateMedia({reducedMotion:"reduce"});
   await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
