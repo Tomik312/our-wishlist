@@ -1,0 +1,13 @@
+--- a/private-panel/src/panel.mjs
++++ b/private-panel/src/panel.mjs
+@@ -103,8 +103,8 @@
+   function onPreview(){if(!saved())return;run(async()=>{const d=await rpc({action:'draft.preview',...ref});if(!validRef(d,ref.draftId,ref.version)||d.delivery!=='disabled'||typeof d.plainText!=='string'||d.plainText.length>4096)throw Error('invalid');
+    confirmedText=d.plainText;pvStatus.textContent='Предпросмотр подтверждён сервером. Отправки не было.';
+   },pvStatus)}
+-  function onPrepare(){if(!saved())return;run(async()=>{const d=await rpc({action:'editor.test.prepare',...ref});if(!validRef(d,ref.draftId,ref.version)||d.delivery!=='simulation-only'||d.scope!=='owner-only'||!uuid(d.previewId)||!count(d.optedInCount)||typeof d.plainText!=='string'||d.plainText.length>4096)throw Error('invalid');
+-   prepared=d;pSample.textContent=d.plainText;pCount.textContent='Подписались: '+d.optedInCount+'. Это не число доставок.';testStatus.textContent='Проверьте текст репетиции.';
++  function onPrepare(){if(!saved())return;run(async()=>{const d=await rpc({action:'editor.test.prepare',...ref});if(!validRef(d,ref.draftId,ref.version)||d.delivery!=='simulation-only'||d.scope!=='owner-only'||!uuid(d.previewId)||!(count(d.optedInCount)||(d.optedInCount===null&&d.audienceSource==='unconfigured'))||typeof d.plainText!=='string'||d.plainText.length>4096)throw Error('invalid');
++   prepared=d;pSample.textContent=d.plainText;pCount.textContent=d.optedInCount===null?'Список подписчиков не подключён. Репетиция ничего не отправит.':'Подписались: '+d.optedInCount+'. Это не число доставок.';testStatus.textContent='Проверьте текст репетиции.';
+   },testStatus)}
+   function onConfirm(){if(!saved()||!prepared)return;run(async()=>{try{const d=await rpc({action:'editor.test.confirm',...ref,previewId:prepared.previewId,intent:'mock-to-self-only'});if(d?.delivery!=='simulation-only'||d.scope!=='owner-only'||d.version!==ref.version)throw Error('invalid');
+    prepared=null;testStatus.textContent='Репетиция завершена. В Telegram ничего не отправлено.'}catch(e){if(e.status===409)prepared=null;throw e}

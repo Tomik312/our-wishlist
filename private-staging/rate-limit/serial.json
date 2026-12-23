@@ -1,0 +1,12 @@
+{
+  "kind": "synthetic PGlite serial transactions (not concurrent workers)",
+  "engine": "PostgreSQL 17.5 on aarch64-unknown-linux-gnu, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.74 (1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5), 32-bit",
+  "checks": [
+    "install rejects missing lab guard; using throwaway PGlite db with a test-only name substitution",
+    "support burst, same immutable request replay, separate accounts/actions and retry-after",
+    "denials do not consume durable admissions; burst releases naturally at rolling boundary",
+    "long rolling bucket has own ceiling; old receipt still deduplicates after quota reset",
+    "both ordinary fixture roles denied private SQL access",
+    "unsupported action and unexpected transaction isolation fail closed"
+  ]
+}
