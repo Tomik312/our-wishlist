@@ -103,6 +103,31 @@ export function runTrashScenarios(test,expect,install){
     }finally{await a.ctx.close();await b.ctx.close();}
    });
   }
+  test("returning focus refreshes an open trash after a partner restores and rearchives the same wish",async({browser})=>{
+   const fx=fixture(),oldEntry="00000000-0000-4000-8000-000000000033";
+   fx.active.delete(ITEM);fx.archive.set(oldEntry,{...original});
+   const a=await setup(browser,fx,390),b=await setup(browser,fx,1280);
+   try{
+    await openArchive(a.p);await expect(dialog(a.p)).toContainText(original.text);
+    // Keep the first device's socket marked healthy while all partner events are missed.
+    // Its mock active table correctly remains empty before and after the full cycle.
+    fx.clients.splice(fx.clients.indexOf(a.p),1);
+    await openArchive(b.p);await dialog(b.p).getByRole("button",{name:"Восстановить: "+original.text}).click();
+    await expect(dialog(b.p)).toContainText("Корзина пуста");await b.p.keyboard.press("Escape");
+    const renamed={...original,text:"Ночной пикник с друзьями"};fx.active.set(ITEM,renamed);await fx.notify("UPDATE",renamed);
+    await expect(row(b.p)).toContainText(renamed.text);await openRow(b.p);
+    await b.p.getByRole("button",{name:"В корзину",exact:true}).click();
+    await dialog(b.p).getByRole("button",{name:"Переместить",exact:true}).click();
+    await expect(row(b.p)).toHaveCount(0);expect(fx.archive.size).toBe(1);expect(fx.archive.has(oldEntry)).toBe(false);
+    await a.p.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    const restore=dialog(a.p).getByRole("button",{name:"Восстановить: "+renamed.text});
+    await expect(restore).toBeVisible();await expect(dialog(a.p)).not.toContainText(original.text);
+    // It must be possible to restore the new archive entry, not a stale receipt.
+    fx.clients.push(a.p);await restore.click();await expect(row(a.p)).toContainText(renamed.text);
+    expect(fx.archive.size).toBe(0);expect(fx.active.get(ITEM)).toEqual(renamed);
+    for(const device of [a,b])expect(await device.p.evaluate(()=>window.__ourWishlistTestState.wishWriteCount)).toBe(0);
+   }finally{await a.ctx.close();await b.ctx.close();}
+  });
   test("lost ACK, other participant restores before first retry",async({browser})=>{
    const fx=fixture({drop:true}),a=await setup(browser,fx,390),b=await setup(browser,fx,1280);
    try{

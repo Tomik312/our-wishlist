@@ -15,8 +15,10 @@
   line-height: 1.45;
 }
 
-#supportForm { display: grid; gap: 20px; min-width: 0; padding: 0; }
+#supportForm { display: grid; gap: 18px; min-width: 0; padding: 0; }
 .duet-support-field { display: grid; gap: 7px; min-width: 0; }
+.duet-support-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#supportLength { color: var(--duet-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
 .duet-support-field label { color: var(--duet-fg); font: inherit; font-size: 14px; font-weight: 650; }
 #supportForm :is(select, textarea) {
   display: block;
@@ -58,9 +60,9 @@
 #supportHelp { color: var(--duet-sub); }
 #supportStatus:not(:empty) { margin-top: 12px; color: var(--duet-fg); }
 
-.duet-support-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.duet-support-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .duet-support-actions button {
-  flex: 1 1 185px;
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 48px;
   padding: 10px 12px;
@@ -76,7 +78,8 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-#supportCopy { color: var(--duet-fg); background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+#supportCopy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--duet-sub); background: transparent; font-size: 14px; font-weight: 550; }
+#supportCopy svg { flex: none; }
 #supportForm :is(button, select):disabled { cursor: default; opacity: .65; }
 #supportForm :is(select, textarea, button):focus-visible { outline: 2px solid var(--duet-ink) !important; outline-offset: 3px; }
 @media (hover: hover) {

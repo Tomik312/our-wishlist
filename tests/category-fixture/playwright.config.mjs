@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import {defineConfig} from "@playwright/test";
 const baseURL = "http://127.0.0.1:4297";
 process.env.OWL_CATEGORY_FIXTURE = "1";
@@ -9,10 +10,10 @@ export default defineConfig({
     launchOptions: process.env.OWL_CHROMIUM_PATH ? {executablePath:process.env.OWL_CHROMIUM_PATH} : {}},
   webServer: [
     // The test target is the exact checked-in Pages artifact, not a flag-forced test build.
-    {command:"node scripts/preview-server.mjs", env:{PORT:"4297"}, cwd:new URL("../../",import.meta.url).pathname,
+    {command:"node scripts/preview-server.mjs", env:{PORT:"4297"}, cwd:fileURLToPath(new URL("../../",import.meta.url)),
       url:baseURL+"/our-wishlist/", reuseExistingServer:false},
     {command:"npm run build:react -- --outDir ../test-results/category-built-off && node scripts/preview-server.mjs test-results/category-built-off",
-      env:{VITE_OURWISHLIST_CATEGORIES:"0",PORT:"4298"}, cwd:new URL("../../",import.meta.url).pathname,
+      env:{VITE_OURWISHLIST_CATEGORIES:"0",PORT:"4298"}, cwd:fileURLToPath(new URL("../../",import.meta.url)),
       url:"http://127.0.0.1:4298/our-wishlist/", reuseExistingServer:false}
   ]
 });

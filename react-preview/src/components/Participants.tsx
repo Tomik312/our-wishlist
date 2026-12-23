@@ -45,5 +45,5 @@ export function paintParticipants(host: HTMLElement, profiles: Profile[], online
   }
   renderInRegion(host, profiles.length
     ? <>{profiles.map(profile => <Participant key={profile.user_id} profile={profile} online={online.has(profile.user_id)} known={known} />)}</>
-    : <div className="home-presence-empty">Участники появятся после подключения общего списка</div>);
+    : <div className="home-presence-empty">{connected ? "Профили участников пока недоступны." : "Здесь появятся участники общего списка."}</div>);
 }

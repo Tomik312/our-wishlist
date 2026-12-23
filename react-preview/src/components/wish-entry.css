@@ -1,0 +1,30 @@
+/* One editing surface. No outer card inside a wish card, and the submit action never steals title width. */
+#viewWishes #addWishComposer {padding:8px 0 12px;width:100%;max-width:100%;margin-inline:0;box-sizing:border-box;}
+#viewWishes #addWishComposer .wish-form-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px;min-height:44px;}
+#viewWishes #addWishComposer .duet-composer-heading,#viewWishes #wishList .wish-edit-heading {margin:0;color:var(--duet-fg);font-size:20px;line-height:1.2;letter-spacing:-.03em;font-weight:650;}
+#viewWishes #addWishComposer .wish-form-heading .add-wish-close {position:static;min-width:44px;min-height:44px;width:44px;height:44px;margin:0;padding:0;}
+#viewWishes #addWishComposer .add-form,#viewWishes #wishList .wish-edit-fields {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;margin:0;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-entry-field {display:grid;min-width:0;gap:4px;}
+#viewWishes :is(#addWishComposer,#wishList) :is(.wish-entry-field > label,.wish-entry-meta label,.wish-priority-field > span) {font-size:13px;font-weight:575;line-height:1.4;color:var(--duet-sub);}
+#viewWishes :is(#addWishComposer,#wishList) .wish-entry-field small {margin-inline-start:.35em;color:var(--duet-sub);font:inherit;font-weight:400;}
+#viewWishes #addWishComposer #wishInput,#viewWishes #wishList .wish-edit-input {width:100%;max-width:none;min-height:44px;height:44px;margin:0;padding:9px 12px;font-size:16px;box-sizing:border-box;}
+#viewWishes #addWishComposer #wishDescriptionInput,#viewWishes #wishList .wish-edit-description-input {box-sizing:border-box;width:100%;height:59px;min-height:59px;max-height:150px;padding:8px 12px;font-size:16px;line-height:1.35;resize:vertical;}
+#viewWishes #addWishComposer .wish-priority-field {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-entry-meta {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:7px 12px;min-width:0;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-entry-meta :is(.wish-category-field,.wish-plan-field){display:grid;gap:4px;min-width:0;}
+#viewWishes :is(#addWishComposer,#wishList) :is(.wish-category-field select,.wish-plan-field input,.wish-priority-field select,.wish-url-disclosure > input,.wish-price-field input){box-sizing:border-box;font-size:16px;line-height:1.35;min-height:44px;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-url-disclosure {display:block;margin:0;border:0;border-top:1px solid var(--duet-line);border-radius:0;padding:2px 0 0;min-width:0;background:transparent;box-shadow:none;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-url-disclosure > summary {display:flex;align-items:center;gap:7px;min-height:44px;padding:2px 0;list-style:none;color:var(--duet-ink);font-weight:550;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-url-disclosure > summary > svg:last-child{margin-inline-start:auto;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-url-disclosure[open]{padding-bottom:4px;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-field-feedback{grid-column:1/-1;color:var(--duet-ink);font-weight:500;font-family:inherit;font-size:13px;line-height:1.4;margin:3px 0 0;}
+#viewWishes :is(#addWishComposer,#wishList) [aria-invalid=true]{border-color:var(--duet-ink);}
+#viewWishes #wishList .wish.is-editing {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;padding-block:12px;}
+#viewWishes #wishList .wish.is-editing > .check-button{display:none;}
+#viewWishes #wishList .wish.is-editing > :is(.wish-edit-fields,.wish-edit-actions){grid-column:1;grid-row:auto;width:100%;min-width:0;}
+#viewWishes #wishList .wish-edit-heading{margin:0 0 2px;font-size:18px;}
+#viewWishes :is(#addWishComposer,#wishList) .wish-entry-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px;margin:0;}
+#viewWishes #addWishComposer .wish-entry-actions .add-button,#viewWishes #wishList .wish-entry-actions .wish-edit-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;width:auto;height:auto;max-width:100%;min-height:44px;min-width:44px;margin:0;padding:8px 15px;border-radius:22px;font:600 14px/1.3 system-ui;}
+#viewWishes #addWishComposer .wish-entry-actions .add-button span{font-size:15px;line-height:1;}
+#viewWishes #addWishComposer .wish-submit-label{font:inherit;}
+#viewWishes #wishList .wish-entry-actions .cancel{font-weight:500;}

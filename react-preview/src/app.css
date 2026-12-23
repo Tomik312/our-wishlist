@@ -617,21 +617,6 @@
 
     [hidden] { display: none !important; }
 
-    .sparkle-layer {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 20;
-    }
-
-    .sparkle {
-      position: absolute;
-      font-size: 19px;
-      animation: float-up .85s ease-out forwards;
-      will-change: transform, opacity;
-    }
-
     .toast {
       position: fixed;
       left: 50%;
@@ -743,12 +728,6 @@
     @keyframes card-in {
       from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes float-up {
-      0% { opacity: 0; transform: translate(0, 8px) scale(.65) rotate(-12deg); }
-      20% { opacity: 1; }
-      100% { opacity: 0; transform: translate(var(--drift), -75px) scale(1.15) rotate(18deg); }
     }
 
     @media (max-width: 380px) {
@@ -1743,16 +1722,9 @@
 
     .app-view { width: 100%; }
     @media (prefers-reduced-motion: no-preference) {
-      .app-view:not([hidden]) > :is(.premium-hero, .page-heading) {
-        animation: view-heading-in .20s cubic-bezier(.2,.8,.2,1);
-      }
       #viewWishes .wish.is-editing > :is(.wish-edit-fields, .wish-edit-actions) {
         animation: wish-editor-in .15s ease-out;
       }
-    }
-    @keyframes view-heading-in {
-      from { opacity: .72; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
     }
     @keyframes wish-editor-in {
       from { opacity: .72; }
@@ -6486,15 +6458,6 @@
     }
     #viewWishes .wish { touch-action: pan-y pinch-zoom; }
     #viewWishes .wish.is-swiping .wish-content { translate: var(--wish-swipe-shift, 0) 0; }
-    #viewWishes .wish.just-completed .check-button {
-      animation: wish-check-complete .3s cubic-bezier(.2,.8,.2,1) both;
-    }
-    @keyframes wish-check-complete {
-      0% { transform: scale(.86); }
-      60% { transform: scale(1.09); }
-      100% { transform: scale(1); }
-    }
-
     @media (max-width: 760px) {
       #wishlistSection > .wish-progress { margin-bottom: 8px; }
       #viewWishes .wish-progress .progress-note { font-size: 10.5px; }
@@ -6514,9 +6477,6 @@
       #viewWishes .wish-progress .progress-fill,
       #viewWishes .wish .check-button {
         transition: none !important;
-      }
-      #viewWishes .wish.just-completed .check-button {
-        animation: none !important;
       }
       #viewWishes .wish.is-swiping .wish-content { translate: none; }
     }
@@ -7525,12 +7485,12 @@
        Long lists retain every native row and action; the browser skips offscreen layout. */
     /* The legacy card-in retains a transform after it ends. Don't start that
        animation on every offscreen row after mount, sort or filter. A newly
-       saved wish still animates its content, and completed wishes keep their pulse. */
-    #viewWishes #wishList > .wish:nth-child(n + 31):not(.wish-arriving, .just-completed) {
+       saved wish still animates its content. Completion only decorates the check. */
+    #viewWishes #wishList > .wish:nth-child(n + 31) {
       animation: none;
     }
     @supports (content-visibility: auto) and (contain-intrinsic-block-size: auto 64px) {
-      #wishList > .wish:nth-child(n + 31):not(:focus-within, .menu-open, .is-editing, .just-completed, [data-preview-target]) {
+      #wishList > .wish:nth-child(n + 31):not(:focus-within, .menu-open, .is-editing, [data-preview-target]) {
         content-visibility: auto;
         contain-intrinsic-block-size: auto 64px;
       }
@@ -8365,51 +8325,12 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       filter: brightness(1.035);
     }
 
-    /* The completed card settles with one gentle pulse; the heart already has its own pop. */
-    #viewWishes .wish.just-completed {
-      animation: wish-card-celebrate .46s cubic-bezier(.2,.8,.25,1) both;
-    }
-    @keyframes wish-card-celebrate {
-      0% { transform: scale(.991); }
-      46% { transform: scale(1.007); }
-      100% { transform: scale(1); }
-    }
-
     /* Only the newly saved card's content moves. The layout and action buttons stay put. */
     #viewWishes .wish-arriving { animation: wish-arrive .24s cubic-bezier(.2,.8,.25,1) both; }
     @keyframes wish-arrive {
       from { opacity: .64; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
-
-    .celebration-particle {
-      position: absolute;
-      display: grid;
-      place-items: center;
-      color: #d77f9f;
-      font-size: 17px;
-      line-height: 1;
-      text-shadow: 0 2px 8px rgba(193,103,140,.18);
-      opacity: 0;
-      transform: translate(-50%,-50%) scale(.55);
-      will-change: transform, opacity;
-      animation: wish-petal-burst .62s cubic-bezier(.15,.72,.24,1) forwards;
-    }
-    .celebration-particle:nth-child(3n + 1) { color: #d27d9d; }
-    .celebration-particle:nth-child(3n + 2) { color: #c29ac7; font-size: 14px; }
-    .celebration-particle:nth-child(3n) { color: #e0a78e; font-size: 12px; }
-    @keyframes wish-petal-burst {
-      0% { opacity: 0; transform: translate(-50%,-50%) scale(.5) rotate(0deg); }
-      22% { opacity: 1; }
-      100% {
-        opacity: 0;
-        transform: translate(calc(-50% + var(--burst-x)),calc(-50% + var(--burst-y))) scale(.72) rotate(var(--burst-rotation));
-      }
-    }
-
-    html[data-theme="dark"] .celebration-particle { color: #efa5c2; text-shadow: 0 2px 9px rgba(239,165,194,.2); }
-    html[data-theme="dark"] .celebration-particle:nth-child(3n + 2) { color: #c9a8d7; }
-    html[data-theme="dark"] .celebration-particle:nth-child(3n) { color: #e5b39a; }
 
     @media (max-width: 760px), (pointer: coarse) {
       /* Two small animated layers maximum on touch devices. */
@@ -8419,13 +8340,10 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       .garden-petal { display: none; }
       .garden-glow,
       .garden-petal,
-      #viewWishes .wish.just-completed,
-      #viewWishes .wish-arriving,
-      .celebration-particle {
+      #viewWishes .wish-arriving {
         animation: none !important;
         will-change: auto !important;
       }
-      #viewWishes .wish.just-completed { transform: none !important; }
       #appShell .sidebar-link:active,
       #appShell .theme-toggle:active,
       #appShell .onboarding-help:active,

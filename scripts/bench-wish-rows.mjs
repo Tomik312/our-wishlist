@@ -45,7 +45,7 @@ try {
         const items = Array.from({ length:n }, (_, i) => ({ id:i, text:"Желание " + i,
           description: i % 3 === 0 ? "Описание желания " + i : "", done:i % 5 === 0, priority:1 + i % 3 }));
         const render = () => paint(host, { kind:"rows", rows:items.map(wish => ({
-          wish, editing:false, pending:false, completed:false, url:""
+          wish, editing:false, pending:false, url:""
         })), actions:{ ...actions } });
         window.menuRenders = 0; render();
         if (counted && window.menuRenders !== n) throw Error("Instrumentation failed to count mounted menus: " + window.menuRenders);

@@ -7,7 +7,10 @@ import "./duet-sidebar.css";
 import "./duet-connection.css";
 import "./duet-support.css";
 import "./duet-wishes.css";
+import "./duet-home-editorial.css";
+import "./components/wish-entry.css";
 import "./duet-guidance.css";
+import "./completion-feedback.css";
 
 const host = document.getElementById("react-root");
 if (!host) throw new Error("Missing OurWishlist React entry point");

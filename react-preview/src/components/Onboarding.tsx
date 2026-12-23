@@ -5,7 +5,8 @@ const stepMarks = ["leaf", "users", "heartPlus", "flag", "check"] as const;
 
 export function Onboarding() {
   const { coach } = useExperience();
-  const last = coach.index === coach.total - 1;
+  const stepCount = coach.total - 1;
+  const last = coach.index === stepCount;
   return <div className="onboarding-overlay is-intro" id="onboardingOverlay" data-shows-add={coach.open && coach.index === 2 ? "" : undefined} hidden={!coach.open} aria-hidden={!coach.open}>
     <div className="onboarding-dim" aria-hidden="true" />
     <div className="onboarding-spotlight" id="onboardingSpotlight" aria-hidden="true" />
@@ -29,11 +30,9 @@ export function Onboarding() {
         <p className="onboarding-description" id="onboardingDescription">{coach.description}</p>
         <div className="onboarding-progress-row">
           <span className="onboarding-counter" id="onboardingCounter">
-            {coach.index === 0 ? "Добро пожаловать" : "Знакомство · " + coach.index + " из " + (coach.total - 1)}
+            {coach.index === 0 ? `${stepCount} шага` : `Шаг ${coach.index} из ${stepCount}`}
           </span>
-          <div className="onboarding-progress" id="onboardingProgress" aria-hidden="true">
-            {Array.from({ length: coach.total }, (_, i) => <span className={i <= coach.index ? "is-complete" : undefined} key={i} />)}
-          </div>
+          <progress id="onboardingProgress" max={stepCount} value={coach.index} aria-hidden="true" />
         </div>
       </div>
       <div className="onboarding-footer">

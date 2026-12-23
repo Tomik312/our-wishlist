@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { openSharedAccess, screenProps, useScreen } from "../navigation";
+import { navigationProps, openSharedAccess, screenProps, useScreen } from "../navigation";
 import { useRoomUi } from "../room-ui";
 import { categories, normalizeCategory } from "../wish-categories";
 import { collectMemories, memoryRevision, openMemory, readMemories, subscribeMemories, type Memory } from "../wish-memories";
@@ -8,6 +8,13 @@ import { WishCover } from "./WishCover";
 import "./memories.css";
 
 const pageSize = 12;
+// An open folio, not a photograph or a suggestion that photos have been uploaded.
+function AlbumMark() {
+  return <svg aria-hidden="true" focusable="false" width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 8c8-2 17 0 24 5 7-5 16-7 24-5v24c-9-2-17 0-24 5-7-5-15-7-24-5zM28 13v24"/>
+    <path d="M17 25s-6-4-6-7a3 3 0 0 1 5.4-1.6A3 3 0 0 1 22 18c0 3-5 7-5 7Z"/><path opacity=".6" d="m35 18 10-2m-10 8 7-2"/>
+  </svg>;
+}
 function Album({ entries }: { entries: Memory[] }) {
   const [limit, setLimit] = useState(pageSize);
   const list = useRef<HTMLUListElement>(null);
@@ -37,8 +44,9 @@ function Album({ entries }: { entries: Memory[] }) {
     if (index != null) list.current?.children[index]?.querySelector("button")?.focus();
   }, [limit]);
   if (!entries.length) return <div className="memory-note">
-    <DuetIcon name="heart" size={26}/><h2>Пока чистая страница</h2>
-    <p>Когда исполните желание, отметьте его галочкой. Оно появится здесь.</p>
+    <AlbumMark/><h2>Пока чистая страница</h2>
+    <p>Отметьте исполненное желание галочкой, и оно появится в этом альбоме.</p>
+    <button className="memory-more" type="button" onClick={navigationProps("wishes","memories").onClick}>К желаниям</button>
   </div>;
   return <>
     <div className="memory-index"><strong>Исполнено: {entries.length}</strong><span>По алфавиту</span></div>
@@ -67,7 +75,7 @@ function MemoryBody() {
   const entries = useMemo(() => ready ? collectMemories(rows) : [], [revision, ready, rows]);
   if (ready) return <Album key={session} entries={entries}/>;
   if (pending || phase === "loading") return <p className="memory-note" role="status">Открываем общий список…</p>;
-  return <div className="memory-note"><DuetIcon name="heart" size={26}/><h2>Ваш альбом для двоих</h2>
+  return <div className="memory-note"><AlbumMark/><h2>Ваш альбом для двоих</h2>
     <p>{phase === "error" ? "Не удалось загрузить список. Проверьте подключение." : "Подключите общий список, чтобы увидеть исполненные желания."}</p>
     <button className="memory-more" type="button" onClick={openSharedAccess}>Общий доступ</button></div>;
 }

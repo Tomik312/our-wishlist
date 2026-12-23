@@ -1,3 +1,4 @@
+import { indicateConfirmedWish } from "./completion-feedback";
 import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
 import { isPlanDay,missingPlanColumn } from "./wish-plans";
@@ -17,6 +18,7 @@ import { bindSupportTransport } from "./support-transport";
 import { bindMemories, notifyMemories } from "./wish-memories";
 import { bindDashboard, updateDashboard } from "./dashboard";
 import { bindWishComposer, bindWishIdeas } from "./composer-transport";
+import { offerInvite } from "./room-invite";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
 import { compareWishes, summarizeWishes } from "./wish-order";
@@ -44,7 +46,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         list: $("wishList"), count: $("progressCount"), fill: $("progressFill"),
         track: $("progressTrack"), note: $("progressNote"), form: $("addForm"),
         input: $("wishInput"), descriptionInput: $("wishDescriptionInput"), priorityInput: $("wishPriorityInput"), wishUrlInput: $("wishUrlInput"), wishUrlDisclosure: $("wishUrlDisclosure"),
-        sparkles: $("sparkleLayer"), toast: $("toast"), networkStatus: $("networkStatus"),
+        toast: $("toast"), networkStatus: $("networkStatus"),
         status: $("connectionStatus"), help: $("connectionHelp"),
         actions: $("connectionActions"), create: $("createRoomButton"),
         join: $("joinRoomButton"), inviteInput: $("inviteInput"),
@@ -107,8 +109,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (sidebarBackdrop) sidebarBackdrop.inert = false;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "true");
         syncSidebarAccessibility();
-        const firstLink = appSidebar && appSidebar.querySelector(".sidebar-link");
-        if (firstLink) firstLink.focus();
+        const currentLink = appSidebar?.querySelector('.sidebar-link[aria-current="page"]') ?? appSidebar?.querySelector(".sidebar-link");
+        currentLink?.focus();
       }
 
       function isAppInactive() {
@@ -258,7 +260,16 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         });
         if (restoreFocus && activeOwner) {
           const summary = activeOwner.querySelector(":scope > summary");
-          if (summary) summary.focus({ preventScroll: true });
+          if (summary) {
+            summary.focus({ preventScroll: true });
+            // The inline panel can span several screens. Only scroll when its trigger is obscured.
+            if (activeOwner === wishlistTools) {
+              const r = summary.getBoundingClientRect();
+              if (!summary.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) {
+                summary.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+              }
+            }
+          }
         }
       }
 
@@ -381,7 +392,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let disconnectBusy = false;
       const pendingWishActions = new Set();
       const pendingDeletes = new Map();
-      const recentlyCompletedWishIds = new Set();
       let suggestedDraft = "";
       let editingWishId = null;
       let editingBaseline = null;
@@ -412,6 +422,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         },true);
       }
       let listLoadSequence = 0;
+      let activePriorityWrites = 0;
+      let settledPriorityWrites = 0;
       let fullSyncVersion = 0;
       let needsFullSync = true;
       function requireFullSync() {
@@ -440,27 +452,27 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       };
       const onboardingSteps = [
         {
-          icon: "✿", kicker: "РАДЫ ВАС ВИДЕТЬ", title: "Мечты становятся ближе вместе",
-          description: "OurWishlist — место для идей, планов и маленьких радостей. За минуту покажем, как собрать желания, следить за ними и делиться ими.",
+          icon: "✿", kicker: "Знакомство", title: "Мечты становятся ближе вместе",
+          description: "Соберите желания в общем списке и отмечайте то, что уже сбылось. Покажем, с чего начать.",
           view: "wishes", target: null
         },
         {
-          icon: "♡", kicker: "ШАГ 1 · ОБЩИЙ СПИСОК", title: "Начните с общего пространства",
+          icon: "♡", kicker: "Общий список", title: "Начните с общего пространства",
           description: "Создайте новый список или введите код приглашения. После подключения желания и изменения будут синхронизироваться у обоих участников.",
           view: "connection", target: "connection"
         },
         {
-          icon: "✧", kicker: "ШАГ 2 · ДОБАВЛЯЙТЕ МЕЧТЫ", title: "Записывайте всё, чего хочется",
+          icon: "✧", kicker: "Новое желание", title: "Записывайте всё, чего хочется",
           description: "Нажмите «Добавить» внизу по центру и укажите название. При желании добавьте описание или ссылку и сразу выберите приоритет.",
           view: "wishes", target: "#addWishToggle"
         },
         {
-          icon: "✿", kicker: "ШАГ 3 · ВАЖНОЕ В ПЕРВУЮ ОЧЕРЕДЬ", title: "Выделяйте самые желанные идеи",
+          icon: "✿", kicker: "Приоритет", title: "Выделяйте самые желанные идеи",
           description: "В меню ⋯ на карточке можно изменить приоритет, отредактировать или удалить желание. Поиск и сортировка помогут быстро найти нужное.",
           view: "wishes", target: "priority"
         },
         {
-          icon: "❀", kicker: "ШАГ 4 · ОТМЕЧАЙТЕ МОМЕНТЫ", title: "Смотрите, как мечты сбываются",
+          icon: "❀", kicker: "Прогресс", title: "Смотрите, как мечты сбываются",
           description: "Полоса показывает, сколько желаний уже исполнилось. Чтобы отметить следующее, нажмите галочку слева на его карточке.",
           view: "wishes", target: "#wishProgress"
         }
@@ -720,6 +732,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         (submitGlyph || elements.submit).textContent = addBusy ? "…" : phase === "verify" ? "↻" : "✓";
         const label = addBusy ? (phase === "verify" ? "Проверяем сохранение" : "Добавляем желание")
           : prompt?.[0] || "Добавить желание";
+        const caption = elements.submit.querySelector(".wish-submit-label");
+        if (caption) caption.textContent = addBusy ? (phase === "verify" ? "Проверяем…" : "Добавляем…") : prompt?.[0] || "Добавить";
         elements.submit.setAttribute("aria-label", label);
         elements.submit.title = label;
         if (prompt) elements.submit.setAttribute("aria-describedby", "wishRoomHint");
@@ -773,14 +787,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function updateConnectionUI(connected) {
+        if (connected) elements.inviteInput.value = ""; // An accepted room code is not a new join draft.
         if (!roomProfiles.length) renderParticipants();
         updateRoomUi({
           status: connected ? "Подключено 💗" : "Не подключено",
           phase: connected ? "connected" : "idle",
           hint: connected
             ? "Это общий список. Изменения будут видны обоим участникам."
-            : "Создай общий список и отправь код приглашения второму человеку.",
-          connected, code: connected ? inviteCode || "" : "", exitOpen: false
+            : "Создай список для двоих или войди по коду партнёра.",
+          connected, code: connected ? inviteCode || "" : "", exitOpen: false, actionError: null, inviteOutcome: "none"
         });
         updateActionButtons();
       }
@@ -829,37 +844,6 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function updateProgress() {
         updateDashboard(summarizeWishes(wishes));
-      }
-
-      function sparkleAt(targetOrRect) {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.visibilityState === "hidden") return;
-        const rect = targetOrRect && typeof targetOrRect.getBoundingClientRect === "function"
-          ? targetOrRect.getBoundingClientRect()
-          : targetOrRect;
-        if (!rect || !rect.width || !rect.height) return;
-        const compact = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
-        const symbols = compact ? ["✿", "✧", "♡", "❀"] : ["✿", "✧", "♡", "✽", "❀", "✦", "·"];
-        const radii = [38, 48, 42, 52, 36, 47, 40];
-        const burst = document.createDocumentFragment();
-        const particles = [];
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        symbols.forEach((symbol, index) => {
-          const angle = (Math.PI * 2 * index / symbols.length) - Math.PI / 2;
-          const particle = document.createElement("span");
-          particle.className = "celebration-particle";
-          particle.textContent = symbol;
-          particle.style.left = centerX + "px";
-          particle.style.top = centerY + "px";
-          particle.style.setProperty("--burst-x", (Math.cos(angle) * radii[index]) + "px");
-          particle.style.setProperty("--burst-y", (Math.sin(angle) * radii[index]) + "px");
-          particle.style.setProperty("--burst-rotation", ((index % 2 ? 1 : -1) * (22 + index * 7)) + "deg");
-          burst.appendChild(particle);
-          particles.push(particle);
-          particle.addEventListener("animationend", () => particle.remove(), { once: true });
-        });
-        elements.sparkles.appendChild(burst);
-        window.setTimeout(() => particles.forEach(particle => particle.remove()), 780);
       }
 
       function updateFilterControls() {
@@ -920,8 +904,17 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (!wishes.length) {
           elements.searchStatus.textContent = searchTerm ? "Найдено: 0" : "";
           paintWishList(elements.list, {
-            kind: "empty", initial: true, icon: "🌷", title: "Пока пусто…",
-            message: "Добавьте желание, которое хотите исполнить вместе."
+            kind: "empty", initial: true, icon: "pencil", title: "С чего начнём?",
+            message: "Запишите первое желание для двоих или выберите готовую идею.",
+            actionLabel: "Подобрать идею", act: () => {
+              // Reuse the native tools panel; no duplicate picker, new route or write.
+              if (!wishlistTools) return;
+              wishlistTools.open = true;
+              syncWishlistToolsPopover();
+              const draw = $("wishIdeaNext");
+              draw?.focus();
+              if (!$("wishIdeaPreview")?.textContent) draw?.click();
+            }
           });
           updateProgress();
           return;
@@ -940,12 +933,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (!visibleWishes.length) {
           paintWishList(elements.list, {
             kind: "empty", initial: false,
-            icon: searchTerm ? "🔎" : (activeWishFilter === "active" ? "🎉" : "🌱"),
-            title: activeCategory !== "all" && !searchTerm ? "Нет желаний в этой выборке" : searchTerm ? "Ничего не найдено"
-              : (activeWishFilter === "active" ? "Все желания уже выполнены!" : "Пока нет выполненных желаний"),
-            message: activeCategory !== "all" && !searchTerm ? "Выбери другую категорию или сбрось фильтр." : searchTerm ? "Попробуй изменить запрос или переключить фильтр."
-              : (activeWishFilter === "active" ? "Можно добавить новую мечту или посмотреть выполненные."
-                : "Отмечайте желания галочкой, когда они исполнятся.")
+            icon: searchTerm ? "search" : activeCategory !== "all" ? "sliders" : "check",
+            title: searchTerm ? "Ничего не найдено" : activeCategory !== "all" ? "Нет желаний в этой выборке"
+              : activeWishFilter === "active" ? "Все желания уже выполнены!" : "Пока нет выполненных желаний",
+            message: searchTerm ? "Список на месте. Попробуйте другое слово или вернитесь ко всем желаниям."
+              : activeCategory !== "all" ? "Здесь появятся желания этой категории, которые подходят под выбранный фильтр."
+              : activeWishFilter === "active" ? "Можно вернуться ко всему списку и вспомнить, что вы уже сделали."
+              : "Здесь останутся желания, которые вы отметите как исполненные.",
+            actionLabel: "Показать все желания", act: () => showWishes("all")
           });
           updateProgress();
           return;
@@ -956,8 +951,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             wish,
             editing: editingWishId === wish.id,
             pending: pendingWishActions.has(wish.id),
-            completed: recentlyCompletedWishIds.has(wish.id),
-            url: normalizeWishUrl(wish.url) || ""
+            url: wish.url || ""
           })),
           actions: {
             toggle: toggleWish, edit: startEditingWish, save: saveWishEdit, cancel: cancelEditingWish,
@@ -1139,6 +1133,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const session = roomSession;
         if (!requestedRoomId || (quiet && (isAppInactive() || editingWishId || pendingWishActions.size))) return false;
         const requestSequence = ++listLoadSequence;
+        const priorityRevision = settledPriorityWrites;
         // Deletes started after this point invalidate this request. A read started
         // during a delete may still contain that row, even if its ACK arrives first.
         const excludedIds = new Set();
@@ -1162,6 +1157,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             const projection = base + (plans ? ", planned_for" : "") + (withPrice ? ", estimated_price_kopecks" : "");
             const result = await project(projection);
             if (!current()) return false;
+            // An overlapping full read may predate an optimistic priority write.
+            // Preserve newer state even if the device missed its own Realtime echo.
+            if (activePriorityWrites || priorityRevision !== settledPriorityWrites) {
+              requireFullSync();
+              return false;
+            }
             if (!result.error) { data=result.data; break; }
             if (withPrice && missingPriceColumn(result.error)) { withPrice=false; priceMissingInSession=true; continue; }
             if (plans && missingPlanColumn(result.error)) { plans=false; planMissingInSession=true; continue; }
@@ -1269,8 +1270,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function startDeletionSync() {
         if (deletionSyncTimer !== null) clearInterval(deletionSyncTimer);
+        // The verified initial read just finished. Reconcile at SUBSCRIBED to cover
+        // the handshake gap; the timer still reconciles if the channel never connects.
         deletionSyncTimer = setInterval(syncDeletedWishes, DELETE_SYNC_INTERVAL_MS);
-        syncDeletedWishes();
       }
 
       // Telegram can suspend a still-visible WebView without disconnecting Realtime.
@@ -1302,7 +1304,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         telegram.onEvent("activated", syncAppActivity);
         telegram.onEvent("deactivated", syncAppActivity);
       }
-      window.addEventListener("focus", syncDeletedWishes);
+      window.addEventListener("focus", () => {
+        if (isAppInactive()) return;
+        // A restore followed by another move leaves the same active IDs but a new archive receipt.
+        // Revalidate the open sheet on return, not on every healthy background ID scan.
+        if (trashBuild) trash.changed();
+        void syncDeletedWishes();
+      });
 
       async function subscribeToRoom() {
         const requestedRoomId = roomId;
@@ -1545,13 +1553,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         updateRoomUi({ hint: "Ты вышел из общего режима на этом устройстве. Сам список и желания сохранены — можно создать новый список или подключиться к другому." });
         disconnectBusy = false;
         updateActionButtons();
-        elements.create.focus();
+        (elements.create.disabled ? $("connectionHeading") : elements.create).focus();
         showToast("Ты вышел из общего режима. Список сохранён.");
         return true;
       }
 
       async function createRoom() {
         if (!appReady || busy || disconnectBusy) return;
+        updateRoomUi({ actionError: null });
         setBusy(true, "create");
         try {
           await ensureSignedIn();
@@ -1578,7 +1587,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             : "Общий список создан! Отправь код второму человеку 💌");
         } catch (error) {
           console.error(error);
-          showToast("Не получилось создать список: " + getFriendlyError(error, "Проверь подключение и попробуй снова."));
+          updateRoomUi({ actionError: {action:"create", message:getFriendlyError(error, "Не удалось создать список. Попробуй ещё раз.")} });
         } finally {
           setBusy(false);
         }
@@ -1591,6 +1600,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           showToast("Введи код приглашения");
           return;
         }
+        updateRoomUi({ actionError: null });
         setBusy(true, "join");
         try {
           await ensureSignedIn();
@@ -1605,7 +1615,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           showToast("Ты подключён(а) к общему списку 💗");
         } catch (error) {
           console.error(error);
-          showToast("Не удалось войти: " + getFriendlyError(error, "Проверь код и подключение."));
+          updateRoomUi({ actionError: {action:"join", message:getFriendlyError(error, "Не удалось войти. Проверь код и подключение.")} });
         } finally {
           setBusy(false);
         }
@@ -1745,30 +1755,38 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (previousPriority === nextPriority) return;
 
         const targetRoomId = roomId;
+        const session = roomSession;
+        const notMatched = new Error("Приоритет уже изменился или желание недоступно. Проверь список.");
         pendingWishActions.add(id);
         wish.priority = nextPriority;
         render();
 
         try {
-          const { data: updatedRow, error } = await supabaseClient
-            .from("wishlist_items")
-            .update({ priority: nextPriority })
-            .eq("id", id)
-            .eq("room_id", targetRoomId)
-            .select("id")
-            .maybeSingle();
-          if (error) throw error;
-          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
+          let write = supabaseClient.from("wishlist_items").update({ priority: nextPriority })
+            .eq("id", id).eq("room_id", targetRoomId);
+          // Normal priority is 2; clients have always displayed legacy NULL as 2.
+          write = previousPriority === 2 ? write.or("priority.eq.2,priority.is.null") : write.eq("priority", previousPriority);
+          activePriorityWrites++;
+          try {
+            const { data, error } = await write.select("id").maybeSingle();
+            if (error) throw error;
+            if (!data) throw notMatched;
+          } finally {
+            activePriorityWrites--;
+            settledPriorityWrites++;
+          }
+          if (session !== roomSession) return;
           showToast("Приоритет изменён");
         } catch (error) {
-          console.error(error);
-          if (roomId === targetRoomId) {
+          if (error !== notMatched) console.error(error);
+          if (session === roomSession) {
             const currentWish = wishes.find(item => item.id === id);
-            if (currentWish && Number(currentWish.priority) === nextPriority) {
+            if (currentWish === wish && currentWish.priority === nextPriority) {
               currentWish.priority = previousPriority;
               render();
             }
-            showToast("Не удалось изменить приоритет: " + getFriendlyError(error, "Попробуй ещё раз."));
+            showToast(error === notMatched ? notMatched.message : "Не удалось изменить приоритет: " + getFriendlyError(error, "Попробуй ещё раз."));
+            requireFullSync(); // A failed refresh must not degrade to ID-only polling.
             try {
               await loadRoomItems();
             } catch (refreshError) {
@@ -1777,7 +1795,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           }
         } finally {
           pendingWishActions.delete(id);
-          if (roomId === targetRoomId) render();
+          if (session === roomSession) render();
         }
       }
 
@@ -1850,15 +1868,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const wish = wishes.find(item => item.id === id);
         if (!wish || pendingWishActions.has(id)) return;
         const targetRoomId = roomId;
+        const session = roomSession;
         const nextDone = !wish.done;
-        const originButton = nextDone
-          ? Array.from(elements.list.querySelectorAll(".wish"))
-              .find(row => row.dataset.wishId === String(id))?.querySelector(".check-button")
-          : null;
-        const completionOrigin = originButton ? (() => {
-          const rect = originButton.getBoundingClientRect();
-          return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-        })() : null;
+        const notMatched = new Error("Желание уже удалено или изменено. Обнови список.");
         let changeSaved = false;
         pendingWishActions.add(id);
         render();
@@ -1868,10 +1880,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             .update({ done: nextDone })
             .eq("id", id)
             .eq("room_id", targetRoomId)
+            .eq("done", !nextDone) // Only the participant who changed state sends the notification.
             .select("id")
             .maybeSingle();
           if (error) throw error;
-          if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
+          if (session !== roomSession) return;
+          if (!updatedRow) throw notMatched;
           changeSaved = true;
           // Apply the acknowledgement only if Realtime hasn't already replaced the row.
           if (roomId === targetRoomId && wishes.find(item => item.id === id) === wish) wish.done = nextDone;
@@ -1883,37 +1897,37 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             refreshFailed = true;
             console.error("Изменение сохранено, но список не удалось обновить:", refreshError);
           }
+          if (session !== roomSession) return;
           void notifyRoom(nextDone ? "completed_wish" : "reopened_wish", wish.text);
           showToast(refreshFailed
             ? "Изменение сохранено. Список обновится при следующем открытии."
             : (nextDone ? "Желание отмечено выполненным 💗" : "Отметка снята"));
         } catch (error) {
-          console.error(error);
-          if (roomId === targetRoomId) {
-            try {
-              await loadRoomItems();
-            } catch (refreshError) {
-              console.warn("Не удалось сверить желание после ошибки изменения:", refreshError);
-            }
+          if (session !== roomSession) return;
+          if (error !== notMatched) console.error(error);
+          requireFullSync();
+          let refreshed = false;
+          try {
+            refreshed = await loadRoomItems();
+          } catch (refreshError) {
+            console.warn("Не удалось сверить желание после ошибки изменения:", refreshError);
+          }
+          if (session !== roomSession) return;
+          if (error === notMatched && refreshed && wishes.some(item => item.id === id && item.done === nextDone)) {
+            showToast(nextDone ? "Желание уже отмечено выполненным" : "Отметка уже снята");
+            return;
           }
           showToast("Не удалось изменить желание: " + getFriendlyError(error, "Попробуй ещё раз."));
         } finally {
           pendingWishActions.delete(id);
           const celebrate = roomId === targetRoomId && changeSaved && nextDone
             && wishes.some(item => item.id === id && item.done);
-          if (celebrate) recentlyCompletedWishIds.add(id);
           render();
-          if (celebrate) {
-            sparkleAt(completionOrigin);
+          if (celebrate && !document.hidden && !appViews.wishes.hidden && telegram?.isActive !== false) {
+            indicateConfirmedWish(elements.list, id);
             try { telegram?.HapticFeedback?.notificationOccurred?.("success"); } catch (_) {
               // Unsupported Telegram versions must never affect saved changes.
             }
-            window.setTimeout(() => {
-              recentlyCompletedWishIds.delete(id);
-              const animatedRow = Array.from(elements.list.querySelectorAll(".wish.just-completed"))
-                .find(row => row.dataset.wishId === String(id));
-              if (animatedRow) animatedRow.classList.remove("just-completed");
-            }, 920);
           }
         }
       }
@@ -2156,11 +2170,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       });
 
       bindRoomActions({
-        create: createRoom, join: joinRoom, copy: copyInvite, share: shareInvite,
+        create: createRoom, join: joinRoom, copy: () => handleInvitation("copy"), share: () => handleInvitation("share"),
         requestExit() {
           if (!roomId || disconnectBusy || busy) return;
           updateRoomUi({ exitOpen: true });
-          elements.confirmExitRoom.focus();
+          elements.cancelExitRoom.focus();
         },
         cancelExit() {
           if (disconnectBusy) return;
@@ -2170,62 +2184,17 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         exit: disconnectFromRoom
       });
 
-      function buildInviteMessage(code) {
-        return [
-          "Давай вести общий список желаний вместе в OurWishlist 💗",
-          "",
-          "Открой Telegram-бота и нажми «Открыть наш вишлист»:",
-          "https://t.me/OurWishlist812Bot",
-          "",
-          "Код приглашения:",
-          code,
-          "",
-          "Введи его в приложении, чтобы присоединиться. Будем вместе добавлять желания и отмечать исполненные."
-        ].join("\n");
-      }
-
-      async function shareInvite() {
+      async function handleInvitation(mode) {
         if (!appReady || busy || copyBusy || shareBusy || !inviteCode) return;
-        shareBusy = true;
-        updateActionButtons();
-        const inviteMessage = buildInviteMessage(inviteCode);
-        try {
-          if (typeof navigator.share === "function") {
-            await navigator.share({ title: "Приглашение в OurWishlist 💗", text: inviteMessage });
-            showToast("Приглашение готово к отправке 💌");
-          } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(inviteMessage);
-            showToast("Текст приглашения скопирован");
-          } else {
-            showToast("Код приглашения: " + inviteCode);
-          }
-        } catch (error) {
-          if (error && error.name === "AbortError") return;
-          try {
-            if (!navigator.clipboard || !navigator.clipboard.writeText) throw error;
-            await navigator.clipboard.writeText(inviteMessage);
-            showToast("Приглашение скопировано");
-          } catch (_) {
-            showToast("Не удалось поделиться. Код: " + inviteCode);
-          }
-        } finally {
-          shareBusy = false;
-          updateActionButtons();
-        }
-      }
-
-      async function copyInvite() {
-        if (!appReady || busy || copyBusy || !inviteCode) return;
-        copyBusy = true;
+        const code = inviteCode, session = roomSession;
+        if (mode === "share") shareBusy = true; else copyBusy = true;
+        updateRoomUi({ inviteOutcome: "none" });
         updateActionButtons();
         try {
-          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
-          await navigator.clipboard.writeText(inviteCode);
-          showToast("Код скопирован");
-        } catch (_) {
-          showToast("Не удалось скопировать. Код: " + inviteCode);
+          const outcome = await offerInvite(mode, code, navigator);
+          if (session === roomSession && inviteCode === code) updateRoomUi({ inviteOutcome: outcome });
         } finally {
-          copyBusy = false;
+          if (mode === "share") shareBusy = false; else copyBusy = false;
           updateActionButtons();
         }
       }
