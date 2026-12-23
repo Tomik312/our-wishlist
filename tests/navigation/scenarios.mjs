@@ -10,11 +10,25 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
         const drawer = page.locator("#appSidebar"), toggle = page.locator("#sidebarToggle");
         if(touch) await toggle.tap();
         const support = drawer.locator('[data-view="support"]');
+        async function expectPlainSettings() {
+          const painted = await drawer.locator("#themeToggle, #onboardingReplay").evaluateAll(buttons =>
+            buttons.flatMap(button => {
+              const layers = [];
+              for (let el = button; el && el.id !== "appSidebar"; el = el.parentElement) {
+                if (getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)") layers.push(el.id || el.className);
+              }
+              return layers;
+            })
+          );
+          expect(painted).toEqual([]);
+          await expect(drawer.locator('button[aria-current="page"]')).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        }
         // A voice command can use the on-screen label in both states.
         const theme = drawer.getByRole("button",{name:"Тема оформления: тёмная тема", exact:true});
         await expect(theme).toHaveAttribute("aria-pressed","false");
         for (const button of await drawer.getByRole("button").all()) expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
         await expect(drawer.locator('button[aria-current="page"]')).toHaveAttribute("data-view","wishes");
+        await expectPlainSettings();
         await page.screenshot({path: info.outputPath(`nav-${width}-light.png`)});
         await support.press("Enter");
         const heading = page.locator("#supportHeading");
@@ -34,6 +48,7 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
         await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
         await expect(theme).toHaveAttribute("aria-pressed","true");
         await expect(drawer.locator('button[aria-current="page"]')).toHaveAttribute("data-view","support");
+        await expectPlainSettings();
         await page.screenshot({path:info.outputPath(`nav-${width}-dark.png`)});
         if(touch) { await page.keyboard.press("Escape"); await expect(toggle).toBeFocused(); }
         await noHorizontalOverflow(page);
