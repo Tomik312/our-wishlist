@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "../../react-preview/src/wish-sync.ts";
+import { readWishSnapshot, sameWishSnapshot, resolveWishChange, missingCompletionDateColumn } from "../../react-preview/src/wish-sync.ts";
 
 const first = { id: "a", text: "Ужин", done: false, priority: "3", created_at: "2026-12-20T14:00:00Z" };
 const second = { id: "b", text: "Кино", done: true, description: "В субботу", priority: 1 };
@@ -35,4 +35,27 @@ test("deletes only need the old ID and unresolved events request a fresh snapsho
   for (const payload of [null, { eventType: "DELETE", old: {} }, { eventType: "UPDATE", new: first }, { eventType: "INSERT", new: null }]) {
     assert.deepEqual(resolveWishChange([], payload), { kind: "refresh" });
   }
+});
+
+test("completion date is opt-in, participates in equality, and is never copied from a prior completed cycle", () => {
+  const date="2026-12-24T11:00:00+00:00", newer="2026-12-25T13:30:00+00:00";
+  const record={...first,done:true,completed_at:date};
+  const options={withCompletionDate:true};
+  assert.equal(readWishSnapshot([record],new Set())[0].completed_at,undefined);
+  const old=readWishSnapshot([record],new Set(),options);
+  assert.equal(old[0].completed_at,date);
+  assert.equal(sameWishSnapshot(old,readWishSnapshot([{...record,completed_at:newer}],new Set(),options)),false);
+  assert.equal(resolveWishChange(old,{eventType:"UPDATE",new:{...record,completed_at:newer}},false,false,options).wish.completed_at,newer);
+  assert.equal(resolveWishChange(old,{eventType:"UPDATE",new:{...first,done:true}},false,false,options).kind,"refresh");
+  assert.equal(resolveWishChange(old,{eventType:"UPDATE",new:{...record,done:false}},false,false,options).wish.completed_at,null);
+  assert.equal(resolveWishChange([], {eventType:"INSERT",new:record},false,false,options).wish.completed_at,date);
+  assert.equal(resolveWishChange([], {eventType:"INSERT",new:record}).wish.completed_at,undefined);
+  assert.equal(readWishSnapshot([{...record,done:false}],new Set(),options)[0].completed_at,null);
+  assert.equal(readWishSnapshot([{...first,done:true}],new Set(),options)[0].completed_at,null);
+});
+test("date fallback handles only known missing column errors", () => {
+  for (const code of ["42703","PGRST204"]) assert.equal(missingCompletionDateColumn({code,message:"column completed_at does not exist"}),true);
+  assert.equal(missingCompletionDateColumn({code:"42501",message:"completed_at denied"}),false);
+  assert.equal(missingCompletionDateColumn({code:"42703",message:"category_id missing"}),false);
+  assert.equal(missingCompletionDateColumn({message:"Failed to fetch completed_at"}),false);
 });

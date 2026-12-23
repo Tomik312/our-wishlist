@@ -1,3 +1,5 @@
+import { resolveBackend, stagingOrLocalFixture } from "./backend-config";
+import { bindDiscussion, syncDiscussion } from "./discussion/local-gate";
 import { indicateConfirmedWish } from "./completion-feedback";
 import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
@@ -9,6 +11,9 @@ import { categoryReleaseEnabled, hasCategories, setCategoryAvailability } from "
 import { categoryLabel, normalizeCategory, legacyWishColumns, categoryWishColumns, missingCategoryColumn } from "./wish-categories";
 import { normalizeWishUrl } from "./wish-url";
 import { planWishEdit } from "./wish-edit";
+import { changedContent, validContentRevision, missingContentRevision, rebaseContent, isContentAck } from "./wish-content-revision";
+const textCasBuild = import.meta.env.VITE_OURWISHLIST_TEXT_CAS === "1" && stagingOrLocalFixture; // never enabled for production/default
+
 import { normalizeWishIdeaTitle } from "./wish-ideas";
 import { keepFocusedWishFieldVisible } from "./keyboard-viewport";
 import { paintWishList } from "./components/WishList";
@@ -22,7 +27,7 @@ import { offerInvite } from "./room-invite";
 import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
 import { compareWishes, summarizeWishes } from "./wish-order";
-import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sync";
+import { readWishSnapshot, sameWishSnapshot, resolveWishChange, missingCompletionDateColumn } from "./wish-sync";
 
     (() => {
       "use strict";
@@ -354,6 +359,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let planMissingInSession=false;
       let priceMissingInSession = false;
       let categoryMissingInSession = false;
+      // Staging-only opt-in. The production/default bundle neither requests nor
+      // processes the column, even if a future Realtime payload includes it.
+      const completionDateBuild = import.meta.env.VITE_OURWISHLIST_COMPLETION_DATE === "1" && stagingOrLocalFixture;
+      let completionDateMissingInSession = false;
+      let completionDateAvailable = false;
       let activeWishSort = elements.sortSelect.value;
       let activeWishSearch = "";
       let roomId = null;
@@ -381,6 +391,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let suggestedDraft = "";
       let editingWishId = null;
       let editingBaseline = null;
+      let editingReview = null;
+      let reviewFresh = false;
+      let contentRevisionMissingInSession = false;
+      function clearEdit() {
+        editingWishId = null;
+        editingBaseline = null;
+        editingReview = null;
+        reviewFresh = false;
+      }
       let currentUserId = null;
       let presenceUserId = null;
       let roomProfiles = [];
@@ -389,6 +408,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let profileFlight = null;
       let roomSession = 0;
       let memorySnapshotSession = -1;
+      bindDiscussion({
+        lookup:id => {
+          const wish=roomId && currentUserId && memorySnapshotSession === roomSession && wishes.find(w=>w.id===id);
+          return wish ? {room:roomId,session:roomSession,user:currentUserId,wish} : null;
+        },
+        rpc:(name,args,signal)=>supabaseClient.rpc(name,args).abortSignal(signal)
+      });
       bindMemories(() => ({
         session: roomSession,
         ready: !!roomId && memorySnapshotSession === roomSession,
@@ -872,13 +898,15 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function clearPlanSession() {
-        memorySnapshotSession = -1; notifyMemories();
+        clearEdit(); contentRevisionMissingInSession = false;
+        memorySnapshotSession = -1; syncDiscussion(); notifyMemories();
         if(trashBuild) trash.reset();
         planMissingInSession=false;setPlanAvailability(false);
         const host=$("sharedPlanHost"); if(host) host.hidden=true;
       }
 
       function render() {
+        syncDiscussion();
         if (!appViews.memories.hidden) notifyMemories();
         if(planBuild) {
           const host=$("sharedPlanHost");
@@ -914,7 +942,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             (activeWishFilter === "done" && wish.done);
           const matchesCategory = activeCategory === "all" || (normalizeCategory(wish.category_id) ?? "") === activeCategory;
           // A partner can reclassify this item mid-edit; never unmount an unsaved draft.
-          if (hasCategories() && wish.id === editingWishId) return true;
+          if ((textCasBuild || hasCategories()) && wish.id === editingWishId) return true;
           return matchesCategory && matchesFilter && (!searchTerm ||
             (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm));
         }));
@@ -940,11 +968,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           rows: visibleWishes.map(wish => ({
             wish,
             editing: editingWishId === wish.id,
+            review: textCasBuild && editingWishId === wish.id ? editingReview : null,
+            reviewRevision: textCasBuild && editingWishId === wish.id && reviewFresh && !contentRevisionMissingInSession && validContentRevision(wish.content_revision) ? wish.content_revision : undefined,
             pending: pendingWishActions.has(wish.id),
             url: wish.url || ""
           })),
           actions: {
-            toggle: toggleWish, edit: startEditingWish, save: saveWishEdit, cancel: cancelEditingWish,
+            toggle: toggleWish, edit: startEditingWish, save: saveWishEdit, cancel: cancelEditingWish, rebase: rebaseWishEdit,
             remove: deleteWish, prioritize: updateWishPriority, openLink: openReactWishLink
           }
         });
@@ -1140,11 +1170,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           let categories = categoryReleaseEnabled && !categoryMissingInSession;
           let plans = planBuild && !planMissingInSession;
           let withPrice = priceReleaseEnabled && !priceMissingInSession;
+          let withRevision = textCasBuild && !contentRevisionMissingInSession;
+          let withCompletionDate = completionDateBuild && !completionDateMissingInSession;
           let data;
           // At most one fallback per specifically missing optional column per session.
           for (;;) {
             const base = categories ? categoryWishColumns : legacyWishColumns;
-            const projection = base + (plans ? ", planned_for" : "") + (withPrice ? ", estimated_price_kopecks" : "");
+            const projection = base + (plans ? ", planned_for" : "") + (withPrice ? ", estimated_price_kopecks" : "")
+              + (withRevision ? ", content_revision" : "") + (withCompletionDate ? ", completed_at" : "");
             const result = await project(projection);
             if (!current()) return false;
             // An overlapping full read may predate an optimistic priority write.
@@ -1154,6 +1187,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
               return false;
             }
             if (!result.error) { data=result.data; break; }
+            if (withRevision && missingContentRevision(result.error)) { withRevision=false; contentRevisionMissingInSession=true; continue; }
+            if (withCompletionDate && missingCompletionDateColumn(result.error)) { withCompletionDate=false; completionDateMissingInSession=true; continue; }
             if (withPrice && missingPriceColumn(result.error)) { withPrice=false; priceMissingInSession=true; continue; }
             if (plans && missingPlanColumn(result.error)) { plans=false; planMissingInSession=true; continue; }
             if (categories && missingCategoryColumn(result.error)) { categories=false; categoryMissingInSession=true; activeCategory="all"; continue; }
@@ -1162,7 +1197,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           const planAvailabilityChanged=hasPlans()!==plans;
           setCategoryAvailability(categories); setPlanAvailability(plans);
           setPriceAvailability(withPrice);
-          const snapshot = readWishSnapshot(data, excludedIds);
+          completionDateAvailable = withCompletionDate;
+          const snapshot = readWishSnapshot(data, excludedIds, {withCompletionDate, withContentRevision:withRevision});
           memorySnapshotSession = session;
           if (planAvailabilityChanged || !sameWishSnapshot(wishes, snapshot) || elements.list.querySelector(".loading-state, .error-state")) {
             // A full read can recover a move/restore whose Realtime event never arrived.
@@ -1172,7 +1208,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
               if (ids.size !== wishes.length || wishes.some(item => !ids.has(item.id))) trash.changed();
             }
             wishes = snapshot;
-            if (editingWishId && !wishes.some(wish => wish.id === editingWishId)) editingWishId = null;
+            if (editingWishId && !wishes.some(wish => wish.id === editingWishId)) clearEdit();
             render();
           }
           if (syncVersion === fullSyncVersion) needsFullSync = false;
@@ -1186,15 +1222,16 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function applyRealtimeChange(payload) {
         if(trashBuild && ["DELETE","INSERT"].includes(payload?.eventType)) trash.changed();
-        const change = resolveWishChange(wishes, payload, hasCategories(), hasPlans(), {withPrice:hasPrices()});
+        const change = resolveWishChange(wishes, payload, hasCategories(), hasPlans(), {withPrice:hasPrices(),withCompletionDate:completionDateAvailable,withContentRevision:textCasBuild&&!contentRevisionMissingInSession});
         if (change.kind === "refresh") {
+          if (completionDateAvailable) requireFullSync();
           loadRoomItems().catch(error => console.error("Не удалось обновить общий список:", error));
           return;
         }
         // Even a duplicate confirms a newer server event than an outstanding read.
         listLoadSequence += 1;
         if (change.kind === "delete") {
-          if (editingWishId === change.id) editingWishId = null;
+          if (editingWishId === change.id) clearEdit();
           const nextWishes = wishes.filter(item => item.id !== change.id);
           if (nextWishes.length !== wishes.length) {
             wishes = nextWishes;
@@ -1236,7 +1273,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           const remainingWishes = wishes.filter(item => unseenIds.delete(item.id));
           if (remainingWishes.length !== wishes.length) {
             if (trashBuild) trash.changed();
-            if (editingWishId && !remainingWishes.some(item => item.id === editingWishId)) editingWishId = null;
+            if (editingWishId && !remainingWishes.some(item => item.id === editingWishId)) clearEdit();
             wishes = remainingWishes;
             render();
           }
@@ -1410,6 +1447,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       async function connectToRoom(id, code, { rememberOnAccount = true } = {}) {
         suggestedDraft = "";
         priceMissingInSession = false; setPriceAvailability(false);
+        completionDateMissingInSession = false; completionDateAvailable = false;
         clearPlanSession(); activeCategory = "all"; categoryMissingInSession = false; setCategoryAvailability(false);
         const session = ++roomSession;
         roomId = id;
@@ -1515,6 +1553,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         inviteCode = null;
         wishes = [];
         priceMissingInSession = false; setPriceAvailability(false);
+        completionDateMissingInSession = false; completionDateAvailable = false;
         clearPlanSession(); activeCategory = "all"; categoryMissingInSession = false; setCategoryAvailability(false);
         roomProfiles = [];
         presenceUsers = new Set();
@@ -1878,7 +1917,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if (!updatedRow) throw notMatched;
           changeSaved = true;
           // Apply the acknowledgement only if Realtime hasn't already replaced the row.
-          if (roomId === targetRoomId && wishes.find(item => item.id === id) === wish) wish.done = nextDone;
+          if (roomId === targetRoomId && wishes.find(item => item.id === id) === wish) {
+            wish.done = nextDone;
+            // Do not date this local ACK, and never reuse a stamp after reopening.
+            // A confirmed server snapshot or Realtime record supplies the new time.
+            if (completionDateAvailable) wish.completed_at = null;
+          }
 
           let refreshFailed = false;
           try {
@@ -1927,7 +1971,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const wish = wishes.find(item => item.id === id);
         if (!wish) return;
         editingWishId = id;
-        editingBaseline = { estimated_price_kopecks:wish.estimated_price_kopecks ?? null, planned_for: wish.planned_for ?? null, category_id: wish.category_id ?? null, text: wish.text, url: wish.url || null, description: wish.description || "" };
+        editingReview = null; reviewFresh = false;
+        editingBaseline = { content_revision:wish.content_revision, estimated_price_kopecks:wish.estimated_price_kopecks ?? null, planned_for: wish.planned_for ?? null, category_id: wish.category_id ?? null, text: wish.text, url: wish.url || null, description: wish.description || "" };
         render();
         const editor = elements.list.querySelector(".wish-edit-input");
         if (editor) {
@@ -1939,10 +1984,40 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       function cancelEditingWish(id) {
         if (pendingWishActions.has(id) || editingWishId !== id) return;
         const row = elements.list.querySelector(".wish.is-editing");
-        editingWishId = null;
-        editingBaseline = null;
+        clearEdit();
         render();
         row?.querySelector(".wish-more-button")?.focus({ preventScroll: true });
+      }
+
+      // Review only an authorised, current room snapshot. Never automatically substitute
+      // its token for the token captured at the start of the dirty edit.
+      async function reviewWishEdit(id, session, kind) {
+        if (session !== roomSession || editingWishId !== id) return;
+        editingReview = kind;
+        reviewFresh = false;
+        requireFullSync();
+        let fresh = false;
+        try { fresh = await loadRoomItems(); } catch { /* No private text or backend diagnostics in logs. */ }
+        if (session !== roomSession || editingWishId !== id) return;
+        reviewFresh = fresh && wishes.some(w => w.id === id);
+        render();
+        showToast(kind === "unknown" ? "Сохранение не подтверждено. Черновик остался в форме."
+          : "Изменения не сохранены. Проверь актуальный вариант.");
+      }
+
+      // Explicit user action only; no server call, and no implicit changes to the
+      // category/date/price/URL guards. Keep only the user's actual text changes.
+      function rebaseWishEdit(id, seenRevision, desired) {
+        const current = wishes.find(w => w.id === id);
+        if (!textCasBuild || pendingWishActions.has(id) || editingWishId !== id || !editingBaseline
+            || !current || !reviewFresh || contentRevisionMissingInSession || current.content_revision !== seenRevision) return null;
+        const result = rebaseContent(editingBaseline,desired,current);
+        if (!result) return null;
+        editingBaseline = { ...editingBaseline, ...result.baseline };
+        editingReview = null; reviewFresh = false;
+        render();
+        showToast("Вариант обновлён в форме. Нажми «Сохранить», если согласен.");
+        return result.draft;
       }
 
       async function saveWishEdit(id, {title:textValue, url:urlValue, description:descriptionValue, category:categoryValue, plannedFor, estimatedPrice}) {
@@ -1972,25 +2047,37 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
         const nextUrl = cleanUrl || null;
         const baseline = editingBaseline || wish;
-        const decision = planWishEdit(baseline, {
+        const draft = {
           text: cleanText, url: nextUrl, description: nextDescription,
           ...(hasPrices() && (estimatedPrice === null || isWishPrice(estimatedPrice)) ? {estimated_price_kopecks:estimatedPrice} : {}),
           ...(hasPlans() && plannedFor!==undefined ? {planned_for: plannedFor || null} : {}),
           ...(hasCategories() && categoryValue !== undefined ? {category_id: normalizeCategory(categoryValue)} : {})
-        }, wish);
+        };
+        const protectedText = textCasBuild && changedContent(baseline,draft);
+        // Missing schema, missed/partial event, ABA or partner change: fail closed.
+        // Do not write any of a mixed draft before its content version is reviewed.
+        if (protectedText && (contentRevisionMissingInSession || !validContentRevision(baseline.content_revision) || baseline.content_revision !== wish.content_revision)) {
+          pendingWishActions.add(id);
+          render();
+          const session = roomSession;
+          try { await reviewWishEdit(id,session,"conflict"); }
+          finally { pendingWishActions.delete(id); if(session===roomSession) render(); }
+          return;
+        }
+        const decision = planWishEdit(baseline,draft,wish);
         if (decision.kind === "conflict") {
           const fieldLabel = { text: "название", description: "описание", url: "ссылку", category_id: "категорию", planned_for: "дату плана", estimated_price_kopecks:"примерную цену" }[decision.field];
           showToast("Партнёр изменил " + fieldLabel + ". Твой вариант остался в форме. Скопируй его и открой желание заново.");
           return;
         }
         if (decision.kind === "unchanged") {
-          editingWishId = null;
-          editingBaseline = null;
+          clearEdit();
           render();
           showToast("Изменений нет");
           return;
         }
         const { patch } = decision;
+        const contentWrite = protectedText && ("text" in patch || "description" in patch);
 
         const session = roomSession;
         const targetRoomId = roomId;
@@ -2002,6 +2089,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           let write = supabaseClient.from("wishlist_items").update(patch)
             .eq("id", id).eq("room_id", targetRoomId);
           // Compare in the write itself: the partner's change may not have reached this tab.
+          if (contentWrite) write=write.eq("content_revision",baseline.content_revision);
           if ("url" in patch) write = baseline.url == null
             ? write.is("url", null) : write.eq("url", baseline.url);
           if ("category_id" in patch) write = baseline.category_id == null
@@ -2009,8 +2097,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if ("estimated_price_kopecks" in patch) write = baseline.estimated_price_kopecks == null
             ? write.is("estimated_price_kopecks",null) : write.eq("estimated_price_kopecks",baseline.estimated_price_kopecks);
           if ("planned_for" in patch) write=baseline.planned_for==null ? write.is("planned_for",null) : write.eq("planned_for",baseline.planned_for);
-          const { data: updatedRow, error } = await write.select("id").maybeSingle();
+          const { data: updatedRow, error } = await write.select(contentWrite ? "id,room_id,content_revision" : "id").maybeSingle();
           if (error) throw error;
+          if (contentWrite && !updatedRow) { await reviewWishEdit(id,session,"conflict"); return; }
+          if (contentWrite && !isContentAck(updatedRow,id,targetRoomId,baseline.content_revision)) {
+            await reviewWishEdit(id,session,"unknown"); return;
+          }
           if (!updatedRow && ("url" in patch || "estimated_price_kopecks" in patch || "category_id" in patch || "planned_for" in patch) && session === roomSession) {
             requireFullSync();
             try { await loadRoomItems(); } catch { /* the next reconciliation will retry */ }
@@ -2020,22 +2112,21 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if (!updatedRow) throw new Error("Желание уже удалено или изменено. Обнови список.");
           if (session !== roomSession) return;
           const currentWish = wishes.find(item => item.id === id);
-          if (currentWish === wish) Object.assign(currentWish, patch);
-          if (editingWishId === id) {
-            editingWishId = null;
-            editingBaseline = null;
-          }
+          if (currentWish === wish) Object.assign(currentWish, patch, contentWrite ? {content_revision:updatedRow.content_revision} : {});
+          if (editingWishId === id) clearEdit();
           showToast("Изменения сохранены");
           try {
             await loadRoomItems();
           } catch (refreshError) {
             requireFullSync();
-            console.warn("Изменение сохранено; список обновится при сверке:", refreshError);
+            if (!textCasBuild) console.warn("Изменение сохранено; список обновится при сверке:", refreshError);
           }
         } catch (error) {
-          console.error(error);
-          if (session === roomSession) {
-            showToast("Не удалось сохранить изменение: " + getFriendlyError(error, "Попробуй ещё раз."));
+          if (contentWrite) await reviewWishEdit(id,session,"unknown");
+          else if (session === roomSession) {
+            if (!textCasBuild) console.error(error);
+            showToast(textCasBuild ? "Не удалось сохранить изменение. Попробуй ещё раз."
+              : "Не удалось сохранить изменение: " + getFriendlyError(error, "Попробуй ещё раз."));
           }
         } finally {
           pendingWishActions.delete(id);
@@ -2238,7 +2329,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (!window.supabase || !window.supabase.createClient) {
           throw new Error("Не загрузилась библиотека Supabase.");
         }
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const backend=resolveBackend({url:SUPABASE_URL,key:SUPABASE_PUBLISHABLE_KEY});
+        supabaseClient=backend.options
+          ? window.supabase.createClient(backend.url,backend.key,backend.options)
+          : window.supabase.createClient(backend.url,backend.key);
         wishes = [];
         renderListLoading("Подключаемся к общему списку…");
 

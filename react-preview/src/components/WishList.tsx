@@ -1,3 +1,4 @@
+import {discussionEligible,showDiscussion} from "../discussion/local-gate";
 import {useWishFormFeedback} from "./WishFormFeedback";
 import {TrashMove} from "./WishTrash";
 import {trashBuild} from "../trash-rollout";
@@ -31,10 +32,13 @@ type Wish = {
   estimated_price_kopecks?: number | null;
 };
 
+type EditReview = "conflict" | "unknown" | null;
 type RowState = {
   wish: Wish;
   editing: boolean;
   pending: boolean;
+  review?: EditReview;
+  reviewRevision?: string | null;
   url: string;
 };
 
@@ -43,6 +47,7 @@ type Actions = {
   edit: (id: Id) => void;
   save: (id: Id, draft: WishDraft) => void;
   cancel: (id: Id) => void;
+  rebase?: (id:Id,revision:string,draft:{text:string;description:string}) => {text:string;description:string} | null;
   remove: (id: Id) => void;
   prioritize: (id: Id, priority: number) => void;
   openLink: (event: MouseEvent<HTMLAnchorElement>, url: string) => void;
@@ -59,7 +64,7 @@ const priorityOptions = [
   { value: 1, label: "Когда-нибудь", icon: "clock", className: "low" }
 ] as const;
 
-function EditFields({ wish, url, pending, actions, withCategories, withPlans, withPrices }: { wish: Wish; url: string; pending: boolean; actions: Actions; withCategories:boolean; withPlans:boolean;withPrices:boolean }) {
+function EditFields({ wish, url, pending, actions, review, reviewRevision, withCategories, withPlans, withPrices }: { wish: Wish; url: string; pending: boolean; actions: Actions; review?:EditReview; reviewRevision?:string|null; withCategories:boolean;withPlans:boolean;withPrices:boolean }) {
   const feedback=useWishFormFeedback(), titleId=useId(), descriptionId=useId();
   const title = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
@@ -99,6 +104,20 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
   return <>
     <div className="wish-edit-fields" onKeyDown={onKeyDown}>
       <h3 className="wish-edit-heading">Изменить желание</h3>
+      {review && <section className="wish-edit-review" aria-label="Сверка изменений" style={{overflowWrap:"anywhere"}}>
+        <p role="status">{review==="unknown" ? "Не удалось подтвердить сохранение. Черновик ниже не изменён." : "Желание изменилось или пока недоступно для редактирования. Черновик ниже не изменён."}</p>
+        {reviewRevision ? <>
+          <strong>Актуальный вариант</strong><p>{wish.text}</p>
+          {wish.description && <p>{wish.description}</p>}
+          <button type="button" className="wish-edit-action" disabled={pending} onClick={()=>{
+            if(!title.current || !description.current) return;
+            const next=actions.rebase?.(wish.id,reviewRevision,{text:title.current.value.trim(),description:description.current.value.trim()});
+            if(next){title.current.value=next.text;description.current.value=next.description;title.current.focus();}
+          }}>Взять актуальный вариант за основу</button>
+          <small>Твои правки останутся в форме. Сохранение произойдёт только по кнопке «Сохранить».</small>
+        </> : <p>Проверь соединение и повтори сохранение для сверки. Если защита недоступна, скопируй черновик перед выходом из формы.</p>}
+      </section>}
+
       <div className="wish-entry-field"><label htmlFor={titleId}>Название</label>
         <input ref={title} id={titleId} className="wish-edit-input" type="text" maxLength={500} defaultValue={wish.text}
           readOnly={pending} aria-required="true" aria-label="Название: изменить текст желания" {...feedback.forField('title')}/>
@@ -174,6 +193,7 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
             </button>
           )}
         </div>
+        {import.meta.env.VITE_OURWISHLIST_DISCUSSION==="1" && (import.meta.env.VITE_OURWISHLIST_BACKEND==="staging" || import.meta.env.VITE_OURWISHLIST_BACKEND==="fixture") && discussionEligible(wish.id) && <button className="wish-menu-item" type="button" disabled={pending} onClick={() => { if(details.current) details.current.open=false; void showDiscussion(wish.id, details.current?.querySelector("summary")??null); }}><DuetIcon name="heart" size={16}/>Обсудить желание</button>}
         <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}><DuetIcon name="pencil" size={16} />Изменить</button>
         {trashBuild ? <TrashMove disabled={pending} onClick={()=>actions.remove(wish.id)} /> : <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
           onClick={() => actions.remove(wish.id)}><DuetIcon name="trash" size={16} />{pending ? "Удаление…" : "Удалить"}</button>}
@@ -187,7 +207,7 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
 // through memo so an unrelated update does not reconcile every card.
 type RowProps = Wish & Omit<RowState, "wish"> & Actions & {withCategories:boolean;withPlans:boolean;withPrices:boolean};
 const WishRow = memo(function WishRow({ id, text, description, done, priority: level,
-  category_id, withCategories, planned_for, withPlans, estimated_price_kopecks, withPrices, editing, pending, url: rawUrl, ...actions }: RowProps) {
+  category_id, withCategories, planned_for, withPlans, estimated_price_kopecks, withPrices, editing, pending, review, reviewRevision, url: rawUrl, ...actions }: RowProps) {
   // Validate at this memoized render boundary. Unchanged rows never reparse their links.
   const url = normalizeWishUrl(rawUrl) || "";
   const wish = { id, text, description, done, priority: level, category_id, planned_for, estimated_price_kopecks };
@@ -201,7 +221,7 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
       <span className="wish-check-mark" aria-hidden="true">✓</span>
     </button>
     {editing
-      ? <EditFields withPrices={withPrices} withPlans={withPlans} withCategories={withCategories} wish={wish} url={url} pending={pending} actions={actions} />
+      ? <EditFields withPrices={withPrices} withPlans={withPlans} withCategories={withCategories} wish={wish} url={url} pending={pending} review={review} reviewRevision={reviewRevision} actions={actions} />
       : <>
         <div className="wish-content">
           <span className="wish-text">{wish.text}</span>
@@ -251,14 +271,14 @@ function WishList({ model }: { model: ListState }) {
     // Priority order makes each section contiguous. Skip headings for a homogeneous result.
     const groups = model.groupPriorities && rows.length > 1
       && sectionTitle(rows[0].wish) !== sectionTitle(rows[rows.length - 1].wish);
-    return <>{rows.map(({ wish, editing, pending, url }, i) => <Fragment key={wish.id}>
+    return <>{rows.map(({ wish, editing, pending, url, review, reviewRevision }, i) => <Fragment key={wish.id}>
       {groups && (i === 0 || sectionTitle(rows[i - 1].wish) !== sectionTitle(wish))
         && <h3 className="wish-group-title">{sectionTitle(wish)}</h3>}
       <WishRow id={wish.id} text={wish.text} description={wish.description} done={wish.done}
       planned_for={withPlans ? wish.planned_for : undefined} withPlans={withPlans}
       category_id={withCategories ? wish.category_id : undefined} withCategories={withCategories}
       estimated_price_kopecks={withPrices ? wish.estimated_price_kopecks : undefined} withPrices={withPrices}
-      priority={wish.priority} editing={editing} pending={pending} url={url} {...model.actions} />
+      priority={wish.priority} editing={editing} pending={pending} review={review} reviewRevision={reviewRevision} url={url} {...model.actions} />
     </Fragment>)}</>;
   }
   return null;

@@ -3,6 +3,7 @@ import { runPrioritySyncScenarios } from "../sync/priority.mjs";
 import {runWishFormScenarios} from "../forms/scenarios.mjs";
 import { completionMotionScenarios } from '../completion-motion/scenarios.mjs';
 import { runMemoryScenarios } from "../memories/scenarios.mjs";
+import { runCompletionClockScenarios } from "../memories/completion-clock.mjs";
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -34,7 +35,8 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe, casFixtureEnabled }) => {
+    if(casFixtureEnabled) window.__testCasMock=true;
     const telegramCalls = { ready: 0, expand: 0, verticalSwipesDisabled: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     const telegramEvents = new Map();
@@ -138,6 +140,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       addRemoteWish(values) {
         const row = {
           id: "remote-wish-" + this.nextWishId++,
+          ...(window.__testCasMock?{content_revision:crypto.randomUUID()}:{}),
           room_id: this.roomId,
           text: "Удалённое желание",
           done: false,
@@ -151,6 +154,12 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         return row;
       }
     };
+    if (window.__completionClockFixture) {
+      testState.completionClock="2026-12-24T11:00:00Z";
+      testState.addRemoteWish({id:"prior",room_id:"phone-selected-room",text:"Ранее исполнено",done:true,completed_at:"2026-11-06T11:00:00Z"});
+      testState.addRemoteWish({id:"legacy",room_id:"phone-selected-room",text:"Старая запись",done:true,completed_at:null});
+      testState.addRemoteWish({id:"pending",room_id:"phone-selected-room",text:"Новая мечта",done:false,completed_at:null,category_id:"creative"});
+    }
     if (slowRestore) {
       const times = testState.startupTimes = {};
       testState.metadataWaiters = [];
@@ -233,6 +242,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }
           testState.lastWishProjection = columns;
           if(kind==="full" && window.__traceWishProjections)(testState.projectionTrace??=[]).push(columns);
+          if(columns.split(",").some(key=>key.trim()==="completed_at")){
+            testState.completionDateProbes=(testState.completionDateProbes||0)+1;
+            if(window.__mockMissingCompletionDate) return {data:null,error:{code:"42703",message:"column wishlist_items.completed_at does not exist"}};
+          }
           if(columns.split(",").some(key=>key.trim()==="planned_for")){
             testState.planProbes=(testState.planProbes||0)+1;
             if(window.__mockMissingPlans) return {data:null,error:{code:"42703",message:"column wishlist_items.planned_for does not exist"}};
@@ -245,6 +258,8 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
             testState.categoryProjectionCount = (testState.categoryProjectionCount || 0) + 1;
             if (window.__mockMissingWishCategory) return {data:null,error:{code:"42703",message:"column wishlist_items.category_id does not exist"}};
           }
+          if(window.__testCasMock && window.__mockMissingTextRevision && columns.split(",").some(key=>key.trim()==="content_revision"))
+            return {data:null,error:{code:"42703",message:"column wishlist_items.content_revision does not exist"}};
           if (slowRestore && testState.wishReads.length === 1) await new Promise(resolve => setTimeout(resolve, 120));
           if (testState.holdWishRead === kind) {
             testState.holdWishRead = null;
@@ -265,6 +280,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }
           const inserted = values.map(value => ({
             id: "wish-" + testState.nextWishId++,
+            ...(window.__testCasMock?{content_revision:crypto.randomUUID()}:{}),
             created_at: new Date().toISOString(),
             done: false,
             priority: 2,
@@ -280,16 +296,32 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           return { data: inserted.map(row => projectColumns(row, columns)), error: null };
         }
         if (operation === "update") {
+          if(window.__testCasMock){
+            (testState.casAttempts??=[]).push({filters:structuredClone(filters),columns,fields:Object.keys(payload)});
+            if(testState.casFailBeforeOnce){testState.casFailBeforeOnce=false;return {data:null,error:{message:"SYNTHETIC_PRIVATE_ERROR_TEXT"}};}
+          }
           testState.wishUpdates.push({ ...payload });
           if (testState.returnEmptyUpdateOnce) {
             testState.returnEmptyUpdateOnce = false;
             return { data: [], error: null };
           }
-          rows.forEach(row => Object.assign(row, payload));
-          rows.forEach(row => emitDatabaseChange("UPDATE", row));
+          rows.forEach(row => {
+            const previouslyDone=row.done;
+            if(window.__testCasMock&&["text","description"].some(k=>Object.hasOwn(payload,k)&&payload[k]!==row[k]))
+              row.content_revision=crypto.randomUUID();
+            Object.assign(row,payload);
+            if(window.__completionClockFixture && !window.__mockMissingCompletionDate) {
+              if(!row.done) row.completed_at=null;
+              else if(!previouslyDone) row.completed_at=testState.completionClock;
+            }
+          });
+          if(window.__testCasMock&&testState.casFailAfterOnce){testState.casFailAfterOnce=false;return {data:null,error:{message:"SYNTHETIC_PRIVATE_ERROR_TEXT"}};}
+          rows.forEach(row => {
+            if(!window.__completionClockFixture || !testState.skipCompletionEvent) emitDatabaseChange("UPDATE",row);
+          });
           if (payload.done === true && testState.undoNextCompletionBeforeRefresh) {
             testState.undoNextCompletionBeforeRefresh = false;
-            rows.forEach(row => { row.done = false; });
+            rows.forEach(row => { row.done = false; if(window.__completionClockFixture)row.completed_at=null; });
           }
           return { data: rows.map(row => projectColumns(row, columns)), error: null };
         }
@@ -424,7 +456,9 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               return { data: { canonicalUserId: "ourwishlist-playwright-user", rooms: [] }, error: null };
             }
           },
-          async rpc(name, args) {
+          rpc(name, args) {
+            if (window.__discussionFixtureRpc && ["wish_discussion_page","open_wish_discussion","save_wish_comment","set_wish_reaction"].includes(name)) return window.__discussionFixtureRpc(name,args);
+            return (async()=>{
             supabaseCalls.push({ type: "rpc", name, args });
             if (window.__trashFixtureRpc && ["wish_trash_available","list_wish_trash","move_wish_to_trash","restore_trashed_wish"].includes(name)) return window.__trashFixtureRpc(name,args);
             // Shared smoke fixtures exercise the shipped confirmation flow. The dedicated
@@ -435,6 +469,14 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               const deleted=await createQuery("wishlist_items").delete().eq("id",args.p_item).eq("room_id",args.p_room).select("id").maybeSingle();
               if(wish&&deleted.data)(testState.archived??=new Map()).set(args.p_entry,wish);
               return {data:deleted.data?"moved":"unavailable"};
+            }
+            if(window.__completionClockFixture && name==="list_wish_trash") return {data:Array.from(testState.archived??[],([entry_id,w])=>({entry_id,title:w.text,deleted_at:"2026-12-30T12:00:00Z"}))};
+            if(window.__completionClockFixture && name==="restore_trashed_wish"){
+              const w=testState.archived?.get(args.p_entry);
+              if(!w) return {data:"unavailable"};
+              testState.items.push(w);testState.archived.delete(args.p_entry);
+              if(!testState.skipCompletionEvent) emitDatabaseChange("INSERT",w);
+              return {data:"restored"};
             }
             if (testState.rejectNextRoomAction === name && ["create_wishlist_room","join_wishlist_room"].includes(name)) {
               testState.rejectNextRoomAction = null;
@@ -449,6 +491,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               return { data: testState.roomId, error: null };
             }
             return { data: null, error: { message: "Unsupported RPC" } };
+            })();
           },
           from(table) { return createQuery(table); },
           channel(name) {
@@ -486,9 +529,13 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe, casFixtureEnabled:process.env.OWL_TEXT_CAS_FIXTURE==="1" });
 
   await page.goto(process.env.OWL_TEST_REACT === "1" ? "/our-wishlist/?v=react-preview" : "/");
+  if(startupProbe==="backend-config-error"){
+    await expect(page.locator("#connectionStatus")).toHaveText("Ошибка подключения");
+    return;
+  }
   await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
   await expect(page.locator("#premiumHeroTitle")).toBeVisible();
   if (dismissOnboarding) {
@@ -3686,11 +3733,13 @@ test("edit conflict: received changes to the same field do not overwrite either 
       const s = window.__ourWishlistTestState;
       const item = s.items.find(wish => wish.id === id);
       item.text = "Уже сохранённый вариант партнёра";
+      if(window.__testCasMock) item.content_revision=crypto.randomUUID();
       s.emitDatabaseChange("UPDATE", item);
       return s.wishWriteCount;
     }, id);
     await row.locator(".wish-edit-action.save").click();
-    await expect(page.locator("#toast")).toContainText("Партнёр изменил");
+    if(process.env.OWL_TEXT_CAS_FIXTURE==="1") await expect(row.locator(".wish-edit-review")).toContainText("Уже сохранённый вариант партнёра");
+    else await expect(page.locator("#toast")).toContainText("Партнёр изменил");
     await expect(draft).toHaveValue("Мой несохранённый вариант");
     expect(await page.evaluate(() => window.__ourWishlistTestState.wishWriteCount)).toBe(writes);
     await row.getByRole("button", { name: "Отменить редактирование" }).click();
@@ -4436,6 +4485,188 @@ test("native swipe scrolls the home wish shelf without opening the drawer", asyn
 });
 
 runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});
+if(process.env.OWL_COMPLETION_DATE_FIXTURE) runCompletionClockScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});
 
 completionMotionScenarios({test,expect,installSafeAppMocks});
 runWishFormScenarios({test,expect,installSafeAppMocks});
+
+import {discussionScenarios} from "../discussion/scenarios.mjs";
+if(process.env.OWL_DISCUSSION_FIXTURE==="1")discussionScenarios({test,expect,installSafeAppMocks});
+
+// Deliberate negative probe: build with TEXT_CAS=1 but no isolated backend config.
+if(process.env.OWL_TEXT_CAS_GATE_PROBE==="1") test("text CAS opt-in alone cannot activate production/default projection",async({page})=>{
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.lastWishProjection??"")).toContain("text");
+  expect(await page.evaluate(()=>window.__ourWishlistTestState.lastWishProjection)).not.toContain("content_revision");
+});
+
+if(process.env.OWL_TEXT_CAS_FIXTURE==="1") {
+  test("text CAS fixture gate uses only the loopback backend and includes revision",async({page})=>{
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.lastWishProjection??"")).toContain("content_revision");
+    expect(await page.evaluate(()=>{
+      const callers=window.__supabaseMockCalls.filter(call=>call.type==="createClient");
+      return callers.length>0&&callers.every(call=>new URL(call.url).origin===location.origin);
+    })).toBe(true);
+  });
+  for(const [field,selector] of [["text",".wish-edit-input"],["description",".wish-edit-description-input"]]) {
+    test("text CAS missed event "+field+" preserves draft, requires explicit rebase",async({page})=>{
+      const marker="Свой & ? # вариант";
+      const logs=[];page.on("console",msg=>logs.push(msg.text()));
+      await page.addInitScript(()=>{window.__testCasMock=true;});
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      const original=await page.evaluate(()=>{
+        const state=window.__ourWishlistTestState,w=state.addRemoteWish({text:"Исходное желание",description:"Исходная заметка"});
+        state.emitDatabaseChange("INSERT",w);return w;
+      });
+      const card=page.locator(`#wishList [data-wish-id="${original.id}"]`);
+      const input=card.locator(selector), save=card.locator(".wish-edit-action.save");
+      await card.locator(".wish-more-button").click();await card.getByRole("button",{name:"Изменить",exact:true}).click();
+      await input.fill(marker);
+      const partner=await page.evaluate(({id,field})=>{
+        const w=window.__ourWishlistTestState.items.find(w=>w.id===id);
+        w[field]="Сохранено партнёром";w.content_revision=crypto.randomUUID();
+        // Another partner changed a separate scalar as well; do not overwrite it.
+        w.priority=3;return w;
+      },{id:original.id,field});
+      await save.click();
+      const state=()=>page.evaluate(id=>{
+        const s=window.__ourWishlistTestState;return {row:s.items.find(w=>w.id===id),attempts:s.casAttempts??[]};
+      },original.id);
+      await expect.poll(async()=>(await state()).attempts.length).toBe(1);
+      expect((await state()).row[field]).toBe(partner[field]);
+      await expect(input).toHaveValue(marker);
+      await expect(card.locator(".wish-edit-review")).toContainText(partner[field]);
+      const first=(await state()).attempts[0];
+      expect(first.filters).toEqual(expect.arrayContaining([["content_revision",original.content_revision],["id",original.id],["room_id",original.room_id]]));
+      expect(first.filters.map(x=>x[0])).not.toContain("text");
+      expect(first.filters.map(x=>x[0])).not.toContain("description");
+      expect(JSON.stringify(first)).not.toContain(marker);
+      await card.getByRole("button",{name:"Взять актуальный вариант за основу"}).click();
+      await expect(input).toHaveValue(marker);
+      expect((await state()).attempts.length).toBe(1); // rebasing never writes
+      await save.click();
+      await expect(card.locator(".wish-edit-fields")).toHaveCount(0);
+      const final=await state();
+      expect(final.row[field]).toBe(marker);expect(final.row.priority).toBe(3);
+      expect(final.attempts[1].filters).toContainEqual(["content_revision",partner.content_revision]);
+      expect(logs.join("\n")).not.toContain(marker);
+      expect(logs.join("\n")).not.toContain(partner[field]);
+    });
+  }
+  async function casEdit(page,{missing=false}={}) {
+    await page.addInitScript(missing=>{window.__testCasMock=true;window.__mockMissingTextRevision=missing;},missing);
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    const row=await page.evaluate(missing=>{
+      const s=window.__ourWishlistTestState;
+      const w=s.addRemoteWish({text:"Исходное желание",description:"Исходная заметка",planned_for:null,...(missing?{content_revision:undefined}:{})});
+      s.emitDatabaseChange("INSERT",w); return w;
+    },missing);
+    const card=page.locator(`#wishList [data-wish-id="${row.id}"]`);
+    await card.locator(".wish-more-button").click();await card.getByRole("button",{name:"Изменить",exact:true}).click();
+    return {row,card,title:card.locator(".wish-edit-input"),description:card.locator(".wish-edit-description-input"),save:card.locator(".wish-edit-action.save"),
+      review:card.locator(".wish-edit-review"),rebase:card.getByRole("button",{name:"Взять актуальный вариант за основу"}),
+      state:()=>page.evaluate(id=>{const s=window.__ourWishlistTestState;return {row:s.items.find(w=>w.id===id),attempts:s.casAttempts??[]};},row.id)};
+  }
+  test("text CAS offline before commit keeps draft and retries only on explicit save",async({page})=>{
+    const logs=[];page.on("console",msg=>logs.push(msg.text()));
+    const f=await casEdit(page);
+    const marker="Приватный тестовый ?#& черновик";
+    await f.title.fill(marker);
+    await page.evaluate(()=>{const s=window.__ourWishlistTestState;s.casFailBeforeOnce=true;s.failNextFullRead=true;});
+    await f.save.click();
+    await expect(f.review).toContainText("Не удалось подтвердить");
+    await expect(f.title).toHaveValue(marker);
+    await expect(f.rebase).toHaveCount(0); // stale cache is not displayed as authorised current state
+    expect((await f.state()).row.text).toBe(f.row.text);
+    expect((await f.state()).attempts).toHaveLength(1);
+    expect(logs.join("\n")).not.toContain("SYNTHETIC_PRIVATE_ERROR_TEXT");
+    expect(logs.join("\n")).not.toContain(marker);
+    await f.save.click();await expect(f.card.locator(".wish-edit-fields")).toHaveCount(0);
+    const result=await f.state();
+    expect(result.row.text).toBe(marker);expect(result.attempts).toHaveLength(2);
+    expect(result.attempts[1].filters).toContainEqual(["content_revision",f.row.content_revision]);
+  });
+  test("text CAS lost acknowledgement re-reads but never writes implicitly",async({page})=>{
+    const logs=[];page.on("console",msg=>logs.push(msg.text()));
+    const f=await casEdit(page);
+    const draft="Подтверждённое только в базе";
+    await f.title.fill(draft);
+    await page.evaluate(()=>{window.__ourWishlistTestState.casFailAfterOnce=true;});
+    await f.save.click();await expect(f.review).toContainText("Не удалось подтвердить");await expect(f.title).toHaveValue(draft);
+    await expect(f.review).toContainText(draft);
+    expect((await f.state()).row.text).toBe(draft);
+    expect((await f.state()).attempts).toHaveLength(1);
+    expect(logs.join("\n")).not.toContain("SYNTHETIC_PRIVATE_ERROR_TEXT");
+    expect(logs.join("\n")).not.toContain(draft);
+    await f.rebase.click();await f.save.click();
+    await expect(f.card.locator(".wish-edit-fields")).toHaveCount(0);
+    expect((await f.state()).attempts).toHaveLength(1); // already matching; not a new successful mutation
+  });
+  test("text CAS mixed patch with missed partner description is atomic; rebase retains untouched field",async({page})=>{
+    const f=await casEdit(page);
+    await f.title.fill("Новое название");
+    await f.card.locator('input[type=date]').fill("2099-01-03");
+    const partner=await page.evaluate(id=>{const w=window.__ourWishlistTestState.items.find(w=>w.id===id);
+      w.description="Новая заметка партнёра";w.content_revision=crypto.randomUUID();return w;
+    },f.row.id);
+    await f.save.click();await expect(f.review).toContainText(partner.description);
+    const before=await f.state();
+    expect(before.row.text).toBe(f.row.text);expect(before.row.planned_for).toBeNull();
+    expect(before.attempts[0].fields.sort()).toEqual(["planned_for","text"]);
+    expect(before.attempts[0].filters).toContainEqual(["planned_for",null,"is"]);
+    expect(before.attempts[0].filters).toContainEqual(["content_revision",f.row.content_revision]);
+    await f.rebase.click();await expect(f.description).toHaveValue(partner.description);
+    await expect(f.title).toHaveValue("Новое название");
+    await f.save.click();await expect(f.card.locator(".wish-edit-fields")).toHaveCount(0);
+    const after=await f.state();
+    expect(after.row.description).toBe(partner.description);expect(after.row.text).toBe("Новое название");expect(after.row.planned_for).toBe("2099-01-03");
+    expect(after.attempts[1].fields.sort()).toEqual(["planned_for","text"]);
+    expect(after.attempts[1].filters).toContainEqual(["content_revision",partner.content_revision]);
+  });
+  test("text CAS ABA missed and delivered changes never replace the original draft token",async({page})=>{
+    const f=await casEdit(page);
+    await f.title.fill("Свой вариант после ABA");
+    await page.evaluate(id=>{
+      const s=window.__ourWishlistTestState,w=s.items.find(w=>w.id===id);
+      // Partner changed then restored original content; original text == latest text.
+      w.content_revision=crypto.randomUUID();s.emitDatabaseChange("UPDATE",w);
+    },f.row.id);
+    await f.save.click();await expect(f.review).toBeVisible();
+    expect((await f.state()).attempts).toHaveLength(0);
+    await expect(f.title).toHaveValue("Свой вариант после ABA");
+    await f.rebase.click();await f.save.click();await expect(f.card.locator(".wish-edit-fields")).toHaveCount(0);
+    expect((await f.state()).row.text).toBe("Свой вариант после ABA");
+  });
+  test("text CAS missing schema leaves the list usable but refuses a blind update",async({page})=>{
+    const f=await casEdit(page,{missing:true});
+    await f.title.fill("Нельзя перезаписать вслепую");
+    await f.save.click();await expect(f.review).toBeVisible();
+    await expect(f.title).toHaveValue("Нельзя перезаписать вслепую");
+    await expect(f.rebase).toHaveCount(0);
+    expect((await f.state()).attempts).toHaveLength(0);
+    expect((await f.state()).row.text).toBe(f.row.text);
+  });
+
+  if(process.env.OWL_COMPLETION_DATE_FIXTURE==="on") test("staging text CAS and completion clock coexist in one snapshot and atomic save",async({page})=>{
+    const f=await casEdit(page);
+    await f.title.fill("Новое название после выполнения");
+    await page.evaluate(id=>{
+      const s=window.__ourWishlistTestState,w=s.items.find(w=>w.id===id);
+      w.done=true;w.completed_at="2026-12-29T11:00:00Z"; // partner's missed completion; same content revision
+    },f.row.id);
+    await f.save.click();
+    await expect(f.card.locator(".wish-edit-fields")).toHaveCount(0);
+    const result=await f.state();
+    expect(result.row.text).toBe("Новое название после выполнения");
+    expect(result.row.done).toBe(true);
+    expect(result.row.completed_at).toBe("2026-12-29T11:00:00Z");
+    expect(result.row.content_revision).not.toBe(f.row.content_revision);
+    expect(result.attempts[0].fields).toEqual(["text"]);
+    const projection=await page.evaluate(()=>window.__ourWishlistTestState.lastWishProjection);
+    expect(projection).toContain("content_revision");expect(projection).toContain("completed_at");
+  });
+
+}
