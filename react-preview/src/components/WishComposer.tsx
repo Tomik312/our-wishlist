@@ -1,3 +1,4 @@
+import { openWishComposer } from "../open-wish-composer";
 import {useWishFormFeedback} from "./WishFormFeedback";
 import { usePlans } from "../plan-rollout";
 import { PlanField } from "./WishPlans";
@@ -69,16 +70,7 @@ export function WishComposer() {
 
   function handleToggle(event: SyntheticEvent<HTMLDetailsElement>) {
     if (event.target !== event.currentTarget) return;
-    const open = event.currentTarget.open;
-    setExpanded(open);
-    if (open) {
-      // A deliberately closed group stays closed while writing the draft. On the
-      // next visit reveal it if the draft contains either a link or an estimate.
-      if (urlDisclosure.current && (url.current?.value.trim() || price.current?.value.trim())) {
-        urlDisclosure.current.open = true;
-      }
-      if (!input.current?.disabled) input.current?.focus();
-    }
+    setExpanded(event.currentTarget.open);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -141,7 +133,7 @@ export function WishComposer() {
   {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>
     <button className="add-wish-toggle" id="addWishToggle" type="button" ref={trigger}
       aria-expanded={expanded} aria-label={draftOnly ? "Заполнить черновик желания" : "Добавить желание"} aria-controls="addWishComposer"
-      onClick={() => { if (view.current) { view.current.open = true; input.current?.focus(); } }}>
+      onClick={() => openWishComposer(view.current)}>
       <DuetIcon name="heartPlus" size={19} /><span>{draftOnly ? "Черновик" : "Добавить"}</span>
     </button>
   </div>, dockHost)}

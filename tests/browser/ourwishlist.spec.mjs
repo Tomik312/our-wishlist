@@ -3587,9 +3587,19 @@ test("Telegram keyboard burst keeps an optional price in sight and restores the 
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
   await page.getByRole("heading",{name:"Все желания", exact:true}).click();
-  await add.click();
+  // The outside search click collapsed the link group, not its draft. Capture
+  // what the user sees on the opening click, before a queued native toggle.
   const linkDisclosure=page.locator("#wishUrlDisclosure");
-  if (!(await linkDisclosure.evaluate(el=>el.open))) await page.locator("#wishUrlToggle").click();
+  await expect(linkDisclosure).toHaveJSProperty("open",false);
+  await add.evaluate(button => {
+    document.addEventListener("click", event => {
+      if (button.contains(event.target)) {
+        window.__priceOpenOnReturn = document.querySelector("#wishUrlDisclosure").open;
+      }
+    }, {once:true});
+  });
+  await add.click();
+  expect(await page.evaluate(()=>window.__priceOpenOnReturn)).toBe(true);
   await expect(price).toBeVisible();
   await expect(price).toHaveValue("1200");
 });
@@ -4363,7 +4373,11 @@ for (const width of [320, 390, 1280]) {
     if(width===320) {
       // Changing the root size (not scaling a screenshot) exercises reflow and the final cascade.
       await page.locator("html").evaluate(el=>el.style.setProperty("font-size","200%"));
-      expect(await shelf.locator(".duet-preview-title").first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
+      // Chromium can present one frame at the old text size after the root style changes.
+      const title = shelf.locator(".duet-preview-title").first();
+      await expect.poll(() => title.evaluate(el => parseFloat(getComputedStyle(el).fontSize)), {
+        message: "the first postcard title scales to at least 32px at 200% root text size",
+      }).toBeGreaterThanOrEqual(32);
       await expect(shelf.locator(".duet-preview-meta").first()).toHaveCSS("font-size","24px");
       await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","86px");
       await expect(page.locator("#wishList .wish-text").first()).toHaveCSS("font-size","32px");

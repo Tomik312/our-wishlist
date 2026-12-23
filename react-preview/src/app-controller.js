@@ -1,3 +1,4 @@
+import { openWishComposer } from "./open-wish-composer";
 import { indicateConfirmedWish } from "./completion-feedback";
 import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
@@ -823,10 +824,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         focusWishTarget(target || $("wishListTitle"));
       }
 
-      bindDashboard(showWishes, () => {
-        elements.addWishDisclosure.open = true;
-        if (!elements.input.disabled) elements.input.focus();
-      });
+      bindDashboard(showWishes, () => openWishComposer(elements.addWishDisclosure));
 
       function updateProgress() {
         updateDashboard(summarizeWishes(wishes));
@@ -2121,8 +2119,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         closeTransientMenus();
         suggestedDraft = title;
         elements.input.value = title;
-        elements.addWishDisclosure.open = true;
-        elements.input.focus();
+        openWishComposer(elements.addWishDisclosure);
         return null;
       });
       if (categoryReleaseEnabled) {
