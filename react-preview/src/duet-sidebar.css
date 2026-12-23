@@ -25,7 +25,6 @@
 #appSidebar .duet-rail-wordmark strong { font-size: 24px; font-weight: 680; letter-spacing: -.055em; line-height: 1.18; }
 #appSidebar :is(.sidebar-nav, .sidebar-utilities) { display: grid; align-content: start; gap: 3px; }
 #appSidebar .sidebar-utilities { margin-top: 22px; }
-#appSidebar .duet-settings-group { padding: 2px; border-radius: 15px; background: var(--duet-field); }
 #appSidebar .sidebar-utilities + .sidebar-nav { margin-top: 10px; }
 #appSidebar .sidebar-label {
   margin: 0 12px 5px;
@@ -75,7 +74,6 @@
 #appSidebar button:focus-visible { outline: 2px solid var(--duet-ink) !important; outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
   #appSidebar button:not([aria-current]):hover { background: var(--duet-field) !important; }
-  #appSidebar .duet-settings-group button:hover { background: var(--duet-bg) !important; }
 }
 #appShell #appSidebar button:active { transform: none; filter: none; }
 #appSidebar button:not([aria-current]):active { background: var(--duet-field) !important; }
