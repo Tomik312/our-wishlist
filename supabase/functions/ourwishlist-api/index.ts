@@ -573,14 +573,9 @@ Deno.serve(async (req: Request) => {
     }
 
     return json({ error: "Unknown action" }, 400);
-  } catch (error) {
-    const detail = error instanceof Error
-      ? error.message
-      : (error && typeof error === "object" && "message" in error
-        ? String((error as { message: unknown }).message)
-        : JSON.stringify(error));
-    console.error("OurWishlist API error:", detail || String(error));
-    // Keep diagnostic details in server logs; never expose database/provider internals to clients.
+  } catch {
+    // Diagnostic text from providers can include request URLs and personal fields.
+    console.error("OurWishlist API request failed");
     return json({ error: "Не удалось выполнить запрос. Попробуйте позже." }, 500);
   }
 });

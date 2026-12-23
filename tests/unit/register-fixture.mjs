@@ -9,7 +9,7 @@ const script = stripTypeScriptTypes(source.replace(/^import .+;$/gm, ""));
 export const gate = () => Promise.withResolvers();
 const disabledNetwork = () => { throw new Error("This local fixture cannot use the network"); };
 const syntheticKey = randomBytes(32).toString("base64url");
-export function registerFixture({devices = [], profiles = [], memberships = []} = {}) {
+export function registerFixture({devices = [], profiles = [], memberships = [], onError = () => {}} = {}) {
   const tables = {wishlist_device_identities: devices, wishlist_profiles: profiles, wishlist_members: memberships};
   const history = [];
   const fixture = {devices, profiles, memberships, history, before: null, after: null};
@@ -53,7 +53,7 @@ export function registerFixture({devices = [], profiles = [], memberships = []} 
   };
   let handle;
   runInNewContext(script, {Response, URLSearchParams, TextEncoder, TextDecoder, crypto: globalThis.crypto, fetch: disabledNetwork,
-    console: {error() {}, warn() {}}, Deno: {serve: fn => { handle = fn; }, env: {get: key => ({SUPABASE_URL: "https://local.invalid", SUPABASE_SERVICE_ROLE_KEY: "test", TELEGRAM_BOT_TOKEN: syntheticKey})[key]}},
+    console: {error: onError, warn() {}}, Deno: {serve: fn => { handle = fn; }, env: {get: key => ({SUPABASE_URL: "https://local.invalid", SUPABASE_SERVICE_ROLE_KEY: "test", TELEGRAM_BOT_TOKEN: syntheticKey})[key]}},
     createClient: () => ({from, auth: {getUser: async id => ({data: {user: {id}}, error: null})}})});
   fixture.call = async (device, telegramId = 1, body = {}) => {
     const p = new URLSearchParams({auth_date: String(Math.floor(Date.now()/1000)), user: JSON.stringify({id: telegramId, first_name: device})});

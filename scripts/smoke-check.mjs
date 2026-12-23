@@ -582,8 +582,8 @@ assert.match(mobileFirstStyles, /env\(safe-area-inset-bottom, 0px\)/, 'Mobile co
 
 
 // Edge API error responses must not disclose raw provider/database exception details.
-const edgeErrorHandler = edgeApi.slice(edgeApi.lastIndexOf('} catch (error)'));
-assert.match(edgeErrorHandler, /console\.error\("OurWishlist API error:", detail \|\| String\(error\)\)/, 'Edge API must retain server-side diagnostics');
+const edgeErrorHandler = edgeApi.slice(edgeApi.lastIndexOf('} catch {'));
+assert.ok(edgeErrorHandler.includes('console.error("OurWishlist API request failed");'), 'Edge API must retain a diagnostic event without serializing upstream data');
 assert.match(edgeErrorHandler, /return json\(\{ error: "Не удалось выполнить запрос\. Попробуйте позже\." \}, 500\)/, 'Edge API must return a generic server error instead of leaking internal details');
 assert.doesNotMatch(edgeErrorHandler, /return json\(\{ error: detail/, 'Raw internal error details must never be returned to the client');
 

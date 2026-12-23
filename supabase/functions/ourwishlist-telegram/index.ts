@@ -122,10 +122,10 @@ Deno.serve(async (req: Request) => {
       });
       const menuResult = await menuResponse.json().catch(() => null);
       if (!menuResponse.ok || !menuResult?.ok) {
-        console.error("Telegram setChatMenuButton failed:", menuResponse.status, menuResult?.description ?? "Unknown error");
+        console.error("Telegram setChatMenuButton failed:", menuResponse.status);
       }
-    } catch (menuError) {
-      console.error("Telegram menu button update failed:", menuError);
+    } catch {
+      console.error("Telegram menu button update failed");
     }
 
     const greeting =
@@ -147,13 +147,13 @@ Deno.serve(async (req: Request) => {
     const sendResult = await response.json().catch(() => null);
 
     if (!response.ok || !sendResult?.ok) {
-      console.error("Telegram sendMessage failed:", response.status, sendResult?.description ?? "Unknown error");
+      console.error("Telegram sendMessage failed:", response.status);
       return new Response("Telegram API error", { status: 502 });
     }
 
     return new Response("ok", { status: 200 });
-  } catch (error) {
-    console.error("Webhook error:", error);
+  } catch {
+    console.error("Telegram webhook request failed");
     return new Response("Bad request", { status: 400 });
   }
 });
