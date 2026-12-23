@@ -70,10 +70,14 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
   const price = useRef<HTMLInputElement>(null);
   const initialPrice = useRef(wish.estimated_price_kopecks);
   const save = () => {
-    if (!title.current||!link.current||!feedback.validate(title.current,link.current)) return;
-    if(date.current && !date.current.reportValidity()) return;
+    const titleField = title.current, linkField = link.current, descriptionField = description.current;
+    if (!titleField || !linkField || !descriptionField || !feedback.validate(titleField, linkField)) return;
+    if (date.current && !date.current.reportValidity()) return;
     const amount = priceFromField(price.current);
-    if (amount) actions.save(wish.id,{title:title.current!.value,url:link.current!.value,description:description.current!.value,category:category.current?.value,plannedFor:date.current?.value,...amount});
+    if (amount) actions.save(wish.id, {
+      title: titleField.value, url: linkField.value, description: descriptionField.value,
+      category: category.current?.value, plannedFor: date.current?.value, ...amount
+    });
   };
   const onKeyDown = (event: KeyboardEvent) => {
     // Some mobile keyboards report the final IME key after compositionend.
@@ -201,8 +205,9 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
         <div className="wish-content">
           <span className="wish-text">{wish.text}</span>
           {wish.description && <p className="wish-description">{wish.description}</p>}
-          <span className={"wish-priority-badge " + priority.className} data-priority={priority.value}
-            aria-label={"Приоритет: " + priority.label}><DuetIcon name={priority.icon} size={13} />{priority.label}</span>
+          <span className={"wish-priority-badge" + (wish.done ? "" : " " + priority.className)} data-priority={priority.value}
+            aria-label={wish.done ? undefined : "Приоритет: " + priority.label}>
+            <DuetIcon name={wish.done ? "check" : priority.icon} size={13} />{wish.done ? "Исполнено" : priority.label}</span>
           {withCategories && normalizeCategory(wish.category_id) && <span className="wish-category-tag">{categoryLabel(wish.category_id)}</span>}
           {withPlans && isPlanDay(planned_for) && <time className="wish-plan-date" dateTime={planned_for}>План: {formatDay(planned_for)}</time>}
           {formattedPrice && <span className="wish-price-note">≈ {formattedPrice}</span>}

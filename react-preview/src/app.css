@@ -8238,69 +8238,11 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       pointer-events: none;
     }
 
-    /* The page paints the base colour; only the gutters reveal this backdrop.
-       The cards stay opaque so decoration never runs across the wish text. */
-    .ambient-garden {
-      position: fixed;
-      z-index: 0;
-      inset: 0;
-      overflow: hidden;
-      contain: paint;
-      pointer-events: none;
-      user-select: none;
-      --garden-rose: 213, 106, 151;
-      --garden-violet: 181, 154, 196;
-      --garden-petal: rgba(165, 79, 116, .42);
-    }
-    html[data-theme="dark"] .ambient-garden {
-      --garden-rose: 154, 84, 121;
-      --garden-violet: 125, 102, 150;
-      --garden-petal: rgba(237, 167, 193, .34);
-    }
     html[data-theme] .app-shell {
       position: relative;
       z-index: 1;
       background: transparent !important;
     }
-    .garden-glow {
-      position: absolute;
-      width: clamp(180px, 23vw, 310px);
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(var(--garden-tint), .28), transparent 70%);
-      animation: garden-glide 18s ease-in-out infinite alternate;
-    }
-    .garden-glow-one { --garden-tint: var(--garden-rose); top: 5%; left: -44px; animation-delay: -5s; }
-    .garden-glow-two {
-      --garden-tint: var(--garden-violet);
-      right: -56px;
-      bottom: 8%;
-      animation-delay: -15s;
-      animation-duration: 27s;
-    }
-    .garden-petal {
-      position: absolute;
-      width: 9px;
-      height: 15px;
-      border-radius: 85% 12% 78% 24%;
-      background: var(--garden-petal);
-      opacity: 0;
-      animation: garden-petal-fall 16s linear infinite;
-    }
-    .garden-petal-one { left: clamp(3px, .7vw, 12px); top: 24%; animation-delay: -2s; }
-    .garden-petal-two { right: 2%; bottom: 24%; width: 7px; height: 12px; animation-delay: -11s; }
-    @keyframes garden-glide {
-      from { transform: translate(-12px, -6px); }
-      to { transform: translate(20px, 24px); }
-    }
-    /* Only show the petal for part of its cycle. The return is invisible. */
-    @keyframes garden-petal-fall {
-      0% { opacity: 0; transform: translate(0, -16px) rotate(-30deg); }
-      8% { opacity: .8; }
-      22% { opacity: .8; transform: translate(6px, 6px) rotate(-6deg); }
-      36%, 100% { opacity: 0; transform: translate(-2px, 30px) rotate(22deg); }
-    }
-    .ambient-garden[data-paused] > * { animation-play-state: paused; }
 
     /* A soft tactile response across frequently used controls. */
     #appShell .sidebar-link,
@@ -8332,14 +8274,7 @@ html[data-theme="dark"] .sidebar-bottom-copy>span{color:#ad98a5}
       to { opacity: 1; transform: translateY(0); }
     }
 
-    @media (max-width: 760px), (pointer: coarse) {
-      /* Two small animated layers maximum on touch devices. */
-      .garden-glow-two, .garden-petal-two { display: none; }
-    }
     @media (prefers-reduced-motion: reduce) {
-      .garden-petal { display: none; }
-      .garden-glow,
-      .garden-petal,
       #viewWishes .wish-arriving {
         animation: none !important;
         will-change: auto !important;

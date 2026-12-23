@@ -91,3 +91,7 @@
   -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   text-align:start; font-size:14px; font-weight:550; line-height:1.4;
 }
+
+/* Move the visible toast above a focused field only when its normal bottom
+   placement would overlap it; retain the cascade's dock and safe-area inset. */
+#toast.show { margin-bottom:var(--toast-focus-clearance, 0px); }
