@@ -9,7 +9,12 @@
 #viewWishes :is(#addWishComposer,#wishList) .wish-entry-field small {margin-inline-start:.35em;color:var(--duet-sub);font:inherit;font-weight:400;}
 #viewWishes #addWishComposer #wishInput,#viewWishes #wishList .wish-edit-input {width:100%;max-width:none;min-height:44px;height:44px;margin:0;padding:9px 12px;font-size:16px;box-sizing:border-box;}
 #viewWishes #addWishComposer #wishDescriptionInput,#viewWishes #wishList .wish-edit-description-input {box-sizing:border-box;width:100%;height:59px;min-height:59px;max-height:150px;padding:8px 12px;font-size:16px;line-height:1.35;resize:vertical;}
-#viewWishes #addWishComposer .wish-priority-field {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;}
+/* Short composer: one unmistakable title, then a calm row per optional detail.
+   Native pickers keep all three priorities and the platform date keyboard. */
+#viewWishes #addWishComposer .duet-composer-heading {font:500 clamp(24px, 5vw, 29px)/1.15 Georgia, "Times New Roman", serif;letter-spacing:-.025em;}
+#viewWishes #addWishComposer .wish-form-heading {margin-block-end:0;}
+#viewWishes #addWishComposer .wish-entry-intro {margin:0 0 12px;color:var(--duet-sub);font:400 14px/1.45 var(--duet-font-ui, system-ui);}
+
 #viewWishes :is(#addWishComposer,#wishList) .wish-entry-meta {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:7px 12px;min-width:0;}
 #viewWishes :is(#addWishComposer,#wishList) .wish-entry-meta :is(.wish-category-field,.wish-plan-field){display:grid;gap:4px;min-width:0;}
 #viewWishes :is(#addWishComposer,#wishList) :is(.wish-category-field select,.wish-plan-field input,.wish-priority-field select,.wish-url-disclosure > input,.wish-price-field input){box-sizing:border-box;font-size:16px;line-height:1.35;min-height:44px;}
@@ -39,3 +44,17 @@
 #viewWishes #addWishComposer .wish-entry-actions .add-button span{font-size:15px;line-height:1;}
 #viewWishes #addWishComposer .wish-submit-label{font:inherit;}
 #viewWishes #wishList .wish-entry-actions .cancel{font-weight:500;}
+
+#viewWishes #addWishComposer .wish-entry-meta {grid-template-columns:minmax(0,1fr);gap:6px;}
+#viewWishes #addWishComposer .wish-priority-field,
+#viewWishes #addWishComposer .wish-entry-meta :is(.wish-category-field,.wish-plan-field) {
+  display:flex;flex-flow:row wrap;align-items:center;gap:4px 10px;min-width:0;
+}
+#viewWishes #addWishComposer .wish-priority-field > span,
+#viewWishes #addWishComposer .wish-entry-meta label {flex:1 1 4.5rem;min-width:0;}
+#viewWishes #addWishComposer #wishPriorityInput,
+#viewWishes #addWishComposer .wish-entry-meta :is(input,select) {flex:2 1 9rem;min-width:0;width:auto;max-width:100%;}
+#viewWishes #addWishComposer .wish-plan-field > label > span {display:none;}
+@media (max-width:640px) {
+  #viewWishes #addWishComposer .wish-entry-actions .add-button {width:100%;}
+}

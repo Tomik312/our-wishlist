@@ -7,7 +7,7 @@ export function CategoryField({mode, initial, inputRef, disabled}: {
   const localId = useId();
   const id = mode === "edit" ? localId : mode === "add" ? "wishCategoryInput" : "wishCategoryFilter";
   return <div className="wish-category-field">
-    <label htmlFor={id}>{mode === "filter" ? "Категория" : "Категория (необязательно)"}</label>
+    <label htmlFor={id}>{mode === "edit" ? "Категория (необязательно)" : "Категория"}</label>
     <select ref={inputRef} id={id} disabled={disabled} defaultValue={mode === "filter" ? "all" : (initial ?? "")}>
       {mode === "filter" && <option value="all">Все категории</option>}
       <option value="">Без категории</option>

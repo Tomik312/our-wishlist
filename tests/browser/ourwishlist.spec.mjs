@@ -1236,9 +1236,9 @@ test("wish priority controls expose three levels and priority sorting on mobile"
     await expect(priority).toBeVisible();
     await expect(priority.locator("option")).toHaveCount(3);
     await expect(priority).toHaveValue("2");
-    await expect(priority.locator('option[value="3"]')).toHaveText("Высокий — очень хочется");
-    await expect(priority.locator('option[value="2"]')).toHaveText("Обычный — в планах");
-    await expect(priority.locator('option[value="1"]')).toHaveText("Низкий — когда-нибудь");
+    await expect(priority.locator('option[value="3"]')).toHaveText("Очень хочется");
+    await expect(priority.locator('option[value="2"]')).toHaveText("В планах");
+    await expect(priority.locator('option[value="1"]')).toHaveText("Когда-нибудь");
 
     await page.locator("#wishlistTools").evaluate(el => { el.open = true; });
     const sort = page.locator("#wishSort");
@@ -1249,6 +1249,62 @@ test("wish priority controls expose three levels and priority sorting on mobile"
     await screenshot(page, testInfo, "mobile-wish-priority-controls.png");
   } finally { await context.close(); }
 });
+
+for (const width of [320, 1280]) for (const theme of ["light", "dark"]) {
+  test(`Duet compact rows preserve section order, filter state and touch targets at ${width}px in ${theme}`, async ({browser, browserName}) => {
+    const mobile = width === 320;
+    const context = await browser.newContext({viewport:{width,height:800},deviceScaleFactor:1,
+      hasTouch:mobile,isMobile:mobile && browserName !== "firefox",reducedMotion:"reduce"});
+    try {
+      const page = await context.newPage();
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      if (await page.locator("html").getAttribute("data-theme") !== theme) {
+        if (mobile) await toggleThemeFromSidebar(page); else await page.locator("#themeToggle").click();
+      }
+      await page.evaluate(()=>{
+        const s=window.__ourWishlistTestState;
+        for (const wish of [
+          {id:"list-2",text:"Сделать альбом из наших фотографий и подписать каждый снимок",priority:2},
+          {id:"list-3",text:"Встретить закат у моря",priority:3},
+          {id:"list-1",text:"Научиться кататься на коньках",priority:1},
+          {id:"list-4",text:"Устроить пикник вдвоём",done:true}
+        ]) s.emitDatabaseChange("INSERT",s.addRemoteWish(wish));
+      });
+      const headings=page.locator("#wishList > .wish-group-title"), active=page.locator("#homeActiveFilter"),
+        done=page.locator("#homeDoneFilter"), rows=page.locator("#wishList > .wish");
+      await expect(headings).toHaveText(["Сначала важное","В планах","Исполнено"]);
+      expect(await rows.evaluateAll(rr=>rr.map(r=>r.dataset.wishId))).toEqual(["list-3","list-2","list-1","list-4"]);
+      await expect(page.locator("#wishSearch")).toHaveCount(1);
+      const title=rows.nth(1).locator(".wish-text");
+      expect(await title.evaluate(el=>el.clientHeight >= el.scrollHeight - 1)).toBe(true);
+      for (const button of [active,done,rows.first().locator(".check-button"),rows.first().locator(".wish-more-button")]) {
+        const rect=await button.boundingBox();
+        expect(Math.min(rect.width,rect.height)).toBeGreaterThanOrEqual(44);
+      }
+      await noHorizontalOverflow(page);
+      if (process.env.OWL_LIST_SHOTS && browserName==="chromium") {
+        await mkdir(process.env.OWL_LIST_SHOTS,{recursive:true});
+        await expect(page.locator("#toast.show")).toHaveCount(0);
+        await page.locator("#wishlistSection").screenshot({path:`${process.env.OWL_LIST_SHOTS}/list-${width}-${theme}.png`,animations:"disabled"});
+      }
+      await done.click(); await expect(done).toHaveAttribute("aria-pressed","true");
+      await expect(active).toHaveAttribute("aria-pressed","false");
+      await expect(rows).toHaveCount(1); await expect(headings).toHaveCount(0);
+      await done.click(); await expect(rows).toHaveCount(4); await expect(done).toHaveAttribute("aria-pressed","false");
+      const query=page.locator("#wishSearch");
+      await query.fill("закат"); await expect(rows).toHaveCount(1);
+      await active.click(); await expect(query).toHaveValue("закат"); await expect(rows).toHaveCount(1);
+      await active.click(); await query.fill(""); await expect(rows).toHaveCount(4);
+      await page.locator("#wishlistTools > summary").click();
+      await page.locator("#wishFilter").selectOption("active");
+      await expect(active).toHaveAttribute("aria-pressed","true");
+      await page.locator("#wishSort").selectOption("newest");
+      await expect(headings).toHaveCount(0);
+      await expect(rows).toHaveCount(3);
+    } finally { await context.close(); }
+  });
+}
 
 for (const width of [320, 1280]) {
   test(`Duet shows completion without losing priority or other actions at ${width}px`, async ({ browser, browserName, page: desktop }) => {
@@ -2171,9 +2227,8 @@ test("Дуэт: totals, important and recent wishes link to the current list", a
     await expect(recentCard).toHaveAttribute("data-preview-target", "");
     expect(await recentCard.evaluate(el => getComputedStyle(el, "::before").borderTopWidth)).toBe("2px");
     const [importantBox, recentBox] = await Promise.all([important.boundingBox(), recent.boundingBox()]);
-    expect(recentBox.y).toBeCloseTo(importantBox.y, 0);
-    expect(recentBox.x).toBeGreaterThan(importantBox.x + importantBox.width);
-    expect(recentBox.width).toBeCloseTo(importantBox.width, 0);
+    expect(recentBox.y).toBeGreaterThan(importantBox.y + importantBox.height);
+    expect(recentBox.width).toBeGreaterThan(importantBox.width);
     for (const preview of [important, recent]) {
       await expect(preview).toHaveCSS("white-space", "normal");
       expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -2186,7 +2241,7 @@ test("Дуэт: totals, important and recent wishes link to the current list", a
     await card.locator(".check-button").click();
     await expect(page.locator("#homeDoneCount")).toHaveText("1");
     await expect(page.locator("#homeActiveCount")).toHaveText("7");
-    await expect(important).not.toHaveText(title);
+    await expect(page.locator("#homePriorityGroup button").filter({hasText:title})).toHaveCount(0);
     await page.locator("#homeDoneFilter").click();
     await expect(page.locator("#wishFilter")).toHaveValue("done");
     await expect(card).toBeVisible();
@@ -2211,7 +2266,8 @@ test("list, priority and recent agree for wishes created within one millisecond"
     const first = page.locator("#wishList .wish").first();
     await expect(first).toHaveAttribute("data-wish-id", "a");
     await expect(page.locator("#homePriorityWish")).toHaveAttribute("data-wish-id", "a");
-    await expect(page.locator("#homeRecentList button")).toHaveText(["Мечта b", "Мечта c"]);
+    await expect(page.locator("#homePriorityGroup button")).toHaveText(["Мечта a", "Мечта b"]);
+    await expect(page.locator("#homeRecentList button").first()).toHaveText("Мечта c");
   } finally { await context.close(); }
 });
 
@@ -4078,7 +4134,7 @@ for (const [width, theme, reducedMotion] of [[320, "light", "reduce"], [390, "da
     await page.evaluate(() => {
       const t = window.__ourWishlistTestState;
       for (const [id, text] of [["a", "Первое"], ["b", "Второе"], ["c", "Третье"]]) {
-        t.emitDatabaseChange("INSERT", t.addRemoteWish({ id, text, done: false, priority: 2, created_at: "2030-01-01T00:00:00Z" }));
+        t.emitDatabaseChange("INSERT", t.addRemoteWish({ id, text, done: false, priority: id === "c" ? 2 : 3, created_at: "2030-01-01T00:00:00Z" }));
       }
     });
     const row = id => page.locator(`#wishList .wish[data-wish-id="${id}"]`);
@@ -4216,7 +4272,7 @@ for (const width of [320, 390, 1280]) {
       const state=window.__ourWishlistTestState;
       for(const [id, text, category_id, priority, done, day] of [
         ["earlier-1","Написать письма друг другу",null,1,false,1],
-        ["earlier-2","Увидеть море","travel",2,false,2],
+        ["earlier-2","Увидеть море","travel",3,false,2],
         ["earlier-3","Разобрать старые снимки","creative",2,true,3],
         ["first","Встретить закат у озера","outdoors",3,false,4],
         ["second","Поехать на выходные в маленький город у моря","travel",2,false,6],
@@ -4224,7 +4280,7 @@ for (const width of [320, 390, 1280]) {
       ]) state.emitDatabaseChange("INSERT",state.addRemoteWish({id,text,category_id,priority,done,created_at:`2099-01-0${day}T08:00:00Z`}));
     });
     const shelf=page.locator("#homeHighlights"), buttons=shelf.getByRole("button");
-    const names=["Встретить закат у озера","Поехать на выходные в маленький город у моря","Сварить кофе вдвоём"];
+    const names=["Встретить закат у озера","Увидеть море","Поехать на выходные в маленький город у моря","Сварить кофе вдвоём"];
     await expect(buttons).toHaveText(names);
     await expect(page.locator("#homeWishAction")).toHaveText("Все 6");
     for(const theme of ["light", "dark"]) {
@@ -4251,7 +4307,8 @@ for (const width of [320, 390, 1280]) {
       const add = await page.locator("#addWishToggle").boundingBox();
       expect(Math.abs(home.x - list.x)).toBeLessThanOrEqual(1);
       expect(Math.abs(home.x + home.width / 2 - add.x - add.width / 2)).toBeLessThanOrEqual(1);
-      await expect(page.locator(".duet-preview-head h2")).toHaveText("Важное и недавнее");
+      await expect(page.locator(".duet-preview-head h2")).toHaveText("Очень хочется");
+      await expect(shelf.locator(".duet-recent-head")).toHaveText("Недавние");
       const statusHit=await shelf.locator(".duet-preview-meta").first().evaluate(status=>{
         status.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
         const r=status.getBoundingClientRect();
@@ -4260,8 +4317,8 @@ for (const width of [320, 390, 1280]) {
       });
       expect(statusHit).toBe(true);
       await expect(page.locator("#progressTrack")).toHaveCSS("height","3px");
-      const {clientWidth,scrollWidth}=await shelf.evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
-      if(width<640) expect(scrollWidth).toBeGreaterThan(clientWidth); else expect(scrollWidth).toBe(clientWidth);
+      const {clientWidth,scrollWidth}=await page.locator("#homePriorityGroup").evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
+      if(width===320) expect(scrollWidth).toBeGreaterThan(clientWidth); else expect(scrollWidth).toBe(clientWidth);
       await noHorizontalOverflow(page);
       const rect=await buttons.nth(1).boundingBox();
       expect(rect.height).toBeGreaterThanOrEqual(44);
@@ -4286,7 +4343,7 @@ for (const width of [320, 390, 1280]) {
     if(width===320) {
       // Changing the root size (not scaling a screenshot) exercises reflow and the final cascade.
       await page.locator("html").evaluate(el=>el.style.setProperty("font-size","200%"));
-      await expect(shelf.locator(".duet-preview-title").first()).toHaveCSS("font-size","32px");
+      expect(await shelf.locator(".duet-preview-title").first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
       await expect(shelf.locator(".duet-preview-meta").first()).toHaveCSS("font-size","24px");
       await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","86px");
       await expect(page.locator("#wishList .wish-text").first()).toHaveCSS("font-size","32px");
@@ -4300,8 +4357,10 @@ for (const width of [320, 390, 1280]) {
     await buttons.first().focus();
     await page.keyboard.press("ArrowRight");
     await expect(buttons.nth(1)).toBeFocused();
-    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Tab");
     await expect(buttons.nth(2)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(buttons.nth(3)).toBeFocused();
     await page.keyboard.press("Enter");
     const target=page.locator('#wishList [data-wish-id="third"]');
     await expect(target).toBeFocused();
@@ -4316,16 +4375,46 @@ for (const width of [320, 390, 1280]) {
     });
     await expect(page.locator("#homePriorityGroup")).toBeHidden();
     await expect(page.locator(".duet-preview-head h2")).toHaveText("Недавние");
-    await expect(shelf).toHaveAttribute("aria-label", "Недавние желания");
+    await expect(page.locator("#homeRecentList")).toHaveAccessibleName("Недавние желания");
   });
 }
 
+test("home postcards keep ordinary wishes in recents and stay bounded with 100 real rows", async({page})=>{
+  await page.setViewportSize({width:320,height:780});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+  const priority=page.locator("#homePriorityGroup"), recent=page.locator("#homeRecentList");
+  await expect(page.locator("#homeHighlights")).toBeHidden();
+  await page.evaluate(()=>{
+    const state=window.__ourWishlistTestState;
+    state.emitDatabaseChange("INSERT",state.addRemoteWish({id:"only",text:"Пойти в парк",priority:2,created_at:"2099-01-01T10:00:00Z"}));
+  });
+  await expect(priority).toBeHidden();
+  await expect(recent.getByRole("button")).toHaveCount(1);
+  await page.evaluate(()=>{
+    const state=window.__ourWishlistTestState;
+    for(let i=1;i<100;i++)
+      state.emitDatabaseChange("INSERT",state.addRemoteWish({id:"home-scale-"+i,text:"Желание "+i,priority:i%33===0?3:2,created_at:new Date(Date.UTC(2099,0,1,11,0,i)).toISOString()}));
+  });
+  await expect(page.locator("#homeWishAction")).toHaveText("Все 100");
+  await expect(priority.getByRole("button")).toHaveText(["Желание 99","Желание 66"]);
+  await expect(recent.getByRole("button")).toHaveText(["Желание 98","Желание 97"]);
+  await recent.getByRole("button",{name:"Желание 98",exact:true}).click();
+  await expect(page.locator('#wishList [data-wish-id="home-scale-98"]')).toBeFocused();
+  await noHorizontalOverflow(page);
+});
+
 test("native swipe scrolls the home wish shelf without opening the drawer", async({browser,browserName})=>{
   test.skip(browserName!=="chromium","Native touch input in this test uses CDP");
-  const {context,page}=await newMobilePage(browser,browserName,390);
+  const {context,page}=await newMobilePage(browser,browserName,320);
   try {
     await createConnectedRoom(page);
-    const shelf=page.locator("#homeHighlights"), shell=page.locator("#appShell");
+    await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(() => {
+      const state=window.__ourWishlistTestState;
+      for (const id of ["swipe-a","swipe-b"]) state.emitDatabaseChange("INSERT",state.addRemoteWish({id,text:id,priority:3,created_at:"2099-01-01T10:00:00Z"}));
+    });
+    const shelf=page.locator("#homePriorityGroup"), shell=page.locator("#appShell");
     await shelf.scrollIntoViewIfNeeded();
     const box=await shelf.boundingBox(), client=await context.newCDPSession(page);
     const y=box.y+Math.min(50,box.height/2);

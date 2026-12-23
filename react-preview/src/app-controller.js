@@ -834,6 +834,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       function updateFilterControls() {
         elements.filterSelect.value = activeWishFilter;
+        for (const [id, value] of [["homeActiveFilter", "active"], ["homeDoneFilter", "done"]]) {
+          $(id)?.setAttribute("aria-pressed", String(value === activeWishFilter));
+        }
         const categoryFilter = $("wishCategoryFilter"), reset = $("clearWishCategory");
         if (categoryFilter && reset) {
           categoryFilter.value = activeCategory;
@@ -933,6 +936,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
         paintWishList(elements.list, {
           kind: "rows",
+          groupPriorities: activeWishSort === "priority-first",
           rows: visibleWishes.map(wish => ({
             wish,
             editing: editingWishId === wish.id,
@@ -2125,6 +2129,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         });
       }
       elements.filterSelect.addEventListener("change", () => setWishFilter(elements.filterSelect.value));
+      for (const [id, value] of [["homeActiveFilter", "active"], ["homeDoneFilter", "done"]]) {
+        $(id)?.addEventListener("click", () => {
+          // A status segment refines the current search/category rather than navigating away.
+          setWishFilter(activeWishFilter === value ? "all" : value);
+          revealRenderedWish(null);
+        });
+      }
       elements.sortSelect.addEventListener("change", () => setWishSort(elements.sortSelect.value));
       elements.searchInput.addEventListener("input", () => {
         activeWishSearch = elements.searchInput.value;

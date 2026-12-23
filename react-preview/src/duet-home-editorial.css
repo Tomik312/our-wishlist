@@ -1,6 +1,5 @@
 /* A single reading surface: one editorial heading, illustrated postcards, then an index.
    Scope every change to the wishes view; other rooms, forms and motion keep their own rules. */
-#viewWishes .duet-intro > p { margin-bottom:5px; letter-spacing:.11em; font-weight:630; }
 #viewWishes .duet-intro h1 {
   font:500 clamp(2.6875rem,11vw,3.875rem)/1.04 Georgia,"Times New Roman",serif;
   letter-spacing:-.045em; overflow-wrap:anywhere;
@@ -11,31 +10,42 @@
 #viewWishes .duet-preview-head .duet-all { flex:none; }
 #viewWishes .duet-preview-head[data-empty] { justify-content:flex-start; margin-block:8px 2px; }
 #viewWishes .duet-preview-head[data-empty] .duet-all { padding-inline-start:0; }
-#viewWishes .duet-preview-head h2, #viewWishes #wishlistSection .duet-full-head h2 {
+#viewWishes .duet-preview-head h2, #viewWishes .duet-recent-head, #viewWishes #wishlistSection .duet-full-head h2 {
   font-size:clamp(1.375rem,5.3vw,1.6875rem); line-height:1.16; font-weight:680; letter-spacing:-.035em;
 }
-#viewWishes #homeHighlights { gap:clamp(10px,2.5vw,16px); padding-block:4px 8px; }
-#homeHighlights .duet-preview-row {
-  display:flex; flex-direction:column; border-radius:8px;
-  background:transparent; box-shadow:none;
+#homePriorityGroup {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(min(158px,100%),calc((100% - 12px) / 2));
+  gap:12px; min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:var(--duet-line) transparent; padding:4px 0 8px;
 }
-/* Metadata is in flow rather than pinned over a variable-height title. Keep its area clickable. */
-#viewWishes #homeHighlights .duet-preview-row > button {
-  flex:none; height:auto; min-height:44px; padding:0; justify-content:flex-start;
+#homePriorityGroup[hidden], #homeRecentList[hidden] { display:none; }
+#homeHighlights :is(.duet-preview-row,.duet-recent-row) { position:relative; min-width:0; color:var(--duet-fg); }
+#homeHighlights button {
+  display:flex; align-items:stretch; box-sizing:border-box; width:100%; min-height:44px;
+  padding:0; white-space:normal; text-align:start; color:inherit; border-radius:6px;
 }
-#homeHighlights .duet-preview-row > button::after { content:""; position:absolute; inset:0; border-radius:inherit; }
-#appShell #homeHighlights .duet-preview-row > button:focus-visible { outline:none !important; }
-#appShell #homeHighlights .duet-preview-row > button:focus-visible::after { outline:2px solid var(--duet-ink); outline-offset:-3px; }
-#homeHighlights .duet-preview-row .duet-cover {
-  flex:none; height:clamp(60px,17vw,80px); border-radius:8px;
-}
-#homeHighlights .duet-cover svg { height:87%; max-width:92%; }
-#homeHighlights .duet-preview-title {
-  margin:8px 2px 0; line-height:1.3; font-weight:620; letter-spacing:-.018em;
+#homeHighlights button::after { content:""; position:absolute; inset:0; border-radius:6px; }
+#appShell #homeHighlights button:focus-visible { outline:none !important; }
+#appShell #homeHighlights button:focus-visible::after { outline:2px solid var(--duet-ink); outline-offset:-2px; }
+#homeHighlights .duet-preview-title { min-width:0; overflow-wrap:anywhere; }
+#homeHighlights .duet-preview-row { scroll-snap-align:start; }
+#homeHighlights .duet-preview-row button { flex-direction:column; gap:7px; }
+#homeHighlights .duet-cover { height:clamp(72px,21vw,108px); border-radius:7px; }
+#homeHighlights .duet-landscape svg { width:100%; }
+#homeHighlights .duet-preview-row .duet-preview-title {
+  font:500 clamp(1.13rem,4.7vw,1.42rem)/1.22 Georgia,"Times New Roman",serif; letter-spacing:-.012em;
 }
 #homeHighlights .duet-preview-meta {
-  position:static; margin:4px 2px 2px; align-self:flex-start; max-width:100%;
-  white-space:normal; overflow-wrap:anywhere;
+  display:block; margin-top:4px; color:var(--duet-sub); font:var(--duet-type-meta);
+  overflow-wrap:anywhere; pointer-events:none;
+}
+#viewWishes .duet-recent-head { margin:15px 0 0; padding-top:16px; border-top:1px solid var(--duet-line); color:var(--duet-fg); }
+#homeRecentList .duet-recent-row { padding:9px 22px 10px 0; border-bottom:1px solid var(--duet-line); }
+#homeRecentList .duet-recent-row button { min-height:0; align-items:center; font:var(--duet-type-title); font-weight:620; }
+#homeRecentList .duet-recent-row { min-height:44px; box-sizing:border-box; }
+#homeRecentList .duet-recent-row button > svg { position:absolute; inset-inline-end:1px; top:50%; transform:translateY(-50%); color:var(--duet-sub); }
+@media (min-width:640px) {
+  #homePriorityGroup { grid-auto-columns:minmax(0,min(236px,calc((100% - 16px) / 2))); gap:16px; }
 }
 #viewWishes #wishList .wish:not(.is-editing) .wish-content {
   display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px;

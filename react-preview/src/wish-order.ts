@@ -31,18 +31,21 @@ export function compareWishes(a: Orderable, b: Orderable, mode: SortMode): numbe
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+// Keep only enough candidates for the two postcards and two distinct recent rows.
+function addNewest<T extends Orderable>(items: T[], wish: T, limit: number) {
+  const index = items.findIndex(item => compareWishes(wish, item, "newest") < 0);
+  if (index >= 0) items.splice(index, 0, wish);
+  else if (items.length < limit) items.push(wish);
+  if (items.length > limit) items.pop();
+}
 export function summarizeWishes<T extends Orderable>(wishes: readonly T[]) {
-  let priority: T | undefined;
+  const featured: T[] = [], latest: T[] = [];
   let completed = 0;
-  const latest: T[] = [];
   for (const wish of wishes) {
     if (wish.done) completed++;
-    else if (!priority || compareWishes(wish, priority, "priority-first") < 0) priority = wish;
-    // Keep at most three so we can omit the priority wish and still show two recent wishes.
-    const index = latest.findIndex(item => compareWishes(wish, item, "newest") < 0);
-    if (index >= 0) latest.splice(index, 0, wish);
-    else if (latest.length < 3) latest.push(wish);
-    if (latest.length > 3) latest.pop();
+    else if (wish.priority === 3) addNewest(featured, wish, 2);
+    addNewest(latest, wish, 4);
   }
-  return { total: wishes.length, completed, priority, recent: latest.filter(w => w.id !== priority?.id).slice(0, 2) };
+  const recent = latest.filter(wish => !featured.some(card => card.id === wish.id)).slice(0, 2);
+  return { total: wishes.length, completed, featured, recent };
 }
