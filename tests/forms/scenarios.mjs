@@ -3,6 +3,50 @@ import { join } from "node:path";
 
 // Use the shipping form with local transport fixtures, never a production account.
 export function runWishFormScenarios({ test, expect, installSafeAppMocks }) {
+  test("short composer: optional rows stay compact and populated link details return with the draft", async ({page}) => {
+    await page.setViewportSize({width:320,height:740});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    const composer=page.locator("#addWishComposer"), toggle=page.locator("#addWishToggle");
+    await toggle.click();
+    const link=page.locator("#wishUrlInput"),price=page.locator("#wishPriceInput");
+    await page.locator("#wishInput").fill("Керамическая чашка");
+    await page.locator("#wishUrlToggle").click();
+    await link.fill("https://example.com/cup");
+    await price.fill("420");
+    await page.locator("#wishUrlToggle").click();
+    await expect(price).toBeHidden();
+    await page.locator("#closeAddWishComposer").click();
+    await toggle.click();
+    await expect(price).toBeVisible();
+    await expect(link).toHaveValue("https://example.com/cup");
+    await expect(price).toHaveValue("420");
+    await expect(page.locator("#wishInput")).toBeFocused();
+    for(const id of ["wishCategoryInput","wishPlannedFor"]){
+      const shape=await composer.locator("#"+id).evaluate(el=>{
+        const label=el.labels[0].getBoundingClientRect(),field=el.getBoundingClientRect();
+        return {inline:label.right<=field.left+1 && label.bottom>field.top && label.top<field.bottom, height:field.height};
+      });
+      expect(shape.inline,id+" current value belongs on its label row").toBe(true);
+      expect(shape.height).toBeGreaterThanOrEqual(44);
+    }
+    const formBox=await page.locator("#addForm").boundingBox();
+    const save=composer.getByRole("button",{name:"Добавить желание",exact:true});
+    expect((await save.boundingBox()).width/formBox.width).toBeGreaterThan(.94);
+    await save.click();
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+    await expect(link).toBeHidden();
+    await expect(page.locator("#wishInput")).toHaveValue("");
+    await page.locator("#wishInput").fill("Прогулка без деталей");
+    await expect(toggle).toBeHidden();
+    // Two rapid submit events must result in one insert, even with no optional values.
+    await page.locator("#addForm").evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+    await expect(toggle).toBeVisible();
+    const rows = await page.evaluate(() => window.__ourWishlistTestState.items.filter(w => w.text === "Прогулка без деталей"));
+    expect(rows).toHaveLength(1);
+  });
+
   for (const [width, theme] of [[320, "dark"], [390, "light"], [1280, "light"], [1280, "dark"]]) {
     test(`wish form layout and recovery ${width}px ${theme}`, async ({ browser, browserName, baseURL }) => {
       const context = await browser.newContext({

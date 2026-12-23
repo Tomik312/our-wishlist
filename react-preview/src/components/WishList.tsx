@@ -13,7 +13,8 @@ import type {WishDraft} from "../composer-transport";
 import { CategoryField } from "./WishCategory";
 import { categoryLabel, normalizeCategory } from "../wish-categories";
 import { useCategories } from "../category-rollout";
-import { memo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { Fragment, memo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { adjacentWishRow } from "../wish-row-focus";
 import { renderInRegion } from "./renderInRegion";
 import { DuetIcon } from "./DuetIcon";
 
@@ -50,7 +51,7 @@ type Actions = {
 type ListState =
   | { kind: "loading" | "error"; message: string }
   | { kind: "empty"; initial: boolean; icon: "pencil" | "search" | "check" | "sliders"; title: string; message: string; actionLabel: string; act: () => void }
-  | { kind: "rows"; rows: RowState[]; actions: Actions };
+  | { kind: "rows"; groupPriorities: boolean; rows: RowState[]; actions: Actions };
 
 const priorityOptions = [
   { value: 3, label: "Очень хочется", icon: "heart", className: "high" },
@@ -220,6 +221,10 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
   </article>;
 });
 
+function sectionTitle(wish: Wish) {
+  return wish.done ? "Исполнено" : wish.priority === 3 ? "Сначала важное" : "В планах";
+}
+
 function WishList({ model }: { model: ListState }) {
   const withCategories = useCategories(), withPlans=usePlans();
   const withPrices = usePrices();
@@ -241,12 +246,21 @@ function WishList({ model }: { model: ListState }) {
       <button type="button" className="wish-blank-action" onClick={model.act}>{model.actionLabel}<DuetIcon name="arrow" size={15} /></button>
     </div>
   </div>;
-  if (model.kind === "rows") return <>{model.rows.map(({ wish, editing, pending, url }) =>
-    <WishRow key={wish.id} id={wish.id} text={wish.text} description={wish.description} done={wish.done}
+  if (model.kind === "rows") {
+    const { rows } = model;
+    // Priority order makes each section contiguous. Skip headings for a homogeneous result.
+    const groups = model.groupPriorities && rows.length > 1
+      && sectionTitle(rows[0].wish) !== sectionTitle(rows[rows.length - 1].wish);
+    return <>{rows.map(({ wish, editing, pending, url }, i) => <Fragment key={wish.id}>
+      {groups && (i === 0 || sectionTitle(rows[i - 1].wish) !== sectionTitle(wish))
+        && <h3 className="wish-group-title">{sectionTitle(wish)}</h3>}
+      <WishRow id={wish.id} text={wish.text} description={wish.description} done={wish.done}
       planned_for={withPlans ? wish.planned_for : undefined} withPlans={withPlans}
       category_id={withCategories ? wish.category_id : undefined} withCategories={withCategories}
       estimated_price_kopecks={withPrices ? wish.estimated_price_kopecks : undefined} withPrices={withPrices}
-      priority={wish.priority} editing={editing} pending={pending} url={url} {...model.actions} />)}</>;
+      priority={wish.priority} editing={editing} pending={pending} url={url} {...model.actions} />
+    </Fragment>)}</>;
+  }
   return null;
 }
 
@@ -255,7 +269,7 @@ export function paintWishList(host: HTMLElement, state: ListState) {
   const control = doc.activeElement;
   const row = control instanceof HTMLElement && host.contains(control)
     ? control.closest<HTMLElement>(".wish[data-wish-id]") : null;
-  const next = row?.nextElementSibling, prev = row?.previousElementSibling;
+  const next = adjacentWishRow(row,"nextElementSibling"), prev = adjacentWishRow(row,"previousElementSibling");
   renderInRegion(host, <WishList model={state} />);
 
   // The pending check may become disabled before a filtered row disappears.

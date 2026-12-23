@@ -1,6 +1,7 @@
 import {useLayoutEffect,useRef,useSyncExternalStore} from "react";
 import {trash,trashMovesEnabled,useTrashAvailable} from "../trash-rollout";
 import {DuetIcon} from "./DuetIcon";
+import {adjacentWishRow} from "../wish-row-focus";
 import "./wish-trash.css";
 
 export function TrashLink(){
@@ -24,7 +25,7 @@ export function WishTrash(){
     if(s.panel!=="closed"&&!d.open){
       const current=document.activeElement;
       const row=current instanceof HTMLElement?current.closest(".wish[data-wish-id]"):null;
-      returnTo.current=[current,row?.nextElementSibling??null,row?.previousElementSibling??null];
+      returnTo.current=[current,adjacentWishRow(row,"nextElementSibling"),adjacentWishRow(row,"previousElementSibling")];
       d.showModal();close.current?.focus({preventScroll:true});
     }else if(s.panel==="closed"&&d.open){
       d.close();

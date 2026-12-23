@@ -51,6 +51,33 @@
 }
 #wishlistSection :is(.wish-priority-badge,.wish-menu-item,.wish-link,.wish-more-button) svg { flex: none; }
 
+/* Flat, scan-friendly full list. Only actual priority bands receive a heading;
+   manual chronological sorts remain uninterrupted. */
+#viewWishes #wishList > .wish-group-title {
+  margin: 0; padding: 18px 0 3px; color: var(--duet-fg);
+  font: 650 .9375rem/1.35 var(--duet-font-ui); letter-spacing: -.015em;
+}
+#viewWishes #wishList > .wish-group-title:first-child { padding-top: 8px; }
+html[data-theme] #viewWishes #wishList > .wish:not(.is-editing) {
+  min-height: 58px; padding-block: 6px;
+}
+#viewWishes .duet-status-segment {
+  display: inline-flex; flex-wrap: wrap; align-items: stretch; gap: 2px;
+  box-sizing: border-box; width: min(100%, 22rem); padding: 2px; border-radius: 12px; background: var(--duet-field);
+}
+#viewWishes .duet-status-segment button {
+  flex: 1 1 7rem; justify-content: center; min-height: 44px; padding: 4px 9px;
+  border-radius: 10px; color: var(--duet-sub); background: transparent;
+}
+#viewWishes .duet-status-segment button[aria-pressed="true"] {
+  background: var(--duet-bg); color: var(--duet-fg); font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--duet-ink);
+}
+#viewWishes .duet-status-segment button strong { font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) {
+  #viewWishes .duet-status-segment button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}
+
 /* The tools sheet and the inline wish menu share one surface and selection language. */
 #viewWishes #wishlistSection :is(.wishlist-tools-popover,.wish-menu-popover) {
   box-sizing: border-box; padding: 8px; border: 1px solid var(--duet-line) !important; border-radius: 14px;

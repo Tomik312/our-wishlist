@@ -28,18 +28,24 @@ test("all five sort modes order equal milliseconds by precise instant, then by I
   }
 });
 
-test("dashboard priority matches default list; recent excludes its winner and is deterministic", () => {
+test("the shelf contains two actual top-priority active wishes; recents exclude both", () => {
   for (const sequence of [rows.slice(0, 3), rows.slice(0, 3).reverse(), rows, rows.toReversed()]) {
     const summary = summarizeWishes(sequence);
-    const sorted = sequence.toSorted((a, b) => compareWishes(a, b, "priority-first"));
-    assert.equal(summary.priority?.id, "a");
-    assert.equal(summary.priority?.id, sorted[0].id);
-    assert.deepEqual(ids(summary.recent), sequence.length === 3 ? ["b", "c"] : ["e", "d"]);
+    assert.deepEqual(ids(summary.featured), ["a", "b"]);
+    assert.deepEqual(ids(summary.recent), sequence.length === 3 ? ["c"] : ["e", "d"]);
     assert.equal(summary.total, sequence.length);
     assert.equal(summary.completed, sequence.length === 3 ? 0 : 1);
   }
-  assert.equal(summarizeWishes([rows[4]]).priority, undefined);
-  assert.deepEqual(summarizeWishes([]).recent, []);
+  for (const single of [[], [rows[4]], [rows[3]], [rows[1]]]) {
+    const s = summarizeWishes(single);
+    assert.deepEqual(ids(s.featured), single[0] === rows[1] ? ["b"] : []);
+    assert.deepEqual(ids(s.recent), single[0] && single[0] !== rows[1] ? [single[0].id] : []);
+  }
+  const many = Array.from({length:100}, (_,i) => wish(String(i).padStart(3,"0"), new Date(1700000000000 + i).toISOString(), i > 50 ? 3 : 1, i % 3 === 0));
+  const s = summarizeWishes(many);
+  assert.deepEqual(ids(s.featured), ["098", "097"]);
+  assert.deepEqual(ids(s.recent), ["099", "096"]);
+  assert.equal(s.completed, 34);
 });
 
 test("timestamps missing or invalid keep the epoch fallback", () => {

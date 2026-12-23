@@ -69,7 +69,14 @@ export function WishComposer() {
     if (event.target !== event.currentTarget) return;
     const open = event.currentTarget.open;
     setExpanded(open);
-    if (open && !input.current?.disabled) input.current?.focus();
+    if (open) {
+      // A deliberately closed group stays closed while writing the draft. On the
+      // next visit reveal it if the draft contains either a link or an estimate.
+      if (urlDisclosure.current && (url.current?.value.trim() || price.current?.value.trim())) {
+        urlDisclosure.current.open = true;
+      }
+      if (!input.current?.disabled) input.current?.focus();
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -96,7 +103,8 @@ export function WishComposer() {
         <button className="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"
           onClick={() => { if (view.current) view.current.open = false; }}><DuetIcon name="close" size={18}/></button>
       </header>
-      <form className="add-form" id="addForm" aria-label="Добавить желание" onSubmit={submit}>
+      <p className="wish-entry-intro" id="wishEntryIntro">Достаточно названия. Детали можно добавить позже.</p>
+      <form className="add-form" id="addForm" aria-label="Добавить желание" aria-describedby="wishEntryIntro" onSubmit={submit}>
         <div className="wish-entry-field"><label htmlFor="wishInput">Название</label>
           <input ref={input} className="wish-input" id="wishInput" type="text" maxLength={500}
             placeholder="Название желания" autoComplete="off" enterKeyHint="done" aria-label="Название нового желания" aria-required="true" {...feedback.forField('title')}/>
@@ -109,9 +117,9 @@ export function WishComposer() {
         <label className="wish-priority-field" htmlFor="wishPriorityInput">
           <span>Приоритет</span>
           <select ref={priority} id="wishPriorityInput" aria-label="Приоритет нового желания" defaultValue="2">
-            <option value="2">Обычный — в планах</option>
-            <option value="3">Высокий — очень хочется</option>
-            <option value="1">Низкий — когда-нибудь</option>
+            <option value="2">В планах</option>
+            <option value="3">Очень хочется</option>
+            <option value="1">Когда-нибудь</option>
           </select>
         </label>
         {(withCategories||withPlans) && <div className="wish-entry-meta">

@@ -2,7 +2,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
 import { dashboardActions, useDashboard, type WishPreview } from "../dashboard";
 
-import { normalizeCategory } from "../wish-categories";
+import { categories, normalizeCategory, type CategoryId } from "../wish-categories";
+import { formatDay, isPlanDay } from "../wish-plans";
 import { WishCover } from "./WishCover";
 import { DuetIcon } from "./DuetIcon";
 import { EmptyPair } from "./Participants";
@@ -28,13 +29,38 @@ function useProgressMotion(total: number, completed: number) {
   return ref;
 }
 
-function PreviewRow({ wish, id }: { wish: WishPreview; id?: string }) {
+// Two illustrated category covers from the chosen postcard design, not personal photos.
+function PostcardCover({ category }: { category: CategoryId | null }) {
+  if (category !== "outdoors" && category !== "travel")
+    return <WishCover category={category} done={false} priority={3} />;
+  const sea = category === "travel";
+  return <span aria-hidden="true" className="duet-cover duet-landscape">
+    <svg viewBox="0 0 168 120" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <path fill={sea ? "#bac9ce" : "#cfc2ae"} d="M0 0h168v120H0z"/>
+      <circle cx={sea ? 18 : 143} cy="28" r="13" fill="#f3dfbd"/>
+      <path d="M0 48Q40 65 88 47T168 37V78H0Z" fill={sea ? "#8d9b96" : "#939b86"}/>
+      <path d="M0 53Q49 67 92 57T168 52V81H0Z" fill="#687b6e"/>
+      <path d="M0 70h168v50H0z" fill={sea ? "#839fa7" : "#91a59a"}/>
+      <path d="M1 82h31m29-6h23m24 13h35m-133 19h23m30-13h26m28 12h24" stroke="#d7ddcb" fill="none" strokeLinecap="round"/>
+      {sea ? <><path d="M72 84V40" stroke="#4b6269" strokeWidth="2"/><path d="m75 41 16 39H75z" fill="#f0e2c9"/><path d="M56 83h44l-9 7H66z" fill="#4b6269"/></> :
+        <><path d="m31 112 57-28h29l-70 30z" fill="#8a7c61"/><path d="M53 109v6m38-23v5" stroke="#615943" strokeWidth="2"/><path d="m12 60 4-18 5 18zm7 3 4-15 4 15z" fill="#475f54"/><path d="M44 21q2-3 5-1m1 0q1-3 4-3" stroke="#748077" fill="none"/></>}
+    </svg>
+  </span>;
+}
+
+function PreviewRow({ wish, postcard = false, first = false }: { wish: WishPreview; postcard?: boolean; first?: boolean }) {
   const statusId = useId();
-  const priority = wish.done ? "Исполнено" : wish.priority === 3 ? "Очень хочется" : wish.priority === 1 ? "Когда-нибудь" : "В планах";
+  const status = wish.done ? "Исполнено" : wish.priority === 3 ? "Очень хочется" : wish.priority === 1 ? "Когда-нибудь" : "В планах";
   const category = normalizeCategory(wish.category_id);
-  return <div className="duet-preview-row" data-tone={category ?? (wish.done ? "done" : wish.priority === 3 ? "heart" : "wish")}>
-    <button id={id} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={statusId} onClick={() => dashboardActions.openWish(wish)} title={wish.text}><WishCover category={category} done={wish.done} priority={wish.priority}/><span className="duet-preview-title">{wish.text}</span></button>
-    <span id={statusId} className="duet-preview-meta" data-level={wish.done ? "done" : wish.priority}>{priority}</span>
+  const date = isPlanDay(wish.planned_for) ? formatDay(wish.planned_for) : null;
+  const meta = [postcard ? date : status, category && categories[category]].filter(Boolean).join(" · ");
+  return <div className={postcard ? "duet-preview-row" : "duet-recent-row"} data-tone={category ?? "heart"}>
+    <button id={first ? "homePriorityWish" : undefined} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={meta ? statusId : undefined} onClick={() => dashboardActions.openWish(wish)}>
+      {postcard && <PostcardCover category={category} />}
+      <span className="duet-preview-title">{wish.text}</span>
+      {!postcard && <DuetIcon name="chevron" size={16} />}
+    </button>
+    {meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
   </div>;
 }
 
@@ -49,12 +75,12 @@ function moveAlongShelf(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 export function Dashboard() {
-  const { total, completed, priority, recent } = useDashboard();
+  const { total, completed, featured, recent } = useDashboard();
   const progressRef = useProgressMotion(total, completed);
   const fraction = total ? completed / total : 0;
   const percent = Math.round(fraction * 100);
   return <section className="duet-home" aria-labelledby="premiumHeroTitle">
-    <div className="duet-intro"><p>Общий список</p><h1 id="premiumHeroTitle">Вместе</h1></div>
+    <div className="duet-intro"><h1 id="premiumHeroTitle">Вместе</h1></div>
     <section className="duet-pair" id="wishProgress" aria-label="Участники и общий прогресс">
       <span className="duet-sr">Участники: <span id="homeParticipantsCount">0 из 2</span></span>
       <div id="homeParticipantList"><EmptyPair /></div>
@@ -72,12 +98,17 @@ export function Dashboard() {
     </div>
     <p id="wishSearchStatus" className="duet-search-status" role="status" />
     <div className="duet-preview-head" data-empty={!total || undefined}>
-      {total > 0 && <h2>{priority ? "Важное и недавнее" : "Недавние"}</h2>}
+      {total > 0 && <h2>{featured.length ? "Очень хочется" : "Недавние"}</h2>}
       <button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button>
     </div>
-    <div className="duet-previews" id="homeHighlights" role="group" aria-label={priority ? "Важные и недавние желания" : "Недавние желания"} hidden={!total} onKeyDown={moveAlongShelf}>
-      <div id="homePriorityGroup" hidden={!priority}>{priority && <PreviewRow id="homePriorityWish" wish={priority} />}</div>
-      <div id="homeRecentList">{recent.map(wish => <PreviewRow key={wish.id} wish={wish} />)}</div>
+    <div id="homeHighlights" className="duet-previews" hidden={!total}>
+      <div id="homePriorityGroup" role="group" aria-label="Приоритетные желания" hidden={!featured.length} onKeyDown={moveAlongShelf}>
+        {featured.map((wish, index) => <PreviewRow key={wish.id} wish={wish} postcard first={!index} />)}
+      </div>
+      {featured.length > 0 && recent.length > 0 && <h2 className="duet-recent-head">Недавние</h2>}
+      <div id="homeRecentList" role="group" aria-label="Недавние желания" hidden={!recent.length}>
+        {recent.map(wish => <PreviewRow key={wish.id} wish={wish} />)}
+      </div>
     </div>
   </section>;
 }
@@ -85,9 +116,11 @@ export function Dashboard() {
 export function ListFilters({extra}: {extra?: ReactNode}) {
   const { total, completed } = useDashboard();
   const ref = useProgressMotion(total, completed);
-  return <div className="duet-list-filters" aria-label="Быстрые фильтры">
-    <button id="homeActiveFilter" type="button" disabled={total === completed} onClick={() => dashboardActions.filter("active")}>Активные <strong id="homeActiveCount">{total - completed}</strong></button>
-    <button id="homeDoneFilter" type="button" disabled={!completed} onClick={() => dashboardActions.filter("done")}>Исполнено <strong id="homeDoneCount" ref={ref}>{completed}</strong></button>
+  return <div className="duet-list-filters">
+    <div className="duet-status-segment" role="group" aria-label="Быстрые фильтры по состоянию">
+      <button id="homeActiveFilter" type="button" aria-controls="wishList" aria-pressed="false" disabled={total === completed}>Активные <strong id="homeActiveCount">{total - completed}</strong></button>
+      <button id="homeDoneFilter" type="button" aria-controls="wishList" aria-pressed="false" disabled={!completed}>Исполнено <strong id="homeDoneCount" ref={ref}>{completed}</strong></button>
+    </div>
     {extra}
   </div>;
 }
