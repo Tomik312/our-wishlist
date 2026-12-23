@@ -6,7 +6,8 @@ import { categories, normalizeCategory, type CategoryId } from "../wish-categori
 import { formatDay, isPlanDay } from "../wish-plans";
 import { WishCover } from "./WishCover";
 import { DuetIcon } from "./DuetIcon";
-import { EmptyPair } from "./Participants";
+import { useHomeRoomPhase } from "../room-ui";
+import { HomeParticipants } from "./Participants";
 
 function useProgressMotion(total: number, completed: number) {
   const ref = useRef<HTMLElement>(null);
@@ -76,18 +77,19 @@ function moveAlongShelf(event: KeyboardEvent<HTMLDivElement>) {
 
 export function Dashboard() {
   const { total, completed, featured, recent } = useDashboard();
+  const phase = useHomeRoomPhase();
   const progressRef = useProgressMotion(total, completed);
   const fraction = total ? completed / total : 0;
   const percent = Math.round(fraction * 100);
   return <section className="duet-home" aria-labelledby="premiumHeroTitle">
     <div className="duet-intro"><h1 id="premiumHeroTitle">Вместе</h1></div>
-    <section className="duet-pair" id="wishProgress" aria-label="Участники и общий прогресс">
+    <section className="duet-pair" id="wishProgress" data-unlinked={phase !== "connected" && !total || undefined} aria-label="Участники и общий прогресс">
       <span className="duet-sr">Участники: <span id="homeParticipantsCount">0 из 2</span></span>
-      <div id="homeParticipantList"><EmptyPair /></div>
+      <div id="homeParticipantList"><HomeParticipants /></div>
       <div className="duet-count"><strong id="progressCount" data-wide={total >= 100 || undefined} ref={progressRef}>{completed} из {total}</strong><span>исполнено</span></div>
       <div id="progressTrack" role="progressbar" aria-label="Доля исполненных желаний" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${completed} из ${total} желаний выполнено (${percent}%)`}>
         <div id="progressFill" style={{ transform: `translateX(${(fraction - 1) * 100}%)` }} /></div>
-      <span id="progressNote" className="duet-sr" aria-live="polite">{total ? `Исполнено ${completed} из ${total}` : "Добавьте первую общую мечту"}</span>
+      <span id="progressNote" className="duet-sr" aria-live="polite">{total ? `Исполнено ${completed} из ${total}` : phase === "connected" ? "Добавьте первое желание" : ""}</span>
     </section>
     <div className="duet-find" role="search" aria-label="Поиск желаний">
       <label htmlFor="wishSearch"><DuetIcon name="search" size={21} />
@@ -97,10 +99,10 @@ export function Dashboard() {
       <button id="wishSearchClear" type="button" aria-label="Очистить поиск" hidden><DuetIcon name="close" size={18} /></button>
     </div>
     <p id="wishSearchStatus" className="duet-search-status" role="status" />
-    <div className="duet-preview-head" data-empty={!total || undefined}>
-      {total > 0 && <h2>{featured.length ? "Очень хочется" : "Недавние"}</h2>}
-      <button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{total ? `Все ${total}` : "Новая мечта"}<DuetIcon name="arrow" size={16} /></button>
-    </div>
+    {total > 0 && <div className="duet-preview-head">
+      <h2>{featured.length ? "Очень хочется" : "Недавние"}</h2>
+      <button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{`Все ${total}`}<DuetIcon name="arrow" size={16} /></button>
+    </div>}
     <div id="homeHighlights" className="duet-previews" hidden={!total}>
       <div id="homePriorityGroup" role="group" aria-label="Приоритетные желания" hidden={!featured.length} onKeyDown={moveAlongShelf}>
         {featured.map((wish, index) => <PreviewRow key={wish.id} wish={wish} postcard first={!index} />)}

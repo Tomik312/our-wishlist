@@ -8,8 +8,24 @@
 #viewWishes .duet-preview-head { margin:clamp(21px,4vw,32px) 0 2px; }
 #viewWishes .duet-preview-head h2 { min-width:0; overflow-wrap:anywhere; }
 #viewWishes .duet-preview-head .duet-all { flex:none; }
-#viewWishes .duet-preview-head[data-empty] { justify-content:flex-start; margin-block:8px 2px; }
-#viewWishes .duet-preview-head[data-empty] .duet-all { padding-inline-start:0; }
+/* Before a room is verified there is no progress to count. The same compact
+   floating composer stays accessible as a draft without duplicating it here. */
+#viewWishes #wishProgress[data-unlinked] :is(.duet-count,#progressTrack) { display:none; }
+#viewWishes #wishProgress[data-unlinked] { display:block; }
+#viewWishes .duet-start { max-width:32rem; margin-block:0 .25rem; }
+#viewWishes .duet-start p { margin:0 0 .3rem; color:var(--duet-fg); font:var(--duet-type-title); }
+#viewWishes .duet-start > span, #viewWishes .duet-start small, #viewWishes .duet-pair-notice {
+  display:block; margin:0; color:var(--duet-sub); font:400 .9375rem/1.45 var(--duet-font-ui);
+}
+#viewWishes .duet-start-actions { display:flex; flex-wrap:wrap; gap:.3rem .6rem; margin-top:.7rem; }
+#viewWishes .duet-start-actions button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+  max-width:100%; padding:.5rem .7rem; border-radius:var(--duet-radius-control);
+  font:600 .9375rem/1.3 var(--duet-font-ui); color:var(--duet-ink); overflow-wrap:anywhere;
+}
+#viewWishes .duet-start-actions .duet-start-primary { background:var(--duet-pink); color:var(--duet-fg); }
+#viewWishes .duet-start-actions button:disabled { opacity:.55; cursor:default; }
+#viewWishes .duet-start small { margin-top:.3rem; font-size:.8rem; }
 #viewWishes .duet-preview-head h2, #viewWishes .duet-recent-head, #viewWishes #wishlistSection .duet-full-head h2 {
   font-size:clamp(1.375rem,5.3vw,1.6875rem); line-height:1.16; font-weight:680; letter-spacing:-.035em;
 }

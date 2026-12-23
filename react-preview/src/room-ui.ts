@@ -35,6 +35,11 @@ function subscribe(listener: () => void) {
 export function useRoomUi() {
   return useSyncExternalStore(subscribe, () => state);
 }
+// Keep the home independent of copy/share/busy metadata updates in the access sheet.
+const readHomeRoomPhase = () => state.phase === "idle" && state.disabled ? "loading" : state.phase;
+export function useHomeRoomPhase() {
+  return useSyncExternalStore(subscribe, readHomeRoomPhase);
+}
 export function updateRoomUi(update: Partial<RoomUi>) {
   state = { ...state, ...update };
   flushSync(() => listeners.forEach(notify => notify()));

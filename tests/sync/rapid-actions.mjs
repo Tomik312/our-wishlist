@@ -49,6 +49,73 @@ export function rapidActionScenarios({ test, expect, newMobilePage, createConnec
       expect(await notices(page,"new_wish")).toBe(1);
     } finally { await context.close(); }
   });
+  test("completion recovery: a lost reply uses the verified state without resending the write or notification", async ({browser,browserName}) => {
+    const {context,page}=await newMobilePage(browser,browserName,390);
+    try {
+      await createConnectedRoom(page);
+      const id=await page.locator("#wishList .wish:not(.done)").first().getAttribute("data-wish-id");
+      const check=card(page,id).locator(".check-button");
+      await page.evaluate(()=>{
+        window.__completionHaptics=[];
+        window.Telegram.WebApp.HapticFeedback={notificationOccurred:kind=>window.__completionHaptics.push(kind)};
+      });
+      for(const [done,event,text] of [[true,"completed_wish","уже отмечено"],[false,"reopened_wish","уже снята"]]){
+        const before=await page.evaluate(()=>{
+          const s=window.__ourWishlistTestState;s.loseCompletionReplyOnce=true;return s.wishWriteCount;
+        });
+        await check.click();
+        await expect(check).toHaveAttribute("aria-busy","false");
+        await expect(check).toHaveAttribute("aria-pressed",String(done));
+        await expect(page.locator("#toast")).toContainText(text);
+        expect((await getRow(page,id)).done).toBe(done);
+        expect(await page.evaluate(()=>window.__ourWishlistTestState.wishWriteCount)).toBe(before+1);
+        expect(await notices(page,event)).toBe(0);
+        expect(await page.evaluate(()=>window.__completionHaptics)).toEqual([]);
+      }
+    } finally {await context.close();}
+  });
+  test("completion recovery: no reply and no snapshot is unknown until reconnection", async ({browser,browserName}) => {
+    const {context,page}=await newMobilePage(browser,browserName,390);
+    try {
+      await createConnectedRoom(page);
+      const id=await page.locator("#wishList .wish:not(.done)").first().getAttribute("data-wish-id");
+      const check=card(page,id).locator(".check-button");
+      const before=await page.evaluate(()=>{
+        const s=window.__ourWishlistTestState;s.loseCompletionReplyOnce=true;s.failNextFullRead=true;return s.wishWriteCount;
+      });
+      await check.click();
+      await expect(page.locator("#toast")).toContainText("Не удалось подтвердить отметку");
+      await expect(check).toHaveAttribute("aria-pressed","false");
+      await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+      await expect(check).toHaveAttribute("aria-pressed","true");
+      expect(await page.evaluate(()=>window.__ourWishlistTestState.wishWriteCount)).toBe(before+1);
+      expect(await notices(page,"completed_wish")).toBe(0);
+    } finally {await context.close();}
+  });
+  test("completion recovery: a failed read after ACK still needs a full snapshot on focus", async ({browser,browserName}) => {
+    const {context,page}=await newMobilePage(browser,browserName,390);
+    try {
+      await createConnectedRoom(page);
+      const id=await page.locator("#wishList .wish:not(.done)").first().getAttribute("data-wish-id");
+      const check=card(page,id).locator(".check-button");
+      await page.evaluate(()=>{
+        const s=window.__ourWishlistTestState;
+        // The partner reopens after our confirmed completion but its event is missed.
+        s.undoNextCompletionBeforeRefresh=true;s.failNextFullRead=true;
+      });
+      await check.click();
+      await expect(page.locator("#toast")).toContainText("Изменение сохранено");
+      await expect(check).toHaveAttribute("aria-pressed","true");
+      expect((await getRow(page,id)).done).toBe(false);
+      await page.evaluate(()=>{
+        window.__ourWishlistTestState.wishReads.length=0;
+        window.dispatchEvent(new Event("focus"));
+      });
+      await expect(check).toHaveAttribute("aria-pressed","false",{timeout:3000});
+      expect(await page.evaluate(()=>window.__ourWishlistTestState.wishReads)).toEqual(["full"]);
+      expect(await notices(page,"completed_wish")).toBe(1);
+    } finally {await context.close();}
+  });
   test("rapid actions: two sessions confirming the same completion send only one notification", async ({browser,browserName}) => {
     await twoSessions(browser,browserName,async(a,b,id) => {
       const first=card(a,id).locator(".check-button"), second=card(b,id).locator(".check-button");

@@ -7,6 +7,7 @@ import {usePrices} from "../price-rollout";
 import { useCategories } from "../category-rollout";
 import { CategoryField } from "./WishCategory";
 import { createPortal } from "react-dom";
+import { useHomeRoomPhase } from "../room-ui";
 import { useScreen } from "../navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { DuetIcon } from "./DuetIcon";
@@ -19,6 +20,7 @@ export function WishComposer() {
   const dock = useRef<HTMLDivElement>(null);
   const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
   const screen = useScreen();
+  const draftOnly = useHomeRoomPhase() !== "connected";
   const withPrices = usePrices();
   const price = useRef<HTMLInputElement>(null);
   const withCategories = useCategories();
@@ -107,7 +109,7 @@ export function WishComposer() {
       <form className="add-form" id="addForm" aria-label="Добавить желание" aria-describedby="wishEntryIntro" onSubmit={submit}>
         <div className="wish-entry-field"><label htmlFor="wishInput">Название</label>
           <input ref={input} className="wish-input" id="wishInput" type="text" maxLength={500}
-            placeholder="Название желания" autoComplete="off" enterKeyHint="done" aria-label="Название нового желания" aria-required="true" {...feedback.forField('title')}/>
+            placeholder="Например, встретить рассвет у воды" autoComplete="off" enterKeyHint="done" aria-label="Название нового желания" aria-required="true" {...feedback.forField('title')}/>
           {feedback.note('title')}
         </div>
         <div className="wish-entry-field"><label htmlFor="wishDescriptionInput">Описание <small>по желанию</small></label>
@@ -138,9 +140,9 @@ export function WishComposer() {
   </details>
   {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>
     <button className="add-wish-toggle" id="addWishToggle" type="button" ref={trigger}
-      aria-expanded={expanded} aria-label="Добавить желание" aria-controls="addWishComposer"
+      aria-expanded={expanded} aria-label={draftOnly ? "Заполнить черновик желания" : "Добавить желание"} aria-controls="addWishComposer"
       onClick={() => { if (view.current) { view.current.open = true; input.current?.focus(); } }}>
-      <DuetIcon name="heartPlus" size={19} /><span>Добавить</span>
+      <DuetIcon name="heartPlus" size={19} /><span>{draftOnly ? "Черновик" : "Добавить"}</span>
     </button>
   </div>, dockHost)}
   </>;
