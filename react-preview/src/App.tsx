@@ -7,7 +7,6 @@ export function App() {
     <>
       <AppShell />
       <Onboarding />
-      <div className={"sparkle-layer"} id={"sparkleLayer"} aria-hidden={"true"} />
       <Toast />
     </>
   );

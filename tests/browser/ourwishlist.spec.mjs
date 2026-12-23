@@ -1,8 +1,15 @@
+import { rapidActionScenarios } from "../sync/rapid-actions.mjs";
+import { runPrioritySyncScenarios } from "../sync/priority.mjs";
+import {runWishFormScenarios} from "../forms/scenarios.mjs";
+import { completionMotionScenarios } from '../completion-motion/scenarios.mjs';
 import { runMemoryScenarios } from "../memories/scenarios.mjs";
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { runSectionMotion } from "../section-motion/scenarios.mjs";
+import { runNavigationScenarios } from "../navigation/scenarios.mjs";
 import {runTrashScenarios} from "../trash-fixture/scenarios.mjs";
+import {runAgendaScenarios} from "../plans-fixture/agenda.mjs";
 
 
 async function toggleThemeFromSidebar(page) {
@@ -17,7 +24,7 @@ async function toggleThemeFromSidebar(page) {
   }
 }
 
-async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, slowRestore = false, expectedConnected = false } = {}) {
+async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTelegramAccountSwitch = false, simulateStaleRoomAccount = false, simulateCanonicalProfiles = false, simulateCrossDeviceRoomRestore = false, simulateSavedCurrentRoom = false, simulateStaleVerifiedRoom = false, slowRestore = false, startupProbe = "", expectedConnected = false } = {}) {
   // Telegram and Supabase are mocked: tests never create accounts or write to production.
   await page.route("https://telegram.org/js/telegram-web-app.js", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
@@ -27,10 +34,13 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
   );
   await page.route("https://ehfwenpvztiqcvojkzun.supabase.co/**", route => route.abort());
 
-  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore }) => {
+  await page.addInitScript(({ simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe }) => {
     const telegramCalls = { ready: 0, expand: 0, verticalSwipesDisabled: 0, headerColors: [], backgroundColors: [] };
     window.__telegramMockCalls = telegramCalls;
     const telegramEvents = new Map();
+    window.__emitTelegramViewport = (name, data) => {
+      for (const listener of telegramEvents.get(name) ?? []) listener(data);
+    };
     window.__setTelegramMockActive = active => {
       window.Telegram.WebApp.isActive = active;
       for (const listener of telegramEvents.get(active ? "activated" : "deactivated") ?? []) listener();
@@ -65,7 +75,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
     };
     const supabaseCalls = [];
     const authState = {
-      userId: simulateTelegramAccountSwitch ? "previous-telegram-session" : (simulateStaleRoomAccount ? "current-telegram-session" : null),
+      userId: startupProbe === "warm" ? "ourwishlist-playwright-user" : simulateTelegramAccountSwitch ? "previous-telegram-session" : (simulateStaleRoomAccount ? "current-telegram-session" : null),
       anonymousSignIns: 0,
       signOutScopes: []
     };
@@ -90,7 +100,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         telegramId: "123456"
       }));
     }
-    if (simulateSavedCurrentRoom) {
+    if (simulateSavedCurrentRoom && startupProbe !== "cold") {
       localStorage.setItem("our-wishlist-room-v2", JSON.stringify({
         roomId: "phone-selected-room",
         inviteCode: "PHONE12345",
@@ -187,7 +197,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
       let columns = "*";
       let ordering = null;
       const filters = [];
-      const matches = row => filters.every(([key, value, op]) => op === "is" && value === null ? row[key] == null : row[key] === value);
+      const matches = row => filters.every(([key, value, op]) => op === "normal-priority" ? row.priority == null || row.priority === 2 : op === "is" && value === null ? row[key] == null : row[key] === value);
 
       async function execute() {
         if (table === "wishlist_rooms") {
@@ -196,7 +206,14 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           return { data: matches(room) ? [projectColumns(room, columns)] : [], error: null };
         }
         if (table !== "wishlist_items") return { data: [], error: null };
-        if (operation !== "select") testState.wishWriteCount++;
+        if (operation !== "select") {
+          testState.wishWriteCount++;
+          if (testState.holdNextWishWrite) {
+            testState.holdNextWishWrite = false;
+            await new Promise(resolve => { testState.releaseWishWrite = resolve; });
+            testState.releaseWishWrite = null;
+          }
+        }
         let rows = testState.items.filter(matches);
         if (operation === "select") {
           if (filters.some(([key]) => key === "id")) {
@@ -209,6 +226,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
           }
           const kind = columns === "id" ? "id" : "full";
           testState.wishReads.push(kind);
+          if (kind === "full" && testState.failNextFullRead) {
+            testState.failNextFullRead = false;
+            return { data: null, error: { message: "Failed to fetch" } };
+          }
           testState.lastWishProjection = columns;
           if(kind==="full" && window.__traceWishProjections)(testState.projectionTrace??=[]).push(columns);
           if(columns.split(",").some(key=>key.trim()==="planned_for")){
@@ -290,6 +311,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         select(value = "*") { columns = value; return query; },
         eq(key, value) { filters.push([key, value]); return query; },
         is(key, value) { filters.push([key, value, "is"]); return query; },
+        or(expression) {
+          if (expression !== "priority.eq.2,priority.is.null") throw new Error("Unsupported mock filter: " + expression);
+          filters.push(["priority", 2, "normal-priority"]); return query;
+        },
         order(column, options = {}) { ordering = { column, ascending: options.ascending !== false }; return query; },
         insert(value) { operation = "insert"; payload = value; return query; },
         update(value) { operation = "update"; payload = value; return query; },
@@ -409,6 +434,10 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               if(wish&&deleted.data)(testState.archived??=new Map()).set(args.p_entry,wish);
               return {data:deleted.data?"moved":"unavailable"};
             }
+            if (testState.rejectNextRoomAction === name && ["create_wishlist_room","join_wishlist_room"].includes(name)) {
+              testState.rejectNextRoomAction = null;
+              return { data:null, error:{message:name === "join_wishlist_room" ? "Неверный код приглашения" : "Failed to fetch"} };
+            }
             if (name === "create_wishlist_room") {
               testState.roomId = "ourwishlist-test-room";
               return { data: [{ room_id: testState.roomId, invite_code: "WISH123456" }], error: null };
@@ -433,12 +462,14 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               subscribe(callback) {
                 this.statusCallback = callback;
                 testState.channels.push(this);
-                setTimeout(() => {
+                const acknowledge = () => {
                   if (this.active && callback) {
                     testState.channelStatus = "SUBSCRIBED";
-                    callback("SUBSCRIBED");
+                    return callback("SUBSCRIBED");
                   }
-                }, 0);
+                };
+                if (startupProbe) testState.releaseHandshake = acknowledge;
+                else setTimeout(acknowledge, 0);
                 return this;
               },
               presenceState() { return testState.presenceItems || {}; },
@@ -453,7 +484,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
         };
       }
     };
-  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore });
+  }, { simulateTelegramAccountSwitch, simulateStaleRoomAccount, simulateCanonicalProfiles, simulateCrossDeviceRoomRestore, simulateSavedCurrentRoom, simulateStaleVerifiedRoom, slowRestore, startupProbe });
 
   await page.goto(process.env.OWL_TEST_REACT === "1" ? "/our-wishlist/?v=react-preview" : "/");
   await expect(page.locator("#connectionStatus")).toHaveText(expectedConnected ? "Подключено 💗" : "Не подключено");
@@ -502,6 +533,9 @@ async function noHorizontalOverflow(page) {
   expect(size.content, `horizontal overflow: ${JSON.stringify(size)}`).toBeLessThanOrEqual(size.viewport);
 }
 
+runNavigationScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});
+runSectionMotion({test,expect,installSafeAppMocks});
+
 test("support sends through the bot and keeps the message when changing sections", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 320);
   try {
@@ -547,7 +581,11 @@ test("support sends through the bot and keeps the message when changing sections
     await expect(page.locator("#supportTopic")).toHaveValue("idea");
     await expect(page.locator("#supportMessage")).toHaveValue("");
     await toggleThemeFromSidebar(page);
-    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(46, 48, 49)");
+    await expect(page.locator("#supportMessage")).toHaveCSS("background-color", "rgb(48, 49, 51)"); // --duet-field
+    const supportColors = await page.locator("#supportMessage").evaluate(el => {
+      const style = getComputedStyle(el); return [style.color, style.backgroundColor];
+    });
+    expect(textContrast(...supportColors)).toBeGreaterThanOrEqual(4.5);
     await noHorizontalOverflow(page);
     await page.locator("#appSidebar").evaluate(async el => {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
@@ -720,7 +758,7 @@ test("mobile sidebar changes sections and closes after navigation", async ({ bro
     await expect(backdrop).toHaveCSS("opacity", "1");
     await page.locator('.sidebar-link[data-view="connection"]').click();
     await expect(page.locator("#viewConnection")).toBeVisible();
-    await expect(page.locator("#viewConnection > .page-heading")).toHaveCSS("animation-name", "view-heading-in");
+    await expect(page.locator("#connectionHeading")).toBeFocused();
     await expect(backdrop).toHaveAttribute("inert", "");
     await expect(backdrop).toHaveCSS("pointer-events", "none");
     await expect(backdrop).toHaveCSS("opacity", "0");
@@ -1034,65 +1072,27 @@ test("long lists avoid bulk row animations but keep intentional motion", async (
   await installSafeAppMocks(page);
   const motion = await page.locator("#wishList").evaluate(list => {
     // Exercise the shipped CSS cascade, not machine-dependent timing thresholds.
-    const rows = Array.from({ length: 60 }, () => Object.assign(document.createElement("article"), { className: "wish" }));
+    const rows = Array.from({ length: 1000 }, () => Object.assign(document.createElement("article"), { className: "wish" }));
     list.replaceChildren(...rows);
     const tail = rows.at(-1), content = document.createElement("span");
     content.className = "wish-content wish-arriving"; tail.append(content);
     const resting = rows.slice(30).every(row => getComputedStyle(row).animationName === "none");
-    tail.classList.add("just-completed");
-    const completion = getComputedStyle(tail).animationName, arrival = getComputedStyle(content).animationName;
-    // React moves keyed articles when the order changes: the row newly in the tail must be quiet.
+    const check = document.createElement("button"), mark = document.createElement("span");
+    check.className = "check-button"; check.setAttribute("aria-pressed", "true"); check.setAttribute("data-wish-confirmed", "");
+    mark.className = "wish-check-mark"; check.append(mark); tail.append(check);
+    const completion = getComputedStyle(mark).animationName, arrival = getComputedStyle(content).animationName;
+    check.setAttribute("aria-pressed", "false");
+    const undone = getComputedStyle(mark).animationName;
+    check.setAttribute("aria-pressed", "true");
     list.append(rows[0]);
-    return { resting, completion, arrival, moved: getComputedStyle(rows[0]).animationName };
+    return {resting, completion, undone, arrival, moved:getComputedStyle(rows[0]).animationName, tail:getComputedStyle(tail).animationName};
   });
-  expect(motion).toEqual({ resting: true, completion: "wish-card-celebrate", arrival: "wish-arrive", moved: "none" });
+  expect(motion).toEqual({resting:true,completion:"wish-seal-mark",undone:"none",arrival:"wish-arrive",moved:"none",tail:"none"});
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const selector of [".just-completed", ".wish-arriving"])
+  for (const selector of [".wish-check-mark", ".wish-arriving"])
     await expect(page.locator("#wishList " + selector)).toHaveCSS("animation-name", "none");
 });
 
-test("completion visuals provide a floral card pulse and particles without changing list semantics", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await installSafeAppMocks(page);
-  await page.locator("#wishList").evaluate(list => {
-    const row = document.createElement("article");
-    row.className = "wish just-completed";
-    row.dataset.wishId = "visual-fixture";
-    const button = document.createElement("button");
-    button.className = "check-button";
-    button.type = "button";
-    button.textContent = "✓";
-    row.appendChild(button);
-    list.appendChild(row);
-
-    const particle = document.createElement("span");
-    particle.className = "celebration-particle";
-    particle.textContent = "✿";
-    particle.style.left = "100px";
-    particle.style.top = "100px";
-    particle.style.setProperty("--burst-x", "40px");
-    particle.style.setProperty("--burst-y", "-40px");
-    particle.style.setProperty("--burst-rotation", "30deg");
-    document.querySelector("#sparkleLayer").appendChild(particle);
-  });
-
-  await expect(page.locator("#wishList .wish.just-completed .check-button")).toBeVisible();
-  const animations = await page.evaluate(() => ({
-    card: getComputedStyle(document.querySelector("#wishList .wish.just-completed")).animationName,
-    heart: getComputedStyle(document.querySelector("#wishList .wish.just-completed .check-button")).animationName,
-    particle: getComputedStyle(document.querySelector("#sparkleLayer .celebration-particle")).animationName,
-    layerPointerEvents: getComputedStyle(document.querySelector("#sparkleLayer")).pointerEvents
-  }));
-  expect(animations.card).toBe("wish-card-celebrate");
-  expect(animations.heart).toBe("wish-check-complete");
-  expect(animations.particle).toBe("wish-petal-burst");
-  expect(animations.layerPointerEvents).toBe("none");
-  await screenshot(page, testInfo, "wish-completion-celebration.png");
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(() => page.locator("#wishList .wish.just-completed").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
-  await expect.poll(() => page.locator("#sparkleLayer .celebration-particle").evaluate(el => getComputedStyle(el).animationName)).toBe("none");
-});
 async function assertToolsPopoverPaint(page) {
   const panel = page.locator("#wishlistTools > .wishlist-tools-popover");
   await expect(panel).toBeVisible();
@@ -1663,7 +1663,7 @@ test("wish CRUD, priority and completion require confirmed database writes", asy
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.items.find(item =>
       item.text === "Изменённое желание"
     )?.done)).toBe(false);
-    await expect(page.locator("#wishList .wish.just-completed")).toHaveCount(0);
+    await expect(page.locator("#wishList [data-wish-confirmed]")).toHaveCount(0);
     const check = wish.locator(".check-button");
     await expect(check).toHaveAttribute("aria-busy", "false");
     expect(await page.evaluate(() => window.__completionHaptics)).toEqual([]);
@@ -1993,7 +1993,11 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
     const priorityOption = wish.locator(".wish-menu-priority-option").first();
     await priorityOption.hover();
     await expect(priorityOption).toHaveCSS("color", "rgb(245, 240, 233)");
-    await expect(priorityOption).toHaveCSS("background-color", "rgb(46, 48, 49)");
+    await expect(priorityOption).toHaveCSS("background-color", "rgb(48, 49, 51)"); // --duet-field
+    const hoverColors = await priorityOption.evaluate(el => {
+      const style = getComputedStyle(el); return [style.color, style.backgroundColor];
+    });
+    expect(textContrast(...hoverColors)).toBeGreaterThanOrEqual(4.5);
 
     await page.locator("#sidebarToggle").click();
     await page.locator('.sidebar-link[data-view="connection"]').click();
@@ -2005,7 +2009,9 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
       foreground: getComputedStyle(el).color,
       copy: getComputedStyle(el.querySelector(".connection-exit-copy")).color
     }));
-    expect(colors.background).toBe("rgb(46, 48, 49)");
+    expect(colors.background).toBe("rgb(48, 49, 51)"); // --duet-field
+    expect(textContrast(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5);
+    expect(textContrast(colors.copy, colors.background)).toBeGreaterThanOrEqual(4.5);
     expect(colors.foreground).toBe("rgb(245, 240, 233)");
     expect(colors.copy).toBe("rgb(189, 184, 185)");
     await screenshot(page, testInfo, "mobile-dark-exit-confirmation.png");
@@ -2203,6 +2209,90 @@ for (const [width, theme] of [[320, "dark"], [390, "light"], [1280, "light"]]) {
     } finally { await context.close(); }
   });
 }
+
+for (const width of [320, 1280]) for (const theme of ["light", "dark"]) {
+  test(`idea entry and empty recovery at ${width}px in ${theme}`, async ({browser, browserName}) => {
+    const mobile=width===320;
+    const context=await browser.newContext({viewport:{width,height:800},deviceScaleFactor:1,
+      hasTouch:mobile,isMobile:mobile&&browserName!=="firefox",reducedMotion:"reduce"});
+    try {
+      const page=await context.newPage();
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      if(await page.locator("html").getAttribute("data-theme")!==theme) {
+        if(mobile) await toggleThemeFromSidebar(page); else await page.locator("#themeToggle").click();
+      }
+      const blank=page.locator("#wishList .wish-list-blank"), tools=page.locator("#wishlistTools");
+      const entry=blank.getByRole("button",{name:"Подобрать идею"});
+      const activate=l=>mobile?l.tap():l.press("Enter");
+      const shot=async (locator,name)=>{
+        if (!process.env.OWL_IDEA_SHOTS||browserName!=="chromium")return;
+        await mkdir(process.env.OWL_IDEA_SHOTS,{recursive:true});
+        await expect(page.locator("#toast.show")).toHaveCount(0);
+        await locator.screenshot({path:`${process.env.OWL_IDEA_SHOTS}/${width}-${theme}-${name}.png`,animations:"disabled"});
+      };
+      await expect(blank).toContainText("С чего начнём?");
+      await expect(blank).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+      expect((await entry.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await shot(blank,"empty");
+      await activate(entry); await expect(tools).toHaveAttribute("open","");
+      const preview=tools.locator("#wishIdeaPreview"), next=tools.locator("#wishIdeaNext");
+      const picker=tools.getByRole("combobox",{name:"Тема идей"});
+      await expect(preview).not.toBeEmpty(); await expect(next).toBeFocused();
+      await picker.selectOption("distance");
+      await expect(preview).not.toBeEmpty();
+      await shot(tools.locator(".wish-idea"),"idea");
+      const rootText=await page.addStyleTag({content:"html[data-theme]{font-size:200% !important}"});
+      await expect.poll(()=>preview.evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(39);
+      await expect.poll(()=>tools.locator('label[for="wishIdeaTheme"]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(26);
+      await noHorizontalOverflow(page);
+      const geometry=await preview.evaluate(n=>({height:n.getBoundingClientRect().height, scroll:n.scrollHeight, width:n.clientWidth, content:n.scrollWidth}));
+      expect(geometry.height).toBeGreaterThanOrEqual(geometry.scroll-1);
+      expect(geometry.width).toBeGreaterThanOrEqual(geometry.content-1);
+      await rootText.evaluate(n=>n.remove());
+      for(let step=0;step<9 && (await preview.textContent());step++) await activate(next);
+      await expect(preview).toBeEmpty();
+      await expect(next).toHaveText("Идея из другой темы"); await activate(next);
+      await expect(picker).toHaveValue("all"); await expect(preview).not.toBeEmpty();
+      await page.keyboard.press("Escape"); await expect(tools.locator("summary")).toBeFocused();
+      await page.evaluate(()=>{const s=window.__ourWishlistTestState;
+        s.emitDatabaseChange("INSERT",s.addRemoteWish({id:"idea-real",text:"Записать историю прогулки",done:false,priority:2}));});
+      await expect(page.locator("#wishList .wish-text")).toHaveText("Записать историю прогулки");
+      await page.locator("#wishSearch").fill("Несовпадающий запрос");
+      await expect(blank).toContainText("Ничего не найдено");
+      await activate(blank.getByRole("button",{name:"Показать все желания"}));
+      await expect(page.locator("#wishSearch")).toHaveValue(""); await expect(page.locator("#wishListTitle")).toBeFocused();
+      await activate(tools.locator("summary")); await page.locator("#wishFilter").selectOption("done");
+      await page.keyboard.press("Escape"); await expect(blank).toContainText("Пока нет выполненных желаний");
+      await activate(blank.getByRole("button",{name:"Показать все желания"}));
+      await expect(page.locator("#wishFilter")).toHaveValue("all"); await expect(page.locator("#wishList .wish-text")).toHaveText("Записать историю прогулки");
+      expect(await page.evaluate(()=>window.__ourWishlistTestState.wishWriteCount)).toBe(0);
+    } finally { await context.close(); }
+  });
+}
+
+test("Escape returns the visible tools button after reading an idea at 200% root text", async ({ page }) => {
+  await page.setViewportSize({width:320,height:680});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  // A populated list still has enough content to scroll after the inline menu closes.
+  await page.evaluate(()=>{
+    const s=window.__ourWishlistTestState;
+    for(let i=0;i<10;i++) s.emitDatabaseChange("INSERT",s.addRemoteWish({text:"Название желания "+i}));
+  });
+  await expect(page.locator("#wishList [data-wish-id]")).toHaveCount(10);
+  await page.locator("html").evaluate(el=>el.style.fontSize="200%");
+  const tools=page.locator("#wishlistTools"), summary=tools.locator("summary");
+  await summary.press("Enter");
+  await tools.locator("#wishIdeaNext").press("Enter");
+  await page.keyboard.press("Tab"); await expect(tools.locator(".wish-idea-use")).toBeFocused();
+  await page.keyboard.press("Escape"); await expect(summary).toBeFocused();
+  // Focus alone can succeed hundreds of pixels off screen after the panel collapses.
+  await expect.poll(()=>summary.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  })).toBe(true);
+});
 
 test("idea review: revisit a skipped distance idea without adding it or resetting the pool", async ({ page }) => {
   await page.setViewportSize({width:320,height:780});
@@ -2846,6 +2936,9 @@ test("a confirmed delete is not resurrected by an older full response", async ({
   } finally { await context.close(); }
 });
 
+runPrioritySyncScenarios({ test, expect, newMobilePage, createConnectedRoom });
+rapidActionScenarios({ test, expect, newMobilePage, createConnectedRoom });
+
 test("a delayed ID reconciliation does not remove a newer Realtime wish", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
@@ -3008,7 +3101,7 @@ test("a newer partner undo wins over the acknowledged completion", async ({ brow
     await expect(check).toHaveAttribute("aria-busy", "false");
     await expect(done).toHaveText("0");
     await expect(check).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#wishList .just-completed")).toHaveCount(0);
+    await expect(page.locator("#wishList [data-wish-confirmed]")).toHaveCount(0);
   } finally { await context.close(); }
 });
 
@@ -3036,6 +3129,9 @@ test("presence reports the connection state instead of leaving a stale online la
     await expect(page.locator("#connectionStatus")).toHaveText("Нет сети");
   } finally { await context.close(); }
 });
+
+import {runAccessScenarios} from "../connection-stage/scenarios.mjs";
+runAccessScenarios({test,expect,installSafeAppMocks});
 
 test("a full invitation can be pasted into the room code field", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -3197,12 +3293,18 @@ test("Duet: top search preserves focus and shrinking the keyboard viewport keeps
   await createConnectedRoom(page);
   const summary = page.locator("#wishlistTools > summary");
   const search = page.locator("#wishSearch"), url = page.locator("#wishUrlInput");
-  async function beforeKeyboard(field) {
+  async function shrinkOver(field, maximum) {
     await field.focus();
     // Put the focused control in a real, visible position which the keyboard will cover.
     await field.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 460, behavior: "instant" }));
     const r = await field.boundingBox();
-    expect(r.y + r.height).toBeGreaterThan(390); expect(r.y + r.height).toBeLessThan(845);
+    // A compact dashboard can put search above 390px already. Pick a height
+    // that actually covers this rendered field while leaving usable space.
+    const bottom = r.y + r.height;
+    const reducedHeight = Math.min(maximum, Math.floor(bottom - 48));
+    expect(reducedHeight).toBeGreaterThanOrEqual(250); expect(bottom).toBeLessThan(845);
+    await page.setViewportSize({ width: 390, height: reducedHeight });
+    return reducedHeight;
   }
   async function visiblyFocused(field) {
     await expect(field).toBeFocused();
@@ -3213,8 +3315,7 @@ test("Duet: top search preserves focus and shrinking the keyboard viewport keeps
     })).toBe(true);
   }
   await search.click();
-  await beforeKeyboard(search);
-  await page.setViewportSize({ width: 390, height: 390 });
+  await shrinkOver(search, 390);
   await visiblyFocused(search);
   await page.keyboard.press("Escape");
   await expect(search).toBeFocused();
@@ -3226,19 +3327,77 @@ test("Duet: top search preserves focus and shrinking the keyboard viewport keeps
   await page.locator("#addWishToggle").click();
   await page.locator("#wishInput").fill("Черновик для проверки");
   await page.locator("#wishUrlToggle").click();
-  await beforeKeyboard(url);
-  await page.setViewportSize({ width: 390, height: 414 });
+  const urlHeight = await shrinkOver(url, 414);
   await visiblyFocused(url);
   // An ordinary small resize while the field is visible must not move the document.
   await url.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 110, behavior: "instant" }));
   const before = await page.evaluate(() => window.scrollY);
-  await page.setViewportSize({ width: 390, height: 400 });
+  await page.setViewportSize({ width: 390, height: urlHeight - 14 });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(1);
   await page.locator("#closeAddWishComposer").click();
   await expect(page.locator("#addWishToggle")).toBeFocused();
   await page.locator("#addWishToggle").click();
   await expect(page.locator("#wishInput")).toHaveValue("Черновик для проверки");
+});
+
+test("Telegram keyboard burst keeps an optional price in sight and restores the add action", async ({page}) => {
+  await page.setViewportSize({width:390,height:742});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  // Model a host that leaves the layout viewport in place and updates only the visual viewport.
+  await page.evaluate(() => {
+    const vv=window.visualViewport;
+    let height=vv.height;
+    Object.defineProperty(vv,"height",{get:()=>height,configurable:true});
+    window.resizeKeyboard=(size,bottom) => {
+      height=size;
+      const root=document.documentElement;
+      root.style.setProperty("--tg-viewport-height",size+"px");
+      root.style.setProperty("--tg-content-safe-area-inset-bottom",bottom+"px");
+      window.Telegram.WebApp.viewportHeight=size;
+      window.Telegram.WebApp.contentSafeAreaInset={top:0,bottom,left:0,right:0};
+      window.__emitTelegramViewport("viewportChanged",{isStateStable:true});
+      window.__emitTelegramViewport("contentSafeAreaChanged");
+      vv.dispatchEvent(new Event("resize"));
+    };
+    window.resizeKeyboard(742,24);
+  });
+  const add=page.locator("#addWishToggle"), price=page.locator("#wishPriceInput");
+  await add.click();
+  await page.locator("#wishInput").fill("Тест доступности");
+  await page.locator("#wishUrlToggle").click();
+  await price.fill("1200");
+  await expect(price).toBeFocused();
+  await price.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-510,behavior:"instant"}));
+  const rect=await price.boundingBox();
+  expect(rect.y).toBeGreaterThan(480);
+  expect(rect.y+rect.height).toBeLessThan(742);
+  await page.evaluate(()=>{
+    window.resizeKeyboard(464,12);
+    window.resizeKeyboard(334,0);
+  });
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const visible = await price.boundingBox();
+  expect(visible.y).toBeGreaterThanOrEqual(0);
+  expect(visible.y + visible.height).toBeLessThanOrEqual(334);
+  await expect(price).toBeFocused();
+  await page.evaluate(()=>window.resizeKeyboard(742,24));
+  await page.locator("#closeAddWishComposer").click();
+  await expect(add).toBeFocused();
+  const button=await add.boundingBox();
+  expect(button.y+button.height).toBeLessThanOrEqual(742-24);
+  const search=page.locator("#wishSearch");
+  await search.click(); await search.fill("Пикник");
+  await page.locator("#wishSearchClear").click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await page.getByRole("heading",{name:"Все желания", exact:true}).click();
+  await add.click();
+  const linkDisclosure=page.locator("#wishUrlDisclosure");
+  if (!(await linkDisclosure.evaluate(el=>el.open))) await page.locator("#wishUrlToggle").click();
+  await expect(price).toBeVisible();
+  await expect(price).toHaveValue("1200");
 });
 
 test("Duet secondary surfaces share the theme, retain reachable actions and stay unclipped", async ({ browser, browserName }, testInfo) => {
@@ -3377,6 +3536,46 @@ test("startup: a verified list is usable without waiting for profiles or an invi
 });
 
 
+// Cold account restore and warm, same-account room restore must both verify the room
+// before displaying rows. Hold Realtime's ACK to cover the otherwise very short gap.
+for (const mode of ["cold","warm"]) test(`startup: ${mode} restore reads once before and once after the Realtime handshake`, async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, startupProbe:mode, slowRestore:true,
+    expectedConnected:true, dismissOnboarding:false});
+  await expect(page.locator("#wishList")).toContainText("Проверенное желание");
+  await expect(page.locator("#wishList")).not.toContainText("Другая комната");
+  const before = await page.evaluate(() => {
+    const s = window.__ourWishlistTestState;
+    const before = s.wishReads.slice();
+    // Server added a wish after the displayed snapshot and before the channel ACK.
+    // No event reaches the client in this gap: its post-handshake snapshot must recover it.
+    s.addRemoteWish({text:"Между снимком и подпиской"});
+    return before;
+  });
+  await page.evaluate(() => window.__ourWishlistTestState.releaseHandshake());
+  await expect(page.locator("#wishList")).toContainText("Между снимком и подпиской");
+  const data = await page.evaluate(() => {
+    const s = window.__ourWishlistTestState, t = s.startupTimes;
+    return {reads:s.wishReads.slice(),signIns:window.__authMockState.anonymousSignIns,
+      register:window.__supabaseMockCalls.filter(c=>c.options?.body?.action==="register").length,
+      rowsMs:Math.round(t.rows-t.start), readyMs:Math.round(t.ready-t.start)};
+  });
+  console.log("Synthetic verified startup",mode,{before,...data});
+  expect(data.signIns).toBe(mode === "cold" ? 1 : 0);
+  expect(data.register).toBe(1);
+  expect(before).toEqual(["full"]);
+  expect(data.reads).toEqual(["full","full"]);
+});
+
+test("startup: a stalled initial Realtime handshake is recovered by the existing polling interval", async ({ page }) => {
+  await page.clock.install();
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true, startupProbe:"warm",expectedConnected:true,dismissOnboarding:false});
+  await page.evaluate(() => window.__ourWishlistTestState.addRemoteWish({text:"При недоступной подписке"}));
+  await page.clock.fastForward(15000);
+  await expect(page.locator("#wishList")).toContainText("При недоступной подписке");
+  expect(await page.evaluate(() => window.__ourWishlistTestState.wishReads)).toEqual(["full","full"]);
+});
+
 test("startup: metadata arriving after leaving a room cannot restore its code or names", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await installSafeAppMocks(page, { simulateCrossDeviceRoomRestore: true, slowRestore: "hold", expectedConnected: true });
@@ -3394,6 +3593,47 @@ test("startup: metadata arriving after leaving a room cannot restore its code or
   expect(await page.evaluate(() => localStorage.getItem("our-wishlist-room-v2"))).toBeNull();
 });
 
+
+for (const [width, count] of [[390,100],[1280,1000]]) test(`one remote URL edit does not reparse ${count} visible wish links at ${width}px`, async({page}) => {
+  await page.setViewportSize({width,height:844});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await page.evaluate(n => {
+    const s=window.__ourWishlistTestState;
+    for (let i=0;i<n;i++) s.addRemoteWish({id:`linked-${i}`,text:`Тест ссылки ${i}`,url:`https://ourwishlist-metric.test/${i}`});
+    window.dispatchEvent(new Event("focus"));
+  },count);
+  await expect(page.locator("#wishList .wish-link")).toHaveCount(count);
+  const changed=page.locator('#wishList [data-wish-id="linked-0"] .wish-link');
+  const neighbor=page.locator('#wishList [data-wish-id="linked-1"] .wish-link');
+  await neighbor.focus();
+  const measured=await page.evaluate(() => {
+    // Count only canonicalization of fixture URLs, not timing or the browser's own anchor resolution.
+    const s=window.__ourWishlistTestState, OriginalURL=window.URL;
+    let changedParses=0, unaffectedParses=0;
+    window.URL=new Proxy(OriginalURL,{construct(target,args,newTarget){
+      const input=args[0];
+      if(typeof input==="string" && input.startsWith("https://ourwishlist-metric.test/")){
+        if(input.endsWith("/updated"))changedParses++; else unaffectedParses++;
+      }
+      return Reflect.construct(target,args,newTarget);
+    }});
+    try {
+      const wish=s.items.find(r=>r.id==="linked-0"); wish.url="ourwishlist-metric.test/updated";
+      s.emitDatabaseChange("UPDATE",wish); // The controller renders this verified synthetic event synchronously.
+      return {changedParses,unaffectedParses};
+    } finally {window.URL=OriginalURL;}
+  });
+  await expect(changed).toHaveAttribute("href","https://ourwishlist-metric.test/updated");
+  await expect(neighbor).toHaveAttribute("href","https://ourwishlist-metric.test/1");
+  await expect(neighbor).toBeFocused();
+  console.log(`URL parse counts, ${count} visible links:`,measured);
+  expect(measured.changedParses).toBe(1);
+  expect(measured.unaffectedParses).toBe(0);
+  // The parsed value, never the raw value, still controls link visibility.
+  await page.evaluate(()=>{const s=window.__ourWishlistTestState,w=s.items.find(r=>r.id==="linked-0");w.url="ftp://ourwishlist-metric.test/blocked";s.emitDatabaseChange("UPDATE",w);});
+  await expect(changed).toHaveCount(0);
+});
 
 test("wish link is normalized on create and edit and removed when cleared", async ({page}) => {
   await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, expectedConnected:true});
@@ -3756,6 +3996,8 @@ for (const [width, theme, reducedMotion] of [[320, "light", "reduce"], [390, "da
   });
 }
 
+runAgendaScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow,toggleThemeFromSidebar});
+
 if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
   for(const [width,theme,timezoneId] of [[320,"dark","Pacific/Honolulu"],[1280,"light","Pacific/Kiritimati"]]) test("calendar CRUD, scheduled date across timezones, partner changes and explicit clearing at "+width,async({browser})=>{
     const context=await browser.newContext({viewport:{width,height:820},baseURL:"http://127.0.0.1:4307",colorScheme:theme,timezoneId,hasTouch:width===320,serviceWorkers:"block"});
@@ -3870,18 +4112,56 @@ for (const width of [320, 390, 1280]) {
       }
       await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
       await shelf.scrollIntoViewIfNeeded();
+      const separated=await shelf.locator(".duet-preview-row").evaluateAll(cards=>cards.every(card=>{
+        const title=card.querySelector(".duet-preview-title").getBoundingClientRect();
+        const status=card.querySelector(".duet-preview-meta").getBoundingClientRect();
+        return status.top>=title.bottom-.5 && status.bottom<=card.getBoundingClientRect().bottom+1;
+      }));
+      expect(separated).toBe(true);
+      const statusHit=await shelf.locator(".duet-preview-meta").first().evaluate(status=>{
+        status.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+        const r=status.getBoundingClientRect();
+        const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        return hit?.closest("button[data-wish-id]")===status.parentElement.querySelector("button");
+      });
+      expect(statusHit).toBe(true);
+      await expect(page.locator("#progressTrack")).toHaveCSS("height","3px");
       const {clientWidth,scrollWidth}=await shelf.evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
       if(width<640) expect(scrollWidth).toBeGreaterThan(clientWidth); else expect(scrollWidth).toBe(clientWidth);
       await noHorizontalOverflow(page);
       const rect=await buttons.nth(1).boundingBox();
       expect(rect.height).toBeGreaterThanOrEqual(44);
       await expect(buttons.nth(1)).toHaveAccessibleName(names[1]);
+      if(process.env.OWL_EDITORIAL_SHOTS && browserName==="chromium") {
+        await mkdir(process.env.OWL_EDITORIAL_SHOTS,{recursive:true});
+        await expect(page.locator("#toast.show")).toHaveCount(0);
+        await page.locator(".duet-intro h1").scrollIntoViewIfNeeded();
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.screenshot({path:`${process.env.OWL_EDITORIAL_SHOTS}/${width}-${theme}-home.png`,animations:"disabled"});
+        await page.locator("#wishListTitle").scrollIntoViewIfNeeded();
+        await page.locator("#wishListTitle").evaluate(el=>el.scrollIntoView({block:"start"}));
+        await page.screenshot({path:`${process.env.OWL_EDITORIAL_SHOTS}/${width}-${theme}-list.png`,animations:"disabled"});
+      }
       if(process.env.OWL_SHELF_SHOTS && browserName==="chromium") {
         await shelf.evaluate(el=>{el.scrollLeft=0;});
         const h=await page.locator(".duet-preview-head").boundingBox(), g=await shelf.boundingBox();
         await mkdir(process.env.OWL_SHELF_SHOTS,{recursive:true});
         await page.screenshot({path:`${process.env.OWL_SHELF_SHOTS}/${width}-${theme}.png`,animations:"disabled", clip:{x:h.x,y:h.y,width:h.width,height:g.y+g.height-h.y}});
       }
+    }
+    if(width===320) {
+      // Changing the root size (not scaling a screenshot) exercises reflow and the final cascade.
+      await page.locator("html").evaluate(el=>el.style.setProperty("font-size","200%"));
+      await expect(shelf.locator(".duet-preview-title").first()).toHaveCSS("font-size","32px");
+      await expect(shelf.locator(".duet-preview-meta").first()).toHaveCSS("font-size","24px");
+      await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","86px");
+      await expect(page.locator("#wishList .wish-text").first()).toHaveCSS("font-size","32px");
+      expect(await shelf.locator(".duet-preview-row").evaluateAll(cards=>cards.every(card=>{
+        const title=card.querySelector(".duet-preview-title").getBoundingClientRect();
+        const status=card.querySelector(".duet-preview-meta").getBoundingClientRect();
+        return title.height>0 && status.height>0 && status.top>=title.bottom-.5 && status.bottom<=card.getBoundingClientRect().bottom+1;
+      }))).toBe(true);
+      await noHorizontalOverflow(page);
     }
     await buttons.first().focus();
     await page.keyboard.press("ArrowRight");
@@ -3920,3 +4200,6 @@ test("native swipe scrolls the home wish shelf without opening the drawer", asyn
 });
 
 runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});
+
+completionMotionScenarios({test,expect,installSafeAppMocks});
+runWishFormScenarios({test,expect,installSafeAppMocks});

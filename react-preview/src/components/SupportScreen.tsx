@@ -3,6 +3,8 @@ import { screenProps, useScreen } from "../navigation";
 import { sendSupport, type SupportTopic } from "../support-transport";
 import { DuetIcon } from "./DuetIcon";
 
+const messageLimit = 1500;
+
 const topicLabels = {
   bug: "Сообщить об ошибке",
   idea: "Предложить улучшение",
@@ -59,7 +61,7 @@ export function SupportScreen() {
   return <section className="app-view" id="viewSupport" data-app-view="support" aria-labelledby="supportHeading" {...screenProps("support", screen)}>
     <header className="page-heading">
       <h1 id="supportHeading">Поддержка</h1>
-      <p>Расскажите, что улучшить в OurWishlist</p>
+      <p>Что случилось или чего не хватает?</p>
     </header>
     <form className="support-card" id="supportForm" aria-label="Обратная связь" ref={form} onSubmit={submit}
       onInput={() => { input.current?.setCustomValidity(""); setStatus(""); }}>
@@ -74,16 +76,20 @@ export function SupportScreen() {
         </div>
       </div>
       <div className="duet-support-field">
-        <label htmlFor="supportMessage">Сообщение</label>
-        <textarea id="supportMessage" name="message" ref={input} required maxLength={1500}
-          placeholder="Что произошло или что хочется добавить?" aria-describedby="supportHelp" value={message}
+        <div className="duet-support-label-row">
+          <label htmlFor="supportMessage">Сообщение</label>
+          <span id="supportLength" aria-hidden="true">{message.length} / {messageLimit}</span>
+        </div>
+        <textarea id="supportMessage" name="message" ref={input} required maxLength={messageLimit}
+          placeholder="Опишите подробнее…" aria-describedby="supportHelp" value={message}
           readOnly={sending} onChange={event => setMessage(event.target.value)} />
-        <p id="supportHelp">Бот передаст сообщение и ваш Telegram-профиль в поддержку. До 1500 символов. Отправка доступна при открытии приложения через Telegram.</p>
+        <p id="supportHelp">При отправке бот передаст в поддержку текст и ваш Telegram-профиль.<span className="duet-sr"> Максимум {messageLimit} символов.</span></p>
       </div>
+      <span className="duet-sr" id="supportLimitNote" role="status">{message.length === messageLimit ? `Достигнут предел: ${messageLimit} символов.` : ""}</span>
       <div>
         <div className="duet-support-actions">
           <button type="submit" disabled={sending}>{sending ? "Отправляем…" : "Отправить обращение"}</button>
-          <button id="supportCopy" type="button" onClick={copy}>Копировать обращение</button>
+          <button id="supportCopy" type="button" onClick={copy} aria-label="Копировать обращение"><DuetIcon name="copy" size={16} />Копировать</button>
         </div>
         <p id="supportStatus" role="status" aria-live="polite">{status}</p>
       </div>

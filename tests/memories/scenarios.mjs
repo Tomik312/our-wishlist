@@ -46,6 +46,11 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
       await screen.getByRole("button",{name:"Общий доступ"}).click();
       await page.locator("#createRoomButton").click(); await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
       await jump(page,"memories"); await expect(screen.getByText("Пока чистая страница")).toBeVisible();
+      const back=screen.getByRole("button",{name:"К желаниям"});
+      expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await back.press("Enter"); await expect(page.locator("#viewWishes h1")).toBeFocused();
+      await jump(page,"memories");
+
       await page.evaluate(()=>{
         const s=window.__ourWishlistTestState, data=[
           ["Встретить рассвет на набережной","outdoors","Встали раньше будильника и взяли термос с чаем."],
@@ -76,6 +81,12 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
           await mkdir(process.env.OWL_MEMORY_SHOTS,{recursive:true});
           await page.screenshot({path:`${process.env.OWL_MEMORY_SHOTS}/${width}-${theme}.png`,animations:"disabled"});
         }
+      }
+      if(width===320){
+        await page.locator("html").evaluate(el=>el.style.fontSize="200%");
+        await expect(screen.locator("h1")).toHaveCSS("font-size","72px");
+        await noHorizontalOverflow(page);
+        await page.locator("html").evaluate(el=>el.style.removeProperty("font-size"));
       }
       await entries.first().click();
       await expect(page.locator("#wishList [data-preview-target]")).toContainText("Встретить рассвет на набережной");

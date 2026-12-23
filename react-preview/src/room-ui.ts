@@ -1,3 +1,4 @@
+import type { InviteOutcome } from "./room-invite";
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
@@ -13,13 +14,16 @@ type RoomUi = {
   disconnectBusy: boolean;
   creating: boolean;
   joining: boolean;
+  actionError: { action: "create" | "join"; message: string } | null;
+  inviteOutcome: InviteOutcome;
   copying: boolean;
   sharing: boolean;
 };
 type RoomActions = Record<"create" | "join" | "copy" | "share" | "requestExit" | "cancelExit" | "exit", () => void>;
 let state: RoomUi = {
-  status: "Не подключено", phase: "idle", hint: "Создай общий список и отправь код приглашения второму человеку.",
+  status: "Не подключено", phase: "idle", hint: "Создай список для двоих или войди по коду партнёра.",
   connected: false, exitOpen: false, code: "", disabled: true, exitDisabled: true,
+  actionError: null, inviteOutcome: "none",
   disconnectBusy: false, creating: false, joining: false, copying: false, sharing: false
 };
 const listeners = new Set<() => void>();

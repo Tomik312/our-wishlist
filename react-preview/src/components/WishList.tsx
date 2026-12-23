@@ -1,3 +1,4 @@
+import {useWishFormFeedback} from "./WishFormFeedback";
 import {TrashMove} from "./WishTrash";
 import {trashBuild} from "../trash-rollout";
 import { usePlans } from "../plan-rollout";
@@ -6,12 +7,13 @@ import { PlanField } from "./WishPlans";
 import { priceFromField } from "./WishPrice";
 import { WishLinkFields } from "./WishLinkFields";
 import {usePrices} from "../price-rollout";
+import { normalizeWishUrl } from "../wish-url";
 import {formatWishPrice} from "../wish-price";
 import type {WishDraft} from "../composer-transport";
 import { CategoryField } from "./WishCategory";
 import { categoryLabel, normalizeCategory } from "../wish-categories";
 import { useCategories } from "../category-rollout";
-import { memo, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
+import { memo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { renderInRegion } from "./renderInRegion";
 import { DuetIcon } from "./DuetIcon";
 
@@ -32,7 +34,6 @@ type RowState = {
   wish: Wish;
   editing: boolean;
   pending: boolean;
-  completed: boolean;
   url: string;
 };
 
@@ -48,7 +49,7 @@ type Actions = {
 
 type ListState =
   | { kind: "loading" | "error"; message: string }
-  | { kind: "empty"; initial: boolean; icon: string; title: string; message: string }
+  | { kind: "empty"; initial: boolean; icon: "pencil" | "search" | "check" | "sliders"; title: string; message: string; actionLabel: string; act: () => void }
   | { kind: "rows"; rows: RowState[]; actions: Actions };
 
 const priorityOptions = [
@@ -58,6 +59,7 @@ const priorityOptions = [
 ] as const;
 
 function EditFields({ wish, url, pending, actions, withCategories, withPlans, withPrices }: { wish: Wish; url: string; pending: boolean; actions: Actions; withCategories:boolean; withPlans:boolean;withPrices:boolean }) {
+  const feedback=useWishFormFeedback(), titleId=useId(), descriptionId=useId();
   const title = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
   const link = useRef<HTMLInputElement>(null);
@@ -68,6 +70,7 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
   const price = useRef<HTMLInputElement>(null);
   const initialPrice = useRef(wish.estimated_price_kopecks);
   const save = () => {
+    if (!title.current||!link.current||!feedback.validate(title.current,link.current)) return;
     if(date.current && !date.current.reportValidity()) return;
     const amount = priceFromField(price.current);
     if (amount) actions.save(wish.id,{title:title.current!.value,url:link.current!.value,description:description.current!.value,category:category.current?.value,plannedFor:date.current?.value,...amount});
@@ -90,17 +93,25 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
 
   return <>
     <div className="wish-edit-fields" onKeyDown={onKeyDown}>
-      <input ref={title} className="wish-edit-input" type="text" maxLength={500}
-        defaultValue={wish.text} readOnly={pending} aria-label="Изменить текст желания" />
-      <textarea ref={description} className="wish-edit-description-input" rows={2} maxLength={1200}
-        defaultValue={wish.description} readOnly={pending} placeholder="Описание (необязательно)" aria-label="Изменить описание желания" />
-      <WishLinkFields withPrices={withPrices} linkRef={link} priceRef={price} url={url} price={initialPrice.current} pending={pending} />
-      {withCategories && <CategoryField mode="edit" inputRef={category} initial={initialCategory.current} disabled={pending} />}
-      {withPlans && <PlanField inputRef={date} initial={initialDate.current} disabled={pending} />}
+      <h3 className="wish-edit-heading">Изменить желание</h3>
+      <div className="wish-entry-field"><label htmlFor={titleId}>Название</label>
+        <input ref={title} id={titleId} className="wish-edit-input" type="text" maxLength={500} defaultValue={wish.text}
+          readOnly={pending} aria-required="true" aria-label="Название: изменить текст желания" {...feedback.forField('title')}/>
+        {feedback.note('title')}
+      </div>
+      <div className="wish-entry-field"><label htmlFor={descriptionId}>Описание <small>по желанию</small></label>
+        <textarea ref={description} id={descriptionId} className="wish-edit-description-input" rows={2} maxLength={1200}
+          defaultValue={wish.description} readOnly={pending} placeholder="Что важно не забыть?" aria-label="Изменить описание желания" />
+      </div>
+      {(withCategories||withPlans) && <div className="wish-entry-meta">
+        {withCategories && <CategoryField mode="edit" inputRef={category} initial={initialCategory.current} disabled={pending} />}
+        {withPlans && <PlanField inputRef={date} initial={initialDate.current} disabled={pending} />}
+      </div>}
+      <WishLinkFields withPrices={withPrices} linkRef={link} priceRef={price} url={url} price={initialPrice.current} pending={pending} feedback={feedback}/>
     </div>
-    <div className="wish-edit-actions" onKeyDown={onKeyDown}>
-      <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" title="Сохранить желание" disabled={pending} onClick={save}><DuetIcon name="check" size={18} /></button>
-      <button className="wish-edit-action cancel" type="button" aria-label="Отменить редактирование" title="Отменить редактирование" disabled={pending} onClick={() => actions.cancel(wish.id)}><DuetIcon name="close" size={18} /></button>
+    <div className="wish-edit-actions wish-entry-actions" onKeyDown={onKeyDown}>
+      <button className="wish-edit-action cancel" type="button" aria-label="Отменить редактирование" disabled={pending} onClick={() => actions.cancel(wish.id)}>Отменить</button>
+      <button className="wish-edit-action save" type="button" aria-label="Сохранить желание" disabled={pending} onClick={save}><DuetIcon name="check" size={16}/>Сохранить</button>
     </div>
   </>;
 }
@@ -171,12 +182,14 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
 // through memo so an unrelated update does not reconcile every card.
 type RowProps = Wish & Omit<RowState, "wish"> & Actions & {withCategories:boolean;withPlans:boolean;withPrices:boolean};
 const WishRow = memo(function WishRow({ id, text, description, done, priority: level,
-  category_id, withCategories, planned_for, withPlans, estimated_price_kopecks, withPrices, editing, pending, completed, url, ...actions }: RowProps) {
+  category_id, withCategories, planned_for, withPlans, estimated_price_kopecks, withPrices, editing, pending, url: rawUrl, ...actions }: RowProps) {
+  // Validate at this memoized render boundary. Unchanged rows never reparse their links.
+  const url = normalizeWishUrl(rawUrl) || "";
   const wish = { id, text, description, done, priority: level, category_id, planned_for, estimated_price_kopecks };
   const formattedPrice = withPrices ? formatWishPrice(estimated_price_kopecks) : "";
   const priority = priorityOptions.find(option => option.value === Number(wish.priority)) ?? priorityOptions[1];
   const label = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
-  return <article className={["wish", wish.done && "done", completed && "just-completed", editing && "is-editing"].filter(Boolean).join(" ")}
+  return <article className={["wish", wish.done && "done", editing && "is-editing"].filter(Boolean).join(" ")}
     data-wish-id={String(wish.id)} data-priority={priority.value} tabIndex={-1} aria-label={wish.text}>
     <button className="check-button" type="button" title={label} aria-label={label + ": " + wish.text} aria-pressed={wish.done}
       aria-busy={pending} disabled={pending || editing} onClick={() => actions.toggle(wish.id)}>
@@ -217,16 +230,18 @@ function WishList({ model }: { model: ListState }) {
     <strong>Не удалось загрузить желания</strong>
     <span>{model.message}</span><button className="state-retry" type="button" onClick={() => location.reload()}>Повторить загрузку</button>
   </div>;
-  if (model.kind === "empty") return <div className={model.initial ? "empty empty-wishlist" : "empty"}>
-    <span className="duet-empty-mark" aria-hidden="true"><DuetIcon name={model.initial ? "pencil" : "search"} size={20} /></span><strong>{model.title}</strong>
-    <span className={model.initial ? "empty-description" : undefined}>{model.message}</span>
+  if (model.kind === "empty") return <div className={"empty wish-list-blank" + (model.initial ? " empty-wishlist" : "")}>
+    <span className="duet-empty-mark" aria-hidden="true"><DuetIcon name={model.icon} size={19} /></span>
+    <div className="wish-blank-body"><strong>{model.title}</strong><p className="empty-description">{model.message}</p>
+      <button type="button" className="wish-blank-action" onClick={model.act}>{model.actionLabel}<DuetIcon name="arrow" size={15} /></button>
+    </div>
   </div>;
-  if (model.kind === "rows") return <>{model.rows.map(({ wish, editing, pending, completed, url }) =>
+  if (model.kind === "rows") return <>{model.rows.map(({ wish, editing, pending, url }) =>
     <WishRow key={wish.id} id={wish.id} text={wish.text} description={wish.description} done={wish.done}
       planned_for={withPlans ? wish.planned_for : undefined} withPlans={withPlans}
       category_id={withCategories ? wish.category_id : undefined} withCategories={withCategories}
       estimated_price_kopecks={withPrices ? wish.estimated_price_kopecks : undefined} withPrices={withPrices}
-      priority={wish.priority} editing={editing} pending={pending} completed={completed} url={url} {...model.actions} />)}</>;
+      priority={wish.priority} editing={editing} pending={pending} url={url} {...model.actions} />)}</>;
   return null;
 }
 

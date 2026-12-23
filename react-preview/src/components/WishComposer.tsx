@@ -1,3 +1,4 @@
+import {useWishFormFeedback} from "./WishFormFeedback";
 import { usePlans } from "../plan-rollout";
 import { PlanField } from "./WishPlans";
 import { priceFromField } from "./WishPrice";
@@ -12,6 +13,7 @@ import { DuetIcon } from "./DuetIcon";
 import { submitNewWish } from "../composer-transport";
 
 export function WishComposer() {
+  const feedback=useWishFormFeedback();
   const view = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -74,12 +76,13 @@ export function WishComposer() {
     event.preventDefault();
     const form = event.currentTarget;
     if (!input.current || !description.current || !priority.current || !url.current) return;
+    if (!feedback.validate(input.current,url.current)) return;
     const amount = priceFromField(price.current);
     if (!amount) return;
     const persisted = await submitNewWish({title:input.current.value,url:url.current.value,description:description.current.value,
       priority:priority.current.value,category:category.current?.value,plannedFor:date.current?.value,...amount});
     if (!persisted) return;
-    form.reset();
+    form.reset();feedback.reset();
     url.current.value = "";
     if (urlDisclosure.current) urlDisclosure.current.open = false;
     if (view.current) view.current.open = false;
@@ -89,21 +92,20 @@ export function WishComposer() {
     id="addWishDisclosure" ref={view} onToggle={handleToggle}>
     <summary hidden>Новое желание</summary>
     <section className="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
-      <h3 className="duet-composer-heading">Новое желание</h3>
+      <header className="wish-form-heading"><h3 className="duet-composer-heading">Новое желание</h3>
+        <button className="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"
+          onClick={() => { if (view.current) view.current.open = false; }}><DuetIcon name="close" size={18}/></button>
+      </header>
       <form className="add-form" id="addForm" aria-label="Добавить желание" onSubmit={submit}>
-        <div className="add-form-main">
+        <div className="wish-entry-field"><label htmlFor="wishInput">Название</label>
           <input ref={input} className="wish-input" id="wishInput" type="text" maxLength={500}
-            placeholder="Название желания" autoComplete="off" enterKeyHint="done" aria-label="Новое желание" />
-          <button className="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание">
-            <span aria-hidden="true">✓</span>
-          </button>
-          <button className="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"
-            onClick={() => { if (view.current) view.current.open = false; }}>
-            <DuetIcon name="close" size={19} />
-          </button>
+            placeholder="Название желания" autoComplete="off" enterKeyHint="done" aria-label="Название нового желания" aria-required="true" {...feedback.forField('title')}/>
+          {feedback.note('title')}
         </div>
-        <textarea ref={description} className="wish-description-input" id="wishDescriptionInput" maxLength={1200} rows={3}
-          placeholder="Описание (необязательно)" aria-label="Описание желания" />
+        <div className="wish-entry-field"><label htmlFor="wishDescriptionInput">Описание <small>по желанию</small></label>
+          <textarea ref={description} className="wish-description-input" id="wishDescriptionInput" maxLength={1200} rows={2}
+            placeholder="Что важно не забыть?" aria-label="Описание желания" />
+        </div>
         <label className="wish-priority-field" htmlFor="wishPriorityInput">
           <span>Приоритет</span>
           <select ref={priority} id="wishPriorityInput" aria-label="Приоритет нового желания" defaultValue="2">
@@ -112,13 +114,18 @@ export function WishComposer() {
             <option value="1">Низкий — когда-нибудь</option>
           </select>
         </label>
-        {withCategories && <CategoryField mode="add" inputRef={category} />}
-        {withPlans && <PlanField id="wishPlannedFor" inputRef={date} />}
+        {(withCategories||withPlans) && <div className="wish-entry-meta">
+          {withCategories && <CategoryField mode="add" inputRef={category} />}
+          {withPlans && <PlanField id="wishPlannedFor" inputRef={date} />}
+        </div>}
+        <WishLinkFields adding withPrices={withPrices} linkRef={url} priceRef={price} disclosureRef={urlDisclosure} feedback={feedback}/>
+        <div className="wish-entry-actions"><button className="add-button" type="submit" aria-label="Добавить желание" title="Добавить желание">
+          <span aria-hidden="true">✓</span><strong className="wish-submit-label">Добавить</strong>
+        </button></div>
       </form>
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».
       </p>
-      <WishLinkFields adding withPrices={withPrices} linkRef={url} priceRef={price} disclosureRef={urlDisclosure} />
     </section>
   </details>
   {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>

@@ -17,7 +17,7 @@ function Destination({ target, screen }: { target: Screen; screen: Screen }) {
       <strong>{label}</strong>
       {target === "wishes" ? <span className="duet-rail-count">
         <span className="duet-sr">Всего:</span> <span id="sidebarWishCount">0</span>
-      </span> : <DuetIcon name="chevron" size={15} />}
+      </span> : target === "support" ? <DuetIcon name="chevron" size={15} /> : null}
     </button>
   );
 }
@@ -40,22 +40,24 @@ export function Sidebar() {
       </nav>
       <section className="sidebar-utilities" aria-label="Настройки приложения">
         <p className="sidebar-label">Настройки</p>
-        <button className="duet-rail-action" id="themeToggle" type="button" aria-label={themeLabel}
-          aria-pressed={dark} title={themeLabel} onClick={() => experienceAction("theme")}>
-          <span id="themeToggleIcon"><DuetIcon name={dark ? "moon" : "sun"} size={22} /></span>
-          <span className="sidebar-utility-copy"><strong>Тема оформления</strong><small>{dark ? "Тёмная" : "Светлая"}</small></span>
-        </button>
-        <button className="duet-rail-action" id="onboardingReplay" type="button" aria-label="Показать обучение"
-          onClick={() => experienceAction("replay")}>
-          <DuetIcon name="help" size={22} /><strong>Обучение</strong><DuetIcon name="chevron" size={15} />
-        </button>
+        <div className="duet-settings-group">
+          <button className="duet-rail-action" id="themeToggle" type="button" aria-label="Тема оформления: тёмная тема"
+            aria-pressed={dark} title={themeLabel} onClick={() => experienceAction("theme")}>
+            <span id="themeToggleIcon"><DuetIcon name={dark ? "moon" : "sun"} size={22} /></span>
+            <span className="sidebar-utility-copy"><strong>Тема оформления</strong><small>{dark ? "Тёмная" : "Светлая"}</small></span>
+          </button>
+          <button className="duet-rail-action" id="onboardingReplay" type="button" aria-label="Показать обучение"
+            onClick={() => experienceAction("replay")}>
+            <DuetIcon name="help" size={22} /><strong>Обучение</strong><DuetIcon name="chevron" size={15} />
+          </button>
+        </div>
       </section>
       <nav className="sidebar-nav" aria-label="Поддержка">
         <Destination target="support" screen={screen} />
       </nav>
       <div className="sidebar-bottom">
         <DuetIcon name="heart" size={19} />
-        <span className="sidebar-bottom-copy"><small>Для двоих</small><span>Приглашение в разделе «Общий доступ».</span></span>
+        <span className="sidebar-bottom-copy"><small>Для двоих</small><span>Код приглашения в «Общем доступе».</span></span>
       </div>
     </aside>
   );

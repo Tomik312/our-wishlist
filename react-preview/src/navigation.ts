@@ -1,3 +1,4 @@
+import { presentSectionTurn } from "./section-motion";
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
@@ -15,8 +16,10 @@ export function useScreen() {
 }
 export function selectScreen(next: Screen) {
   if (screen === next) return;
+  const previous = screen;
   screen = next;
   flushSync(() => subscribers.forEach(notify => notify()));
+  presentSectionTurn(previous, next);
 }
 export function bindScreenNavigation(navigate: (next: Screen) => void) {
   onIntent = navigate;
@@ -29,7 +32,14 @@ export function openSharedAccess() {
 export function navigationProps(target: Screen, active: Screen) {
   const selected = target === active;
   return { className: selected ? "sidebar-link is-active" : "sidebar-link",
-    "aria-current": selected ? "page" as const : undefined, onClick: () => onIntent(target) };
+    "aria-current": selected ? "page" as const : undefined, onClick: () => {
+      onIntent(target);
+      // A chosen destination is a page change, not a dismissal. Start reading
+      // at its heading; Escape/backdrop still take people back to the menu.
+      if (selected) return;
+      const heading = document.querySelector<HTMLElement>(`[data-app-view="${target}"]:not([hidden]) h1`);
+      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    } };
 }
 export function screenProps(target: Screen, active: Screen) {
   const hidden = target !== active;

@@ -20,8 +20,8 @@
   color:var(--duet-ink); background:transparent; box-shadow:none;
 }
 #onboardingKicker {
-  margin:0; color:var(--duet-sub); font-size:11px; font-weight:700;
-  letter-spacing:.075em; line-height:1.35; overflow-wrap:anywhere;
+  margin:0; color:var(--duet-sub); font-size:12px; font-weight:600; text-transform:none;
+  letter-spacing:.01em; line-height:1.35; overflow-wrap:anywhere;
 }
 #onboardingClose {
   flex:none; width:44px; height:44px; border:0; border-radius:50%;
@@ -38,9 +38,13 @@
 }
 #onboardingOverlay .onboarding-progress-row { flex-wrap:wrap; gap:4px 10px; margin:0 0 12px; }
 #onboardingCounter { color:var(--duet-sub); font-size:12px; font-weight:550; white-space:normal; }
-#onboardingProgress { flex-shrink:0; gap:4px; }
-#onboardingProgress span { width:13px; height:3px; background:var(--duet-line); }
-#onboardingProgress span.is-complete { background:var(--duet-meter); }
+#onboardingProgress {
+  flex:0 0 auto; display:block; appearance:none; width:70px; height:3px;
+  overflow:hidden; border:0; border-radius:99px; background:var(--duet-line); color:var(--duet-meter);
+}
+#onboardingProgress::-webkit-progress-bar { border-radius:99px; background:var(--duet-line); }
+#onboardingProgress::-webkit-progress-value { border-radius:99px; background:var(--duet-meter); }
+#onboardingProgress::-moz-progress-bar { border-radius:99px; background:var(--duet-meter); }
 #onboardingOverlay .onboarding-footer {
   flex-wrap:wrap; margin-inline:clamp(16px, 4vw, 22px); padding:9px 0 11px;
   border-top:1px solid var(--duet-line);
@@ -86,7 +90,4 @@
   box-shadow:0 4px 18px rgba(0, 0, 0, .14) !important;
   -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   text-align:start; font-size:14px; font-weight:550; line-height:1.4;
-}
-@media (prefers-reduced-motion: reduce) {
-  #onboardingProgress span { transition:none !important; }
 }

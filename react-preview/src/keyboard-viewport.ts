@@ -5,19 +5,28 @@ export function keepFocusedWishFieldVisible(root: HTMLElement, header: HTMLEleme
   const read = () => ({ height: viewport?.height ?? window.innerHeight, width: window.innerWidth, scale: viewport?.scale ?? 1 });
   let previous = read();
   let pending = 0;
+  let pendingField: HTMLElement | null = null;
   function resized() {
     const before = previous;
     const now = read();
     previous = now;
     if (now.width !== before.width || now.scale !== 1 || before.scale !== 1 || now.height > before.height + 1) {
       cancelAnimationFrame(pending);
+      pending = 0;
+      pendingField = null;
       return;
     }
     if (now.height >= before.height - .5 || (now.width > 760 && !matchMedia("(pointer:coarse)").matches)) return;
     const field = document.activeElement;
     if (!(field instanceof HTMLElement) || !field.matches("input:not([type=hidden]), textarea, select") || !root.contains(field)) return;
+    // Keep the first height in a resize burst: an intermediate visual viewport
+    // may already exclude a field that was visible before the keyboard opened.
+    if (pending && pendingField === field) return;
     cancelAnimationFrame(pending);
+    pendingField = field;
     pending = requestAnimationFrame(() => {
+      pending = 0;
+      pendingField = null;
       if (field !== document.activeElement || field.closest("[hidden], [inert]") || !field.isConnected) return;
       const rect = field.getBoundingClientRect();
       const top = viewport?.offsetTop ?? 0;
