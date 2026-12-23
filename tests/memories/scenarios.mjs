@@ -65,6 +65,8 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
         }
       });
       await expect(entries).toHaveCount(5);
+      await expect(screen.getByRole("heading",{name:"Без даты",exact:true})).toBeVisible();
+      await expect(screen.locator("time")).toHaveCount(0); // created_at exists on every mock; never show it as completion.
       await expect(entries.first()).toHaveAccessibleName("Открыть желание: Встретить рассвет на набережной");
       await expect(screen.getByText("Встали раньше будильника и взяли термос с чаем.")).toBeVisible();
       await noHorizontalOverflow(page);
