@@ -1,5 +1,6 @@
 import { openWishComposer } from "./open-wish-composer";
 import { indicateConfirmedWish } from "./completion-feedback";
+import { retainWishCheckFocus } from "./wish-row-focus";
 import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
 import { isPlanDay,missingPlanColumn } from "./wish-plans";
@@ -1868,9 +1869,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const nextDone = !wish.done;
         const notMatched = new Error("Желание уже удалено или изменено. Обнови список.");
         let changeSaved = false;
+        const finishFocus = retainWishCheckFocus(elements.list, id);
         pendingWishActions.add(id);
-        render();
         try {
+          render();
           const { data: updatedRow, error } = await supabaseClient
             .from("wishlist_items")
             .update({ done: nextDone })
@@ -1926,7 +1928,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           pendingWishActions.delete(id);
           const celebrate = roomId === targetRoomId && changeSaved && nextDone
             && wishes.some(item => item.id === id && item.done);
-          render();
+          let painted = false;
+          try { render(); painted = true; }
+          finally { finishFocus(painted && session === roomSession && roomId === targetRoomId && !isAppInactive()); }
           if (celebrate && !document.hidden && !appViews.wishes.hidden && telegram?.isActive !== false) {
             indicateConfirmedWish(elements.list, id);
             try { telegram?.HapticFeedback?.notificationOccurred?.("success"); } catch (_) {

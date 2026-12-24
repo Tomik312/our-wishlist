@@ -26,6 +26,12 @@ export function runAccessScenarios({test,expect,installSafeAppMocks}){
         await expect(page.locator("#joinFeedback")).toContainText("код");
         await expect(page.locator("#connectionParticipantList")).toContainText("участники");
         const create = page.locator("#createRoomButton");
+        const fitCreate = await create.boundingBox(), screenBox = await page.locator("#viewConnection").boundingBox();
+        expect(Math.abs(fitCreate.width-screenBox.width)).toBeLessThan(1);
+        const heading = page.locator("#connectionHeading");
+        await expect(heading).toHaveCSS("text-align", "center");
+        expect(Math.abs((await heading.boundingBox()).width-screenBox.width)).toBeLessThan(1);
+        await expect(page.locator(".duet-access-join-row")).toHaveCSS("background-color", theme === "dark" ? "rgb(39, 40, 41)" : "rgb(255, 253, 249)");
         const callCount = name => page.evaluate(n => window.__supabaseMockCalls.filter(c=>c.type === "rpc" && c.name === n).length, name);
         expect(await callCount("join_wishlist_room")).toBe(0);
         await input.fill("AB-12");
@@ -62,6 +68,13 @@ export function runAccessScenarios({test,expect,installSafeAppMocks}){
         await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
         await expect(page.locator("#inviteCodeText")).toHaveText(code);
         expect(await callCount("join_wishlist_room")).toBe(2);
+        const openList = page.getByRole("button", {name:"Перейти к желаниям", exact:true});
+        expect(Math.abs((await openList.boundingBox()).width-screenBox.width)).toBeLessThan(1);
+        await expect(openList).toHaveCSS("background-color", await page.locator("html").evaluate(el => {
+          const token = getComputedStyle(el).getPropertyValue("--duet-pink").trim();
+          return "rgb(" + token.slice(1).match(/../g).map(pair => parseInt(pair,16)).join(", ") + ")";
+        }));
+        await expect(page.locator(".duet-invite-group")).toHaveCSS("background-color", theme === "dark" ? "rgb(39, 40, 41)" : "rgb(255, 253, 249)");
 
         await page.evaluate(()=>{
           window.__accessClipboard=[];
@@ -98,6 +111,14 @@ export function runAccessScenarios({test,expect,installSafeAppMocks}){
         expect(await manual.evaluate(e=>e.selectionEnd-e.selectionStart)).toBe(invitation.length);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
         await capture("manual-copy");
+        if(width === 320) {
+          const zoom = await page.addStyleTag({content:"html[data-theme]{font-size:200% !important}"});
+          await expect.poll(()=>page.locator("#connectionHeading").evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(43);
+          expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+          const code = page.locator("#inviteCodeText");
+          expect(await code.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+          await zoom.evaluate(e=>e.remove());
+        }
         const leave=page.locator("#exitRoomButton"), stay=page.locator("#cancelExitRoomButton");
         await leave.click(); await expect(stay).toBeFocused();
         await stay.press("Escape"); await expect(leave).toBeFocused();

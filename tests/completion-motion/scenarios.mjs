@@ -65,6 +65,32 @@ export function completionMotionScenarios({test,expect,installSafeAppMocks}){
     }finally{await context.close();}
   });
 
+  test('a held completion returns to its own check only while the user keeps that focus', async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await page.evaluate(()=>{
+      const s=window.__ourWishlistTestState;
+      for(const [id,text] of [['focus-kept','Вечер вдвоём'],['focus-moved','Прогулка'],['focus-returned','Чай']])
+        s.emitDatabaseChange('INSERT',s.addRemoteWish({id,text}));
+    });
+    const search=page.locator('#wishSearch');
+    for(const id of ['focus-kept','focus-moved','focus-returned']) {
+      const row=page.locator(`#wishList [data-wish-id="${id}"]`), check=row.locator('.check-button');
+      await page.evaluate(()=>{window.__ourWishlistTestState.holdWishRead='full';});
+      await check.press('Enter');
+      await expect.poll(()=>page.evaluate(()=>typeof window.__ourWishlistTestState.releaseWishRead)).toBe('function');
+      await expect(check).toBeDisabled();
+      if(id!=='focus-kept') {
+        await search.focus(); await expect(search).toBeFocused();
+        if(id==='focus-returned') { await row.focus(); await expect(row).toBeFocused(); }
+      }
+      await page.evaluate(()=>window.__ourWishlistTestState.releaseWishRead());
+      await expect(check).toBeEnabled(); await expect(check).toHaveAttribute('aria-pressed','true');
+      await expect(id==='focus-kept'?check:id==='focus-moved'?search:row).toBeFocused();
+    }
+  });
+
   test('changing motion preference mid-confirmation never replays the old ring', async ({page}) => {
     await page.setViewportSize({width:390,height:844});
     await page.emulateMedia({reducedMotion:'no-preference'});

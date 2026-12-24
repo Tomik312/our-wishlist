@@ -57,11 +57,15 @@ function PreviewRow({ wish, postcard = false, first = false }: { wish: WishPrevi
   const meta = [postcard ? date : status, category && categories[category]].filter(Boolean).join(" · ");
   return <div className={postcard ? "duet-preview-row" : "duet-recent-row"} data-tone={category ?? "heart"}>
     <button id={first ? "homePriorityWish" : undefined} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={meta ? statusId : undefined} onClick={() => dashboardActions.openWish(wish)}>
-      {postcard && <PostcardCover category={category} />}
-      <span className="duet-preview-title">{wish.text}</span>
-      {!postcard && <DuetIcon name="chevron" size={16} />}
+      {postcard ? <><PostcardCover category={category} /><span className="duet-preview-title">{wish.text}</span></> : <>
+        <span className="duet-recent-copy">
+          <span className="duet-preview-title">{wish.text}</span>
+          {meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
+        </span>
+        <DuetIcon name="chevron" size={16} />
+      </>}
     </button>
-    {meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
+    {postcard && meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
   </div>;
 }
 
@@ -100,8 +104,11 @@ export function Dashboard() {
     </div>
     <p id="wishSearchStatus" className="duet-search-status" role="status" />
     {total > 0 && <div className="duet-preview-head">
+      <button className="duet-all" id="homeWishAction" type="button" aria-label={`Все желания (${total})`} onClick={dashboardActions.openList}>
+        <DuetIcon name="heart" size={19} /><span className="duet-all-label">Все желания</span>
+        <span className="duet-all-count" aria-hidden="true">{total}</span><DuetIcon name="chevron" size={16} />
+      </button>
       <h2>{featured.length ? "Очень хочется" : "Недавние"}</h2>
-      <button className="duet-all" id="homeWishAction" type="button" onClick={dashboardActions.openList}>{`Все ${total}`}<DuetIcon name="arrow" size={16} /></button>
     </div>}
     <div id="homeHighlights" className="duet-previews" hidden={!total}>
       <div id="homePriorityGroup" role="group" aria-label="Приоритетные желания" hidden={!featured.length} onKeyDown={moveAlongShelf}>
