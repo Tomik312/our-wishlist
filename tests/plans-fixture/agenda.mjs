@@ -48,7 +48,12 @@ for(const [width,timezoneId,localToday] of [[320,"Pacific/Honolulu","2028-02-28"
       await expect(today.first()).toHaveAttribute("datetime",localToday);
       await expect(calendar.getByText("Сегодня",{exact:true}).first()).toBeVisible();
       await expect(calendar.locator('button[data-plan-id="p2"]')).toHaveAccessibleName(/Побывать на камерном концерте, 29 февраля 2028/);
-      const back=calendar.getByRole("button",{name:"Этот месяц"});await month.selectOption("2028-03");
+      // Week and month are two views of the same place in the calendar.
+      await month.selectOption("2028-04"); await week.click();
+      await expect(weekRows).toHaveCount(1); await expect(weekRows.first()).toHaveAttribute("data-plan-id","april");
+      await calendar.getByRole("button",{name:"Предыдущая неделя"}).click();
+      await monthMode.click(); await expect(month).toHaveValue("2028-03"); // Monday is March 27.
+      const back=calendar.getByRole("button",{name:"Этот месяц"});
       await back.focus();await page.keyboard.press("Enter");await expect(month).toHaveValue("2028-02");await expect(back).toBeFocused();
       for(const theme of ["light","dark"]){
         if(await page.locator("html").getAttribute("data-theme")!==theme){
