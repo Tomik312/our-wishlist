@@ -1217,6 +1217,77 @@ test("wishlist filter is discreetly tucked into the tools popover", async ({ bro
   } finally { await context.close(); }
 });
 
+for (const width of [320, 390]) {
+  test(`outside taps below the inline tools keep the intended wish (${width}px)`, async ({ browser, browserName }) => {
+    const { context, page } = await newMobilePage(browser, browserName, width);
+    try {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await createConnectedRoom(page);
+      if (width === 320) await toggleThemeFromSidebar(page);
+      const tools = page.locator("#wishlistTools");
+      const trigger = tools.locator(":scope > summary");
+      const target = page.locator("#wishList .wish").filter({hasText:"Устроить пикник вдвоём"});
+      const targetId = await target.getAttribute("data-wish-id");
+      const check = target.locator(".check-button");
+
+      // Native touch dispatch must click the same control at pointerup, not
+      // whatever row moves into its place when the inline tools collapse.
+      async function tapOutside(control) {
+        await control.evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
+        await expect.poll(() => control.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(box.x + box.width/2, box.y + box.height/2));
+        })).toBe(true);
+        const box = await control.boundingBox();
+        await page.touchscreen.tap(box.x + box.width/2, box.y + box.height/2);
+        await expect(tools).toHaveJSProperty("open", false);
+        await expect(trigger).toHaveAttribute("aria-expanded", "false");
+      }
+
+      await trigger.tap();
+      await expect(tools).toHaveJSProperty("open", true);
+      await tapOutside(check);
+      await expect(check).toHaveAttribute("aria-pressed", "true");
+      expect(await page.evaluate(() => window.__ourWishlistTestState.items.filter(wish => wish.done).map(wish => wish.id))).toEqual([targetId]);
+      expect(await page.evaluate(() => window.__ourWishlistTestState.wishUpdates)).toHaveLength(1);
+
+      const other = page.locator("#wishList .wish").filter({hasText:"Сходить на романтический ужин"});
+      await trigger.tap();
+      await expect(tools).toHaveJSProperty("open", true);
+      await tapOutside(other.locator(".wish-more-button"));
+      await expect(other.locator(".wish-menu")).toHaveJSProperty("open", true);
+      await expect(page.locator("#wishList .wish-menu[open]")).toHaveCount(1);
+      expect(await page.evaluate(() => window.__ourWishlistTestState.wishUpdates)).toHaveLength(1);
+    } finally { await context.close(); }
+  });
+}
+
+test("desktop tools retain immediate outside-pointer dismissal and the intended click", async ({page}) => {
+  await page.setViewportSize({width:1280,height:900});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await installSafeAppMocks(page);
+  await page.locator('.sidebar-link[data-view="connection"]').click();
+  await page.locator("#createRoomButton").click();
+  await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  await page.locator('.sidebar-link[data-view="wishes"]').click();
+  const tools=page.locator("#wishlistTools");
+  await tools.locator(":scope > summary").click();
+  await expect(tools).toHaveJSProperty("open", true);
+  const check=page.locator("#wishList .wish").filter({hasText:"Устроить пикник вдвоём"}).locator(".check-button");
+  await check.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  await expect.poll(()=>check.evaluate(el=>{
+    const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })).toBe(true);
+  const r=await check.boundingBox();
+  await page.mouse.move(r.x+r.width/2,r.y+r.height/2);
+  await page.mouse.down();
+  await expect(tools).toHaveJSProperty("open", false);
+  await page.mouse.up();
+  await expect(check).toHaveAttribute("aria-pressed","true");
+  expect(await page.evaluate(()=>window.__ourWishlistTestState.wishUpdates)).toHaveLength(1);
+  await noHorizontalOverflow(page);
+});
+
 test("search stays reachable when a mobile keyboard reduces the viewport", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
@@ -2286,6 +2357,46 @@ test("list, priority and recent agree for wishes created within one millisecond"
     await expect(page.locator("#homeRecentList button").first()).toHaveText("Мечта c");
   } finally { await context.close(); }
 });
+
+for (const [width, theme] of [[320, "light"], [320, "dark"], [390, "light"], [390, "dark"], [1280, "light"], [1280, "dark"]]) {
+  test(`idea generator keeps the cycling target in place at ${width}px in ${theme}`, async ({ browser, browserName }) => {
+    const mobile = width < 600;
+    const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: mobile,
+      isMobile: mobile && browserName !== "firefox", reducedMotion: "reduce" });
+    try {
+      const page = await context.newPage();
+      await installSafeAppMocks(page, { simulateSavedCurrentRoom: true, expectedConnected: true });
+      await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+      if (await page.locator("html").getAttribute("data-theme") !== theme) {
+        if (mobile) await toggleThemeFromSidebar(page); else await page.locator("#themeToggle").click();
+      }
+      // Make the sequence with different line lengths repeatable even when the catalog grows.
+      await page.evaluate(() => { Math.random = () => 0; });
+      const tools = page.locator("#wishlistTools"), next = tools.locator("#wishIdeaNext"), preview = tools.locator("#wishIdeaPreview");
+      await tools.locator("summary").click();
+      await tools.getByRole("combobox", { name: "Тема идей" }).selectOption("distance");
+      if (mobile && theme === "dark") await page.addStyleTag({ content: "html[data-theme]{font-size:200% !important}" });
+      await next.click();
+      await expect(preview).not.toBeEmpty();
+      await next.scrollIntoViewIfNeeded();
+      const target = await next.boundingBox();
+      const x = target.x + target.width / 2, y = target.y + target.height / 2;
+      expect(Number(target.height.toFixed(2))).toBeGreaterThanOrEqual(44);
+      const activateAtSamePoint = () => mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+      for (let i = 0; i < 6; i++) {
+        const title = await preview.textContent();
+        expect(await next.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), { x, y }),
+          "The previous touch point must still hit the cycling button when the idea wraps differently").toBe(true);
+        await activateAtSamePoint();
+        await expect(preview).not.toHaveText(title);
+        await expect(preview).not.toBeEmpty();
+        await expect(page.locator("#wishInput")).not.toBeFocused();
+      }
+      await noHorizontalOverflow(page);
+      expect(await page.evaluate(() => window.__ourWishlistTestState.wishWriteCount)).toBe(0);
+    } finally { await context.close(); }
+  });
+}
 
 for (const width of [320, 1024]) {
   test(`idea generator at ${width}px previews, skips and saves only on explicit submit`, async ({ browser, browserName }) => {
@@ -4600,5 +4711,50 @@ test("long list keeps native, lean, keyboard-operable actions even on the last r
   const edit=last.getByRole("button",{name:"Изменить",exact:true});await expect(edit).toBeVisible();
   await edit.focus();await edit.press("Escape");await expect(summary).toBeFocused();
   await expect(last.locator("details")).not.toHaveAttribute("open","");
+  await noHorizontalOverflow(page);
+});
+
+for (const [width,theme] of [[390,"dark"],[1280,"light"]]) test(`unchanged search projection retains a draft, and filtered partner changes reappear at ${width}px`, async ({page}) => {
+  await page.setViewportSize({width,height:844});
+  await page.addInitScript(value=>localStorage.setItem("our-wishlist-theme-v1",value),theme);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await page.evaluate(()=>{
+    const s=window.__ourWishlistTestState;
+    for (const wish of [
+      {id:"projection-a",text:"План вдвоём: кино",description:"Первая заметка"},
+      {id:"projection-b",text:"План вдвоём: прогулка",description:"Вторая заметка"},
+      {id:"projection-hidden",text:"Отдельная идея",description:"Старая заметка"}
+    ]) s.emitDatabaseChange("INSERT",s.addRemoteWish(wish));
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+  const rows=page.locator("#wishList .wish"), search=page.locator("#wishSearch");
+  await expect(rows).toHaveCount(3);
+  await search.fill("План"); await expect(rows).toHaveCount(2);
+  await search.fill("План вдвоём"); await expect(rows).toHaveCount(2);
+  await expect(page.locator("#wishSearchStatus")).toHaveText("Найдено: 2");
+  await expect(search).toBeFocused();
+  const a=page.locator('#wishList [data-wish-id="projection-a"]');
+  await a.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  await a.locator(".wish-more-button").click();
+  await a.getByRole("button",{name:"Изменить",exact:true}).click();
+  const draft=a.locator(".wish-edit-input");
+  await draft.fill("Черновик без сохранения");
+  await page.evaluate(()=>{
+    const s=window.__ourWishlistTestState, row=s.items.find(r=>r.id==="projection-hidden");
+    row.description="Обновлено партнёром"; s.emitDatabaseChange("UPDATE",row);
+  });
+  await expect(draft).toHaveValue("Черновик без сохранения");
+  await expect(draft).toBeFocused();
+  await draft.press("Escape"); await expect(draft).toHaveCount(0);
+  await page.evaluate(()=>{
+    const s=window.__ourWishlistTestState, row=s.items.find(r=>r.id==="projection-b");
+    row.description="Видимое изменение"; s.emitDatabaseChange("UPDATE",row);
+  });
+  await expect(rows.filter({hasText:"План вдвоём: прогулка"})).toContainText("Видимое изменение");
+  await page.locator("#wishSearchClear").click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.filter({hasText:"Отдельная идея"})).toContainText("Обновлено партнёром");
+  await expect(search).toBeFocused();
   await noHorizontalOverflow(page);
 });
