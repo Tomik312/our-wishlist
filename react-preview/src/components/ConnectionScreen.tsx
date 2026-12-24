@@ -46,7 +46,7 @@ export function ConnectionScreen() {
           ? ui.connected ? "Ты остаёшься в списке. Когда интернет вернётся, список обновится."
                          : "Для подключения нужен интернет. Пока можно ввести код приглашения."
           : ui.hint}</p>
-        {ui.connected && <button className="duet-access-button duet-open-list" type="button" disabled={ui.disabled}
+        {ui.connected && <button className="duet-access-button duet-access-primary duet-open-list" type="button" disabled={ui.disabled}
           onClick={navigationProps("wishes",screen).onClick}>Перейти к желаниям<DuetIcon name="arrow" size={16} /></button>}
       </div>
 
@@ -90,13 +90,15 @@ export function ConnectionScreen() {
 
       <section className="duet-access-section" id="inviteCodeWrap" aria-labelledby="duetInviteTitle" hidden={!ui.connected || !ui.code}>
         <h2 id="duetInviteTitle">Пригласить в список</h2>
-        <div className="duet-code-line" data-long={ui.code.length > 16 || undefined}>
-          <div><span className="duet-access-caption">Код приглашения</span><strong id="inviteCodeText" dir="ltr">{ui.code}</strong></div>
-          <button className="duet-access-button duet-copy" id="copyInviteButton" type="button" aria-label="Копировать код" disabled={inviteBusy}
-            onClick={() => runRoomAction("copy")}><DuetIcon name="copy" size={16} /><span>{ui.copying ? "Копируем…" : "Копировать"}</span></button>
+        <div className="duet-invite-group">
+          <div className="duet-code-line" data-long={ui.code.length > 16 || undefined}>
+            <div><span className="duet-access-caption">Код приглашения</span><strong id="inviteCodeText" dir="ltr">{ui.code}</strong></div>
+            <button className="duet-access-button duet-copy" id="copyInviteButton" type="button" aria-label="Копировать код" disabled={inviteBusy}
+              onClick={() => runRoomAction("copy")}><DuetIcon name="copy" size={16} /><span>{ui.copying ? "Копируем…" : "Копировать"}</span></button>
+          </div>
+          <button className="duet-access-button duet-invite-share-action" id="shareInviteButton" type="button" disabled={inviteBusy}
+            onClick={() => runRoomAction("share")}><DuetIcon name="share" size={20} /><span>{ui.sharing ? "Открываем…" : "Поделиться приглашением"}</span><DuetIcon name="chevron" size={16} /></button>
         </div>
-        <button className="duet-access-button duet-access-primary duet-invite-share-action" id="shareInviteButton" type="button" disabled={inviteBusy}
-          onClick={() => runRoomAction("share")}><DuetIcon name="share" size={17} /><span>{ui.sharing ? "Открываем…" : "Поделиться приглашением"}</span></button>
         <p className="duet-access-caption">В приглашении будут ссылка на бота и код списка.</p>
         <p className="duet-access-feedback" role="status" aria-live="polite" aria-atomic="true">{manual
           ? "Автокопирование недоступно. Скопируй текст ниже вручную." : copied}</p>
@@ -119,7 +121,7 @@ export function ConnectionScreen() {
       <div className="duet-access-section duet-access-exit" id="connectionExitActions" hidden={!ui.connected}>
         <button className="duet-access-button duet-access-quiet" id="exitRoomButton" type="button"
           aria-controls="connectionExitConfirm" aria-expanded={ui.exitOpen} hidden={ui.exitOpen} disabled={ui.exitDisabled}
-          onClick={() => runRoomAction("requestExit")}>Выйти из общего режима</button>
+          onClick={() => runRoomAction("requestExit")}><span>Выйти из общего режима</span><DuetIcon name="chevron" size={16} /></button>
         <div id="connectionExitConfirm" hidden={!ui.exitOpen} role="group" aria-labelledby="connectionExitTitle" aria-describedby="connectionExitCopy"
           onKeyDown={event => {if(event.key==="Escape" && !ui.disconnectBusy){event.preventDefault();runRoomAction("cancelExit");}}}>
           <strong id="connectionExitTitle">Отключиться от списка?</strong>

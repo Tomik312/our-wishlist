@@ -9,16 +9,28 @@
   --ios-accent-strong: var(--duet-ink);
 }
 #viewWishes #wishList > .wish:not(.is-editing) {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: start; gap: 5px; min-height: 64px;
+  display:grid; grid-template-columns:var(--duet-touch) minmax(0,1fr) var(--duet-touch);
+  align-items:center; gap:var(--duet-row-gap); min-height:56px;
 }
-#viewWishes #wishList .wish-content { display: grid; gap: 3px; align-self: center; min-width: 0; }
-#viewWishes #wishList .wish-content .wish-text {
-  margin: 0; padding: 0; color: var(--duet-fg); font-weight: 630;
-  font-size: 16px; line-height: 1.35; letter-spacing: -.025em; overflow-wrap: anywhere;
+/* Title and description lead; the small metadata wraps naturally into the
+   available width instead of inheriting the old vertical flex layout. */
+html[data-theme] #viewWishes #wishList .wish:not(.is-editing) .wish-content {
+  display:flex; flex-flow:row wrap; gap:3px 9px; align-items:baseline;
+  align-self:center; min-width:0;
 }
-#viewWishes #wishList .wish-description {
-  margin: 0; font-size: 14px; line-height: 1.4; font-weight: 400;
+html[data-theme] #viewWishes #wishList .wish-content :is(.wish-text,.wish-description,.wish-link) {
+  flex:0 0 100%; min-width:0; max-width:100%; overflow-wrap:anywhere;
+}
+html[data-theme] #viewWishes #wishList .wish-content .wish-text {
+  margin:0; padding:0; color:var(--duet-fg);
+  font:var(--duet-type-title); letter-spacing:-.01em;
+}
+html[data-theme] #viewWishes #wishList .wish-content .wish-description {
+  margin:0; font:400 .875rem/1.4 var(--duet-font-ui);
+}
+html[data-theme] #viewWishes #wishList .wish-content :is(.wish-priority-badge,.wish-category-tag,.wish-plan-date,.wish-price-note) {
+  flex:0 1 auto; margin:0; min-width:0; max-width:100%;
+  font:var(--duet-type-meta); overflow-wrap:anywhere; color:var(--duet-sub);
 }
 #viewWishes #wishList .wish.done { opacity: 1; }
 #viewWishes #wishList .wish.done .wish-text { text-decoration-thickness: 1px; }
@@ -30,7 +42,7 @@
 }
 /* Keep native disclosure semantics but do not mount a wrapper and an SVG tree
    for every closed menu. The three dots follow the button's own theme colour. */
-#viewWishes #wishList details.wish-menu { display: block; }
+#viewWishes #wishList details.wish-menu { display:block; align-self:center; }
 #viewWishes #wishList .wish-more-button::before {
   content: ""; width: 2.5px; height: 2.5px; border-radius: 50%;
   background: currentColor; box-shadow: -6px 0 currentColor, 6px 0 currentColor;
@@ -57,19 +69,46 @@
 #viewWishes #wishList .wish-link {
   display: inline-flex; gap: 5px; min-height: 44px; margin: 0; padding: 0 3px 0 0;
   border: 0; border-radius: 4px; background: transparent; color: var(--duet-ink);
-  font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+  font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
 }
 #wishlistSection :is(.wish-priority-badge,.wish-menu-item,.wish-link,.wish-more-button) svg { flex: none; }
 
-/* Flat, scan-friendly full list. Only actual priority bands receive a heading;
-   manual chronological sorts remain uninterrupted. */
-#viewWishes #wishList > .wish-group-title {
-  margin: 0; padding: 18px 0 3px; color: var(--duet-fg);
-  font: 650 .9375rem/1.35 var(--duet-font-ui); letter-spacing: -.015em;
+/* Native-style inset groups without an extra wrapper or card per wish.
+   Keep direct children for focus restoration, sorting, swipes and open menus. */
+html[data-theme] #viewWishes #wishList > .wish {
+  --duet-row-inset:4px; --duet-row-gap:5px;
+  position:relative; margin:0; padding:6px var(--duet-row-inset);
+  border:0 !important; border-radius:0; background:var(--duet-surface) !important;
+  box-shadow:none !important; overflow:visible;
 }
-#viewWishes #wishList > .wish-group-title:first-child { padding-top: 8px; }
-html[data-theme] #viewWishes #wishList > .wish:not(.is-editing) {
-  min-height: 58px; padding-block: 6px;
+html[data-theme] #viewWishes #wishList > .wish:not(.is-editing) { min-height:56px; }
+html[data-theme] #viewWishes #wishList > .wish:first-child,
+html[data-theme] #viewWishes #wishList > .wish-group-title + .wish {
+  border-top-left-radius:var(--duet-radius-card); border-top-right-radius:var(--duet-radius-card);
+}
+html[data-theme] #viewWishes #wishList > .wish:last-child {
+  border-bottom-left-radius:var(--duet-radius-card); border-bottom-right-radius:var(--duet-radius-card);
+}
+@supports selector(.wish:has(+ .wish-group-title)) {
+  html[data-theme] #viewWishes #wishList > .wish:has(+ .wish-group-title) {
+    border-bottom-left-radius:var(--duet-radius-card); border-bottom-right-radius:var(--duet-radius-card);
+  }
+}
+/* Only consecutive rows in the same group receive a separator, aligned to the
+   primary text. No bright seams, perimeter borders, clipping or decoration. */
+html[data-theme] #viewWishes #wishList > .wish + .wish::after {
+  content:""; display:block; position:absolute; top:0; bottom:auto;
+  inset-inline-start:calc(var(--duet-row-inset) + var(--duet-touch) + var(--duet-row-gap)); inset-inline-end:0;
+  width:auto; height:1px; border:0; background:var(--duet-line);
+  pointer-events:none; box-shadow:none;
+}
+#viewWishes #wishList > .wish-group-title {
+  margin:0; padding:20px var(--duet-space-3) 6px; color:var(--duet-sub);
+  font:600 .8125rem/1.35 var(--duet-font-ui); letter-spacing:0;
+}
+#viewWishes #wishList > .wish-group-title:first-child { padding-top:8px; }
+@media (min-width:761px) {
+  html[data-theme] #viewWishes #wishList > .wish { --duet-row-inset:8px; --duet-row-gap:8px; }
 }
 #viewWishes .duet-status-segment {
   display: inline-flex; flex-wrap: wrap; align-items: stretch; gap: 2px;

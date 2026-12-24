@@ -23,31 +23,38 @@
 }
 #appSidebar .duet-rail-wordmark svg { flex: none; color: var(--duet-ink); }
 #appSidebar .duet-rail-wordmark strong { font-size: 24px; font-weight: 680; letter-spacing: -.055em; line-height: 1.18; }
-#appSidebar :is(.sidebar-nav, .sidebar-utilities) { display: grid; align-content: start; gap: 3px; }
-#appSidebar .sidebar-utilities { margin-top: 22px; }
-#appSidebar .sidebar-utilities + .sidebar-nav { margin-top: 10px; }
+#appSidebar :is(.sidebar-nav, .sidebar-utilities) { display: grid; align-content: start; gap: 5px; }
+#appSidebar .sidebar-utilities,
+#appSidebar .sidebar-utilities + .sidebar-nav { margin-top: 20px; }
 #appSidebar .sidebar-label {
-  margin: 0 12px 5px;
-  color: var(--duet-sub) !important;
-  font-size: 12px;
+  margin: 0 11px 1px;
+  color: var(--duet-ink) !important;
+  font-size: .75rem;
   font-weight: 650;
-  letter-spacing: .01em;
+  letter-spacing: .045em;
   line-height: 1.35;
-  text-transform: none;
+  text-transform: uppercase;
+}
+#appSidebar .sidebar-row-group {
+  display: grid;
+  min-width: 0;
+  background: var(--duet-surface);
+  border-radius: var(--duet-radius-card);
 }
 #appSidebar button {
+  position: relative;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: 50px;
   margin: 0;
-  padding: 9px 12px;
+  padding: 9px 11px;
   border: 0 !important;
-  border-radius: 12px;
+  border-radius: 0;
   background: transparent !important;
   color: var(--duet-fg) !important;
   box-shadow: none !important;
@@ -58,25 +65,70 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color .14s ease;
 }
-#appSidebar button > :last-child:is(svg, .duet-rail-count) { color: var(--duet-sub); }
-#appSidebar button strong { color: inherit; font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+#appSidebar .sidebar-row-group button:first-child { border-start-start-radius: var(--duet-radius-card); border-start-end-radius: var(--duet-radius-card); }
+#appSidebar .sidebar-row-group button:last-child { border-end-start-radius: var(--duet-radius-card); border-end-end-radius: var(--duet-radius-card); }
+#appSidebar .sidebar-row-group button + button::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 43px 11px;
+  border-top: 1px solid var(--duet-line);
+  pointer-events: none;
+}
+#appSidebar button > :first-child { color: var(--duet-ink); }
+#appSidebar button > :last-child:is(svg, .sidebar-row-end) { color: var(--duet-sub); }
+#appSidebar button strong { color: inherit; font-size: 1rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
 #appSidebar #themeToggleIcon { display: grid; place-items: center; }
-#appSidebar .sidebar-utility-copy { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 6px; grid-column: 2 / -1; }
-#appSidebar .sidebar-utility-copy small { color: var(--duet-sub); font-size: 12px; line-height: 1.35; }
-#appSidebar .duet-rail-count { padding: 2px 7px; border-radius: 99px; background: var(--duet-bg); font-size: 12px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#appSidebar #themeToggle { min-height: 56px; padding-block: 7px; }
+#appSidebar .sidebar-utility-copy { display: grid; min-width: 0; gap: 1px; }
+#appSidebar .sidebar-utility-copy small { color: var(--duet-sub); font-size: .75rem; line-height: 1.35; }
+#appSidebar .sidebar-theme-track {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  width: 36px;
+  height: 22px;
+  border: 1px solid var(--duet-sub);
+  border-radius: 999px;
+  background: var(--duet-field);
+  transition: background-color .14s ease, border-color .14s ease;
+}
+#appSidebar .sidebar-theme-track::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--duet-sub);
+  transition: transform .14s ease;
+}
+#appSidebar #themeToggle[aria-pressed="true"] .sidebar-theme-track { background: var(--duet-ink); border-color: var(--duet-ink); }
+#appSidebar #themeToggle[aria-pressed="true"] .sidebar-theme-track::after { transform: translateX(14px); background: var(--duet-bg); }
+#appSidebar .sidebar-row-end { display: flex; align-items: center; gap: 5px; }
+#appSidebar .sidebar-row-end svg { flex: none; }
+#appSidebar .duet-rail-count { font-size: .8125rem; font-weight: 550; line-height: 1.2; font-variant-numeric: tabular-nums; }
 #appSidebar button[aria-current="page"] {
   background: var(--duet-pink) !important;
   color: var(--duet-ink) !important;
 }
 #appSidebar button[aria-current="page"]::before { content: none; }
 #appSidebar button[aria-current="page"] > :last-child { color: inherit; }
-#appSidebar button[aria-current="page"] strong { font-weight: 700; }
-#appSidebar button:focus-visible { outline: 2px solid var(--duet-ink) !important; outline-offset: 2px; }
+#appSidebar button[aria-current="page"] strong { font-weight: 650; }
+#appSidebar button:focus-visible { z-index: 1; outline: 2px solid var(--duet-ink) !important; outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   #appSidebar button:not([aria-current]):hover { background: var(--duet-field) !important; }
 }
 #appShell #appSidebar button:active { transform: none; filter: none; }
 #appSidebar button:not([aria-current]):active { background: var(--duet-field) !important; }
+@media (forced-colors: active) {
+  #appSidebar .sidebar-theme-track { border-color: ButtonText; }
+  #appSidebar .sidebar-theme-track::after { background: ButtonText; }
+  #appSidebar #themeToggle[aria-pressed="true"] .sidebar-theme-track { border-color: Highlight; }
+  #appSidebar #themeToggle[aria-pressed="true"] .sidebar-theme-track::after { background: Highlight; }
+  #appSidebar button[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 #appSidebar .sidebar-bottom {
   display: flex;
   align-items: flex-start;
@@ -108,4 +160,8 @@
 @media (min-width: 761px) {
   #appSidebar { height: calc(var(--tg-viewport-stable-height, 100dvh) - max(20px, var(--our-safe-area-top)) - max(20px, var(--our-safe-area-bottom))); }
 }
-@media (prefers-reduced-motion: reduce) { #appSidebar button { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  /* Legacy reduced-motion rules set a nonzero duration on every element.
+     Disable the property itself so WebKit cannot show a stale theme frame. */
+  #appSidebar, #appSidebar *, #appSidebar *::before, #appSidebar *::after { transition-property: none !important; }
+}

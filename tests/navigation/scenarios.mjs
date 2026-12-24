@@ -10,17 +10,66 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
         const drawer = page.locator("#appSidebar"), toggle = page.locator("#sidebarToggle");
         if(touch) await toggle.tap();
         const support = drawer.locator('[data-view="support"]');
-        async function expectPlainSettings() {
-          const painted = await drawer.locator("#themeToggle, #onboardingReplay").evaluateAll(buttons =>
-            buttons.flatMap(button => {
-              const layers = [];
-              for (let el = button; el && el.id !== "appSidebar"; el = el.parentElement) {
-                if (getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)") layers.push(el.id || el.className);
-              }
-              return layers;
-            })
-          );
-          expect(painted).toEqual([]);
+        async function expectGroupedSettings() {
+          const layout = await drawer.evaluate(rail => {
+            const contrast = (a,b) => {
+              const luminance = rgb => rgb.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number)
+                .map(n => n/255 <= .04045 ? n/3294.6 : ((n/255+.055)/1.055)**2.4)
+                .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+              const x=luminance(a), y=luminance(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+            };
+            const surface = getComputedStyle(rail).getPropertyValue("--duet-surface").trim();
+            const actualSurface = `rgb(${surface.slice(1).match(/../g).map(c=>parseInt(c,16)).join(", ")})`;
+            const track = rail.querySelector(".sidebar-theme-track");
+            return {
+              // Reduced motion must suppress even the legacy global .01ms transition.
+              transitionProperties: [rail, ...rail.querySelectorAll(".sidebar-row-group, button, .sidebar-theme-track")].map(node => getComputedStyle(node).transitionProperty),
+              thumbTransitionProperty: getComputedStyle(track, "::after").transitionProperty,
+              groups: [...rail.querySelectorAll(".sidebar-row-group")].map(group => ({
+                rows: group.children.length,
+                radius: getComputedStyle(group).borderTopLeftRadius,
+                background: getComputedStyle(group).backgroundColor,
+                borders: getComputedStyle(group).borderTopWidth,
+                surface: actualSurface,
+              })),
+              settings: [...rail.querySelectorAll("#themeToggle, #onboardingReplay")].map(button => {
+                const layers = [];
+                for (let el = button; el && el.id !== "appSidebar"; el = el.parentElement) {
+                  if (getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)") layers.push(el.id || el.className);
+                }
+                return layers;
+              }),
+              lines: [...rail.querySelectorAll(".sidebar-row-group > button + button")].map(button => {
+                const pseudo = getComputedStyle(button, "::after");
+                return [pseudo.borderTopWidth, pseudo.content, pseudo.pointerEvents];
+              }),
+              labels: [...rail.querySelectorAll(".sidebar-label")].map(label => getComputedStyle(label).textTransform),
+              heights: [...rail.querySelectorAll("button")].map(button => button.getBoundingClientRect().height),
+              track: track?.getAttribute("aria-hidden"),
+              position: getComputedStyle(track, "::after").transform,
+              labelContrast: [...rail.querySelectorAll(".sidebar-label")].map(label => contrast(getComputedStyle(label).color,getComputedStyle(rail).backgroundColor)),
+              thumbContrast: contrast(getComputedStyle(track,"::after").backgroundColor,getComputedStyle(track).backgroundColor),
+              borderContrast: contrast(getComputedStyle(track).borderTopColor,actualSurface),
+            };
+          });
+          expect(layout.transitionProperties.every(property => property === "none")).toBe(true);
+          expect(layout.thumbTransitionProperty).toBe("none");
+          expect(layout.groups.map(group => group.rows)).toEqual([3,2,1]);
+          for (const group of layout.groups) {
+            expect(group.radius).toBe("12px");
+            expect(group.borders).toBe("0px");
+            expect(group.background).toBe(group.surface);
+          }
+          expect(layout.settings).toEqual([["sidebar-row-group"],["sidebar-row-group"]]);
+          expect(layout.lines).toEqual(Array(3).fill(["1px", '""', "none"]));
+          expect(layout.labels).toEqual(["uppercase","uppercase","uppercase"]);
+          expect(layout.heights.every(height => height >= 48 && height <= 56)).toBe(true);
+          expect(layout.track).toBe("true");
+          expect(Math.min(...layout.labelContrast)).toBeGreaterThanOrEqual(4.5);
+          expect(layout.thumbContrast).toBeGreaterThanOrEqual(3);
+          expect(layout.borderContrast).toBeGreaterThanOrEqual(3);
+          console.log("sidebar group contrast:", JSON.stringify({width,labels:layout.labelContrast,thumb:layout.thumbContrast,border:layout.borderContrast}));
+          expect(layout.position).toBe(await theme.getAttribute("aria-pressed") === "true" ? "matrix(1, 0, 0, 1, 14, 0)" : "none");
           await expect(drawer.locator('button[aria-current="page"]')).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         }
         // A voice command can use the on-screen label in both states.
@@ -28,7 +77,7 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
         await expect(theme).toHaveAttribute("aria-pressed","false");
         for (const button of await drawer.getByRole("button").all()) expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
         await expect(drawer.locator('button[aria-current="page"]')).toHaveAttribute("data-view","wishes");
-        await expectPlainSettings();
+        await expectGroupedSettings();
         await page.screenshot({path: info.outputPath(`nav-${width}-light.png`)});
         await support.press("Enter");
         const heading = page.locator("#supportHeading");
@@ -48,7 +97,7 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
         await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
         await expect(theme).toHaveAttribute("aria-pressed","true");
         await expect(drawer.locator('button[aria-current="page"]')).toHaveAttribute("data-view","support");
-        await expectPlainSettings();
+        await expectGroupedSettings();
         await page.screenshot({path:info.outputPath(`nav-${width}-dark.png`)});
         if(touch) { await page.keyboard.press("Escape"); await expect(toggle).toBeFocused(); }
         await noHorizontalOverflow(page);

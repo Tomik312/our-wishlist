@@ -86,8 +86,12 @@ export function runMemoryScenarios({test,expect,installSafeAppMocks,noHorizontal
         }
       }
       if(width===320){
+        const heading=screen.locator("h1");
+        await expect(heading).toHaveCSS("font-size","22px");
+        const natural=await heading.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
         await page.locator("html").evaluate(el=>el.style.fontSize="200%");
-        await expect(screen.locator("h1")).toHaveCSS("font-size","72px");
+        await expect(heading).toHaveCSS("font-size","44px");
+        expect(await heading.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBe(natural*2);
         await noHorizontalOverflow(page);
         await page.locator("html").evaluate(el=>el.style.removeProperty("font-size"));
       }

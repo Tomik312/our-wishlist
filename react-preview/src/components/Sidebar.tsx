@@ -15,9 +15,12 @@ function Destination({ target, screen }: { target: Screen; screen: Screen }) {
     <button type="button" data-view={target} {...navigationProps(target, screen)}>
       <DuetIcon name={icon} size={22} />
       <strong>{label}</strong>
-      {target === "wishes" ? <span className="duet-rail-count">
-        <span className="duet-sr">Всего:</span> <span id="sidebarWishCount">0</span>
-      </span> : target === "support" ? <DuetIcon name="chevron" size={15} /> : null}
+      <span className="sidebar-row-end">
+        {target === "wishes" && <span className="duet-rail-count">
+          <span className="duet-sr">Всего:</span> <span id="sidebarWishCount">0</span>
+        </span>}
+        <DuetIcon name="chevron" size={15} />
+      </span>
     </button>
   );
 }
@@ -34,24 +37,32 @@ export function Sidebar() {
       </div>
       <nav className="sidebar-nav" aria-label="Разделы приложения">
         <p className="sidebar-label">Разделы</p>
-        <Destination target="wishes" screen={screen} />
-        <Destination target="memories" screen={screen} />
-        <Destination target="connection" screen={screen} />
+        <div className="sidebar-row-group">
+          <Destination target="wishes" screen={screen} />
+          <Destination target="memories" screen={screen} />
+          <Destination target="connection" screen={screen} />
+        </div>
       </nav>
       <section className="sidebar-utilities" aria-label="Настройки приложения">
         <p className="sidebar-label">Настройки</p>
-        <button className="duet-rail-action" id="themeToggle" type="button" aria-label="Тема оформления: тёмная тема"
-          aria-pressed={dark} title={themeLabel} onClick={() => experienceAction("theme")}>
-          <span id="themeToggleIcon"><DuetIcon name={dark ? "moon" : "sun"} size={22} /></span>
-          <span className="sidebar-utility-copy"><strong>Тема оформления</strong><small>{dark ? "Тёмная" : "Светлая"}</small></span>
-        </button>
-        <button className="duet-rail-action" id="onboardingReplay" type="button" aria-label="Показать обучение"
-          onClick={() => experienceAction("replay")}>
-          <DuetIcon name="help" size={22} /><strong>Обучение</strong><DuetIcon name="chevron" size={15} />
-        </button>
+        <div className="sidebar-row-group">
+          <button className="duet-rail-action" id="themeToggle" type="button" aria-label="Тема оформления: тёмная тема"
+            aria-pressed={dark} title={themeLabel} onClick={() => experienceAction("theme")}>
+            <span id="themeToggleIcon"><DuetIcon name={dark ? "moon" : "sun"} size={22} /></span>
+            <span className="sidebar-utility-copy"><strong>Тема</strong><small>{dark ? "Тёмная" : "Светлая"}</small></span>
+            <span className="sidebar-theme-track" aria-hidden="true" />
+          </button>
+          <button className="duet-rail-action" id="onboardingReplay" type="button" aria-label="Показать обучение"
+            onClick={() => experienceAction("replay")}>
+            <DuetIcon name="help" size={22} /><strong>Обучение</strong><DuetIcon name="chevron" size={15} />
+          </button>
+        </div>
       </section>
       <nav className="sidebar-nav" aria-label="Поддержка">
-        <Destination target="support" screen={screen} />
+        <p className="sidebar-label">Помощь</p>
+        <div className="sidebar-row-group">
+          <Destination target="support" screen={screen} />
+        </div>
       </nav>
       <div className="sidebar-bottom">
         <DuetIcon name="heart" size={19} />

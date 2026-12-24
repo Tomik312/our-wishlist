@@ -65,26 +65,28 @@ export function SupportScreen() {
     </header>
     <form className="support-card" id="supportForm" aria-label="Обратная связь" ref={form} onSubmit={submit}
       onInput={() => { input.current?.setCustomValidity(""); setStatus(""); }}>
-      <div className="duet-support-field">
-        <label htmlFor="supportTopic">Тема обращения</label>
-        <div className="duet-support-picker">
-          <select id="supportTopic" name="topic" value={topic}
-            disabled={sending} onChange={event => setTopic(event.target.value as SupportTopic)}>
-            {Object.entries(topicLabels).map(([key, title]) => <option value={key} key={key}>{title}</option>)}
-          </select>
-          <DuetIcon name="chevron" size={16} />
+      <div className="duet-support-group">
+        <div className="duet-support-field">
+          <label htmlFor="supportTopic">Тема обращения</label>
+          <div className="duet-support-picker">
+            <select id="supportTopic" name="topic" value={topic}
+              disabled={sending} onChange={event => setTopic(event.target.value as SupportTopic)}>
+              {Object.entries(topicLabels).map(([key, title]) => <option value={key} key={key}>{title}</option>)}
+            </select>
+            <DuetIcon name="chevron" size={16} />
+          </div>
+        </div>
+        <div className="duet-support-field">
+          <div className="duet-support-label-row">
+            <label htmlFor="supportMessage">Сообщение</label>
+            <span id="supportLength" aria-hidden="true">{message.length} / {messageLimit}</span>
+          </div>
+          <textarea id="supportMessage" name="message" ref={input} required maxLength={messageLimit}
+            placeholder="Опишите подробнее…" aria-describedby="supportHelp" value={message}
+            readOnly={sending} onChange={event => setMessage(event.target.value)} />
         </div>
       </div>
-      <div className="duet-support-field">
-        <div className="duet-support-label-row">
-          <label htmlFor="supportMessage">Сообщение</label>
-          <span id="supportLength" aria-hidden="true">{message.length} / {messageLimit}</span>
-        </div>
-        <textarea id="supportMessage" name="message" ref={input} required maxLength={messageLimit}
-          placeholder="Опишите подробнее…" aria-describedby="supportHelp" value={message}
-          readOnly={sending} onChange={event => setMessage(event.target.value)} />
-        <p id="supportHelp">При отправке бот передаст в поддержку текст и ваш Telegram-профиль.<span className="duet-sr"> Максимум {messageLimit} символов.</span></p>
-      </div>
+      <p id="supportHelp">При отправке бот передаст в поддержку текст и ваш Telegram-профиль.<span className="duet-sr"> Максимум {messageLimit} символов.</span></p>
       <span className="duet-sr" id="supportLimitNote" role="status">{message.length === messageLimit ? `Достигнут предел: ${messageLimit} символов.` : ""}</span>
       <div>
         <div className="duet-support-actions">

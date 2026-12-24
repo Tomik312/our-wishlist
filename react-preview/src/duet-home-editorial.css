@@ -1,13 +1,53 @@
-/* A single reading surface: one editorial heading, illustrated postcards, then an index.
-   Scope every change to the wishes view; other rooms, forms and motion keep their own rules. */
+/* Compact Telegram-native home groups; the app palette and other views stay intact. */
 #viewWishes .duet-intro h1 {
-  font:500 clamp(2.6875rem,11vw,3.875rem)/1.04 Georgia,"Times New Roman",serif;
-  letter-spacing:-.045em; overflow-wrap:anywhere;
+  font:680 1.375rem/1.2 var(--duet-font-ui);
+  letter-spacing:-.02em; overflow-wrap:anywhere;
 }
-#viewWishes .duet-pair { margin-block:clamp(18px,4vw,27px) 20px; row-gap:15px; }
-#viewWishes .duet-preview-head { margin:clamp(21px,4vw,32px) 0 2px; }
+#viewWishes .duet-pair { margin-block:12px; row-gap:10px; }
+#viewWishes #wishProgress:not([data-unlinked]) {
+  box-sizing:border-box; padding:10px 12px; border-radius:var(--duet-radius-card);
+  background:var(--duet-surface); border:0; box-shadow:none;
+}
+#homeParticipantList .home-participant::after { display:none; }
+#viewWishes #wishProgress .duet-count { padding-top:clamp(9px,3vw,16px); }
+#viewWishes #wishProgress .duet-count strong { font-size:clamp(17px,5.5vw,22px); letter-spacing:-.035em; white-space:nowrap; }
+#viewWishes #wishProgress .duet-count strong[data-wide] { font-size:clamp(14px,4vw,18px); }
+/* Preserve a compact, one-line counter at normal size (including old WebViews).
+   In supporting browsers the count follows text-size preferences; only a genuinely
+   narrow column relative to the enlarged text lets it wrap rather than clip. */
+@supports (container-type:inline-size) {
+  #viewWishes .duet-home { container:duet-home / inline-size; }
+  #viewWishes #wishProgress .duet-count { container:duet-progress / inline-size; }
+  #viewWishes #wishProgress .duet-count strong { font-size:clamp(1.0625rem,5.5vw,1.375rem); }
+  #viewWishes #wishProgress .duet-count strong[data-wide] { font-size:clamp(.875rem,4vw,1.125rem); }
+  @container duet-progress (max-width:6rem) {
+    #viewWishes #wishProgress .duet-count strong { white-space:normal; overflow-wrap:anywhere; }
+  }
+  /* At enlarged text sizes, give both names room and keep the count readable
+     on its own line. At ordinary 320px+ this query does not match. */
+  @container duet-home (max-width:14rem) {
+    #viewWishes #wishProgress:not([data-unlinked]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #viewWishes #wishProgress:not([data-unlinked]) #homeParticipantList .home-participant:nth-child(2),
+    #viewWishes #wishProgress:not([data-unlinked]) .duet-invite { grid-column:2; grid-row:1; }
+    #viewWishes #wishProgress:not([data-unlinked]) :is(.duet-empty-pair,.duet-pair-notice) { grid-column:1/-1; grid-row:1; }
+    #viewWishes #wishProgress:not([data-unlinked]) .duet-count { grid-column:1/-1; grid-row:2; padding-top:0; }
+    #viewWishes #wishProgress:not([data-unlinked]) .duet-count strong { line-height:1.2; }
+    #viewWishes #wishProgress:not([data-unlinked]) #progressTrack { grid-row:3; }
+  }
+}
+#viewWishes #wishProgress .duet-count > span { font-size:.75rem; }
+#viewWishes .duet-home .duet-find { min-height:48px; border-radius:var(--duet-radius-control); padding-inline-start:12px; }
+#viewWishes .duet-find input { min-height:48px; }
+#viewWishes .duet-preview-head { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:12px 0 8px; }
 #viewWishes .duet-preview-head h2 { min-width:0; overflow-wrap:anywhere; }
-#viewWishes .duet-preview-head .duet-all { flex:none; }
+#viewWishes .duet-preview-head .duet-all {
+  display:flex; align-items:center; gap:9px; width:100%; min-width:0; min-height:44px;
+  box-sizing:border-box; padding:10px 12px; text-align:start; border-radius:var(--duet-radius-control);
+  background:var(--duet-surface); color:var(--duet-ink); font:600 1rem/1.3 var(--duet-font-ui);
+}
+.duet-all-label { flex:1; min-width:0; overflow-wrap:anywhere; }
+.duet-all-count { color:var(--duet-sub); font-variant-numeric:tabular-nums; }
+#viewWishes .duet-preview-head .duet-all svg { flex:none; }
 /* Before a room is verified there is no progress to count. The same compact
    floating composer stays accessible as a draft without duplicating it here. */
 #viewWishes #wishProgress[data-unlinked] :is(.duet-count,#progressTrack) { display:none; }
@@ -26,13 +66,16 @@
 #viewWishes .duet-start-actions .duet-start-primary { background:var(--duet-pink); color:var(--duet-fg); }
 #viewWishes .duet-start-actions button:disabled { opacity:.55; cursor:default; }
 #viewWishes .duet-start small { margin-top:.3rem; font-size:.8rem; }
-#viewWishes .duet-preview-head h2, #viewWishes .duet-recent-head, #viewWishes #wishlistSection .duet-full-head h2 {
+#viewWishes .duet-preview-head h2, #viewWishes .duet-recent-head {
+  color:var(--duet-ink); font:600 .875rem/1.35 var(--duet-font-ui); letter-spacing:0;
+}
+#viewWishes #wishlistSection .duet-full-head h2 {
   font-size:clamp(1.375rem,5.3vw,1.6875rem); line-height:1.16; font-weight:680; letter-spacing:-.035em;
 }
 #homePriorityGroup {
   display:grid; grid-auto-flow:column; grid-auto-columns:minmax(min(158px,100%),calc((100% - 12px) / 2));
   gap:12px; min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain;
-  scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:var(--duet-line) transparent; padding:4px 0 8px;
+  scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:var(--duet-line) transparent; padding:0 0 6px;
 }
 #homePriorityGroup[hidden], #homeRecentList[hidden] { display:none; }
 #homeHighlights :is(.duet-preview-row,.duet-recent-row) { position:relative; min-width:0; color:var(--duet-fg); }
@@ -44,24 +87,33 @@
 #appShell #homeHighlights button:focus-visible { outline:none !important; }
 #appShell #homeHighlights button:focus-visible::after { outline:2px solid var(--duet-ink); outline-offset:-2px; }
 #homeHighlights .duet-preview-title { min-width:0; overflow-wrap:anywhere; }
-#homeHighlights .duet-preview-row { scroll-snap-align:start; }
-#homeHighlights .duet-preview-row button { flex-direction:column; gap:7px; }
-#homeHighlights .duet-cover { height:clamp(72px,21vw,108px); border-radius:7px; }
+#homeHighlights .duet-preview-row {
+  scroll-snap-align:start; box-sizing:border-box; padding:8px; border-radius:var(--duet-radius-card);
+  background:var(--duet-surface);
+}
+#homeHighlights .duet-preview-row button { flex-direction:column; gap:6px; }
+#homeHighlights .duet-preview-row button::after { border-radius:var(--duet-radius-card); }
+#homeHighlights .duet-cover { height:clamp(56px,17vw,80px); border-radius:8px; }
 #homeHighlights .duet-landscape svg { width:100%; }
 #homeHighlights .duet-preview-row .duet-preview-title {
-  font:500 clamp(1.13rem,4.7vw,1.42rem)/1.22 Georgia,"Times New Roman",serif; letter-spacing:-.012em;
+  font:620 1rem/1.35 var(--duet-font-ui); letter-spacing:-.012em;
 }
 #homeHighlights .duet-preview-meta {
   display:block; margin-top:4px; color:var(--duet-sub); font:var(--duet-type-meta);
   overflow-wrap:anywhere; pointer-events:none;
 }
-#viewWishes .duet-recent-head { margin:15px 0 0; padding-top:16px; border-top:1px solid var(--duet-line); color:var(--duet-fg); }
-#homeRecentList .duet-recent-row { padding:9px 22px 10px 0; border-bottom:1px solid var(--duet-line); }
-#homeRecentList .duet-recent-row button { min-height:0; align-items:center; font:var(--duet-type-title); font-weight:620; }
-#homeRecentList .duet-recent-row { min-height:44px; box-sizing:border-box; }
-#homeRecentList .duet-recent-row button > svg { position:absolute; inset-inline-end:1px; top:50%; transform:translateY(-50%); color:var(--duet-sub); }
+#viewWishes .duet-recent-head { margin:12px 0 8px; }
+#homeRecentList { background:var(--duet-surface); border-radius:var(--duet-radius-card); padding:0 12px; }
+#homeRecentList .duet-recent-row { border-bottom:1px solid var(--duet-line); }
+#homeRecentList .duet-recent-row:last-child { border-bottom:0; }
+#homeRecentList .duet-recent-row button {
+  min-height:52px; padding:8px 0; align-items:center; gap:8px; font:var(--duet-type-title); font-weight:620;
+}
+#homeRecentList .duet-recent-copy { flex:1; display:grid; min-width:0; gap:3px; }
+#homeRecentList .duet-preview-meta { margin:0; }
+#homeRecentList .duet-recent-row button > svg { flex:none; color:var(--duet-sub); }
 @media (min-width:640px) {
-  #homePriorityGroup { grid-auto-columns:minmax(0,min(236px,calc((100% - 16px) / 2))); gap:16px; }
+  #homePriorityGroup { grid-auto-columns:minmax(0,calc((100% - 16px) / 2)); gap:16px; }
 }
 #viewWishes #wishList .wish:not(.is-editing) .wish-content {
   display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px;

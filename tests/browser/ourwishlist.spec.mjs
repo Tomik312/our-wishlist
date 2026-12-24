@@ -818,6 +818,7 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
     return {
       connectionPanel: read("#viewConnection .connection-card"),
       membersPanel: read("#viewConnection .connection-members"),
+      membersGroup: read("#connectionParticipantList"),
       connectionParticipant: read("#connectionParticipantList .home-participant"),
       homeParticipant: read("#homeParticipantList .home-participant"),
       wishList: read("#viewWishes .wish-list"),
@@ -826,6 +827,7 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
   });
   expect(surfaces.connectionPanel).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.membersPanel).toBe("rgba(0, 0, 0, 0)");
+  expect(surfaces.membersGroup).toBe("rgb(39, 40, 41)"); // --duet-surface; the group, not each row, is filled.
   expect(surfaces.connectionParticipant).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.homeParticipant).toBe("rgba(0, 0, 0, 0)");
   expect(surfaces.wishList).toBe("rgba(0, 0, 0, 0)");
@@ -846,14 +848,16 @@ test("shared-list and home participant surfaces remain dark in dark theme", asyn
   await page.locator('#appSidebar [data-view="connection"]').click();
   await expect(connectionCard).toBeVisible();
   const darkRow = await rowSurface(connectionCard);
-  expect(darkRow).toBe("rgb(32, 33, 34)");
+  expect(darkRow).toBe("rgb(39, 40, 41)"); // --duet-surface
   expect(textContrast(await connectionCard.locator(".home-participant-name").evaluate(el => getComputedStyle(el).color), darkRow)).toBeGreaterThanOrEqual(4.5);
   await screenshot(page, testInfo, "shared-participants-dark-theme.png");
 
   await toggleThemeFromSidebar(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(connectionCard).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  expect(await rowSurface(connectionCard)).toBe("rgb(247, 243, 238)");
+  const lightRow = await rowSurface(connectionCard);
+  expect(lightRow).toBe("rgb(255, 253, 249)"); // --duet-surface
+  expect(textContrast(await connectionCard.locator(".home-participant-name").evaluate(el => getComputedStyle(el).color), lightRow)).toBeGreaterThanOrEqual(4.5);
   await screenshot(page, testInfo, "shared-participants-light-theme.png");
 });
 
@@ -1348,7 +1352,8 @@ for (const width of [320, 1280]) for (const theme of ["light", "dark"]) {
         const s=window.__ourWishlistTestState;
         for (const wish of [
           {id:"list-2",text:"Сделать альбом из наших фотографий и подписать каждый снимок",priority:2},
-          {id:"list-3",text:"Встретить закат у моря",priority:3},
+          {id:"list-3",text:"Встретить закат у моря",description:"Прогуляться после ужина",priority:3,
+            category_id:"travel",planned_for:"2027-01-03",estimated_price_kopecks:500000},
           {id:"list-1",text:"Научиться кататься на коньках",priority:1},
           {id:"list-4",text:"Устроить пикник вдвоём",done:true}
         ]) s.emitDatabaseChange("INSERT",s.addRemoteWish(wish));
@@ -1358,6 +1363,30 @@ for (const width of [320, 1280]) for (const theme of ["light", "dark"]) {
       await expect(headings).toHaveText(["Сначала важное","В планах","Исполнено"]);
       expect(await rows.evaluateAll(rr=>rr.map(r=>r.dataset.wishId))).toEqual(["list-3","list-2","list-1","list-4"]);
       await expect(page.locator("#wishSearch")).toHaveCount(1);
+      // A grouped surface must have only inner, inset dividers; never clip an adjacent action.
+      const geometry=await rows.evaluateAll(rr=>rr.map(row=>{
+        const style=getComputedStyle(row), divider=getComputedStyle(row,"::after");
+        return {surface:style.backgroundColor,border:style.borderBottomWidth,shadow:style.boxShadow,
+          top:style.borderTopLeftRadius,bottom:style.borderBottomLeftRadius,
+          divider:divider.display!=="none" && divider.content!=="none" && divider.height==="1px",
+          inset:parseFloat(divider.left)};
+      }));
+      expect(geometry.every(g=>g.surface===(theme==="dark"?"rgb(39, 40, 41)":"rgb(255, 253, 249)") &&
+        g.border==="0px" && g.shadow==="none")).toBe(true);
+      expect(geometry.map(g=>g.top)).toEqual(["12px","12px","0px","12px"]);
+      if(await page.evaluate(()=>CSS.supports("selector(.wish:has(+ .wish-group-title))"))) {
+        expect(geometry.map(g=>g.bottom)).toEqual(["12px","0px","12px","12px"]);
+      }
+      expect(geometry.map(g=>g.divider)).toEqual([false,false,true,false]);
+      expect(geometry[2].inset).toBeGreaterThanOrEqual(44);
+      const firstCheck=await rows.first().locator(".check-button").boundingBox();
+      const firstMenu=await rows.first().locator(".wish-more-button").boundingBox();
+      expect(Math.abs(firstCheck.y+firstCheck.height/2-firstMenu.y-firstMenu.height/2)).toBeLessThan(2);
+      const priority=rows.first().locator(".wish-priority-badge"), category=rows.first().locator(".wish-category-tag");
+      await expect(category).toHaveText("Поездки");
+      await expect(rows.first().locator(".wish-plan-date")).toBeVisible();
+      await expect(rows.first().locator(".wish-price-note")).toBeVisible();
+      expect(Math.abs((await priority.boundingBox()).y-(await category.boundingBox()).y)).toBeLessThan(5);
       const title=rows.nth(1).locator(".wish-text");
       expect(await title.evaluate(el=>el.clientHeight >= el.scrollHeight - 1)).toBe(true);
       for (const button of [active,done,rows.first().locator(".check-button"),rows.first().locator(".wish-more-button")]) {
@@ -1384,6 +1413,18 @@ for (const width of [320, 1280]) for (const theme of ["light", "dark"]) {
       await page.locator("#wishSort").selectOption("newest");
       await expect(headings).toHaveCount(0);
       await expect(rows).toHaveCount(3);
+      if(mobile) {
+        await page.locator("#wishlistTools > summary").click();
+        await page.locator("html").evaluate(el=>el.style.setProperty("font-size","200%"));
+        await expect(rows.first().locator(".wish-text")).toHaveCSS("font-size","32px");
+        expect(await rows.evaluateAll(rr=>rr.every(row=>{
+          const box=row.querySelector(".wish-content").getBoundingClientRect();
+          return [...row.querySelector(".wish-content").children].every(item=>{
+            const rect=item.getBoundingClientRect();return rect.left>=box.left-1 && rect.right<=box.right+1 && item.scrollWidth<=item.clientWidth+1;
+          });
+        }))).toBe(true);
+        await noHorizontalOverflow(page);
+      }
     } finally { await context.close(); }
   });
 }
@@ -2123,7 +2164,7 @@ test("mobile wish composer uses three compact rows and the centered header has s
 
     await page.locator("#sidebarToggle").click();
     await expect(page.locator(".sidebar-utilities")).toBeVisible();
-    await expect(page.locator("#themeToggle")).toContainText("Тема оформления");
+    await expect(page.locator("#themeToggle")).toContainText("Тема");
     await expect(page.locator("#onboardingReplay")).toContainText("Обучение");
     await page.locator("#themeToggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -2250,7 +2291,7 @@ test("dark priority hover and shared-list exit confirmation remain readable", as
       foreground: getComputedStyle(el).color,
       copy: getComputedStyle(el.querySelector(".connection-exit-copy")).color
     }));
-    expect(colors.background).toBe("rgb(48, 49, 51)"); // --duet-field
+    expect(colors.background).toBe("rgb(39, 40, 41)"); // --duet-surface
     expect(textContrast(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5);
     expect(textContrast(colors.copy, colors.background)).toBeGreaterThanOrEqual(4.5);
     expect(colors.foreground).toBe("rgb(245, 240, 233)");
@@ -2303,7 +2344,7 @@ test("Дуэт: totals, important and recent wishes link to the current list", a
     await page.locator("#addWishToggle").click();
     await page.locator("#wishInput").fill(recentTitle);
     await page.locator('#addForm button[type="submit"]').click();
-    await expect(page.locator("#homeRecentList button").first()).toHaveText(recentTitle);
+    await expect(page.locator("#homeRecentList button").first()).toHaveAccessibleName(recentTitle);
     await expect(page.locator("#wishList .wish").first()).toContainText(title);
     const important = page.locator("#homePriorityWish");
     await expect(important).toHaveText(title);
@@ -2354,7 +2395,7 @@ test("list, priority and recent agree for wishes created within one millisecond"
     await expect(first).toHaveAttribute("data-wish-id", "a");
     await expect(page.locator("#homePriorityWish")).toHaveAttribute("data-wish-id", "a");
     await expect(page.locator("#homePriorityGroup button")).toHaveText(["Мечта a", "Мечта b"]);
-    await expect(page.locator("#homeRecentList button").first()).toHaveText("Мечта c");
+    await expect(page.locator("#homeRecentList button").first()).toHaveAccessibleName("Мечта c");
   } finally { await context.close(); }
 });
 
@@ -3564,6 +3605,44 @@ test("Duet: one continuous progress track gives the exact fraction for empty and
       await assertProgress(done, 250);
     }
   }
+  await expect(count).toHaveCSS("white-space", "nowrap");
+});
+
+test("Duet: a 250 count reflows without clipping at 200 percent text size on 320px", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ reducedMotion:"reduce" });
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await page.evaluate(() => {
+    const state=window.__ourWishlistTestState;
+    state.items.length=0;
+    for (let i=0;i<250;i++) state.addRemoteWish({id:`large-text-${i}`,text:`Пример ${i + 1}`,done:true});
+    window.__setTelegramMockActive(false);
+    window.__setTelegramMockActive(true);
+  });
+  const count=page.locator("#progressCount"), meter=page.locator("#progressTrack");
+  await expect(count).toHaveText("250 из 250");
+  await expect(count).toHaveCSS("white-space","nowrap");
+  expect(await count.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const normalSize=await count.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  await page.locator("html").evaluate(el=>el.style.setProperty("font-size","200%"));
+  await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","44px");
+  if(await page.evaluate(()=>CSS.supports("container-type:inline-size"))) {
+    await expect.poll(()=>count.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(normalSize);
+  }
+  await expect(count).toHaveText("250 из 250");
+  await expect(meter).toHaveAttribute("aria-valuenow","100");
+  await expect(meter).toHaveCSS("height","3px");
+  expect(await count.evaluate(el=>{
+    const range=document.createRange();range.selectNodeContents(el);
+    const outer=el.getBoundingClientRect();
+    const group=el.closest("#wishProgress").getBoundingClientRect();
+    const textRects=Array.from(range.getClientRects());
+    // Typographic Range rects can include glyph ascent/descent beyond a short
+    // line box. Check inline bounds and the actual visible panel vertically.
+    return textRects.length>0&&textRects.every(rect=>rect.width>0&&rect.left>=outer.left-1&&rect.right<=outer.right+1&&rect.top>=group.top-1&&rect.bottom<=group.bottom+1);
+  })).toBe(true);
+  await noHorizontalOverflow(page);
+  if(process.env.OWL_COUNT_SHOT) await page.screenshot({path:process.env.OWL_COUNT_SHOT,animations:"disabled"});
 });
 
 for (const nativeGraphemes of [true, false]) {
@@ -4407,7 +4486,7 @@ for (const width of [320, 390, 1280]) {
   test(`home wish shelf at ${width}px has bounded overflow, full names and exact targets`, async ({page, browserName}, info) => {
     await page.setViewportSize({width, height:844});
     await page.emulateMedia({reducedMotion:"reduce"});
-    await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, expectedConnected:true});
+    await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, expectedConnected:true, simulateCanonicalProfiles:true});
     await expect.poll(() => page.evaluate(() => window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
     await page.evaluate(() => {
       const state=window.__ourWishlistTestState;
@@ -4422,8 +4501,10 @@ for (const width of [320, 390, 1280]) {
     });
     const shelf=page.locator("#homeHighlights"), buttons=shelf.getByRole("button");
     const names=["Встретить закат у озера","Увидеть море","Поехать на выходные в маленький город у моря","Сварить кофе вдвоём"];
-    await expect(buttons).toHaveText(names);
-    await expect(page.locator("#homeWishAction")).toHaveText("Все 6");
+    await expect(buttons).toHaveCount(names.length);
+    for (let index=0; index<names.length; index++) await expect(buttons.nth(index)).toHaveAccessibleName(names[index]);
+    await expect(page.locator("#homeWishAction")).toHaveAccessibleName("Все желания (6)");
+    await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(2);
     for(const theme of ["light", "dark"]) {
       // The app's theme control updates the real theme; don't restyle the fixture DOM.
       if(await page.locator("html").getAttribute("data-theme")!==theme) {
@@ -4446,6 +4527,23 @@ for (const width of [320, 390, 1280]) {
       const home = await page.locator(".duet-home").boundingBox();
       const list = await page.locator("#wishlistSection").boundingBox();
       const add = await page.locator("#addWishToggle").boundingBox();
+      const action = await page.locator("#homeWishAction").boundingBox();
+      const label = await page.locator(".duet-preview-head h2").boundingBox();
+      expect(action.width).toBeGreaterThanOrEqual(home.width - 1);
+      expect(action.height).toBeGreaterThanOrEqual(44);
+      expect(action.y + action.height).toBeLessThan(label.y);
+      const groupColor = theme === "dark" ? "rgb(39, 40, 41)" : "rgb(255, 253, 249)";
+      await expect(page.locator("#wishProgress")).toHaveCSS("background-color", groupColor);
+      await expect(page.locator("#homeRecentList")).toHaveCSS("background-color", groupColor);
+      for(const selector of ["#homeWishAction .duet-all-label", "#homeRecentList .duet-preview-meta", "#homeParticipantList .home-participant-state"]) {
+        const foreground=await page.locator(selector).first().evaluate(el=>getComputedStyle(el).color);
+        expect(textContrast(foreground, groupColor)).toBeGreaterThanOrEqual(4.5);
+      }
+      const titleSize = await page.locator(".duet-intro h1").evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+      expect(titleSize).toBe(22);
+      const avatars = await page.locator("#homeParticipantList .home-participant-avatar").evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
+      expect(avatars[0].width).toBeGreaterThanOrEqual(49);expect(avatars[1].width).toBeGreaterThanOrEqual(49);
+      expect(avatars[0].right).toBeLessThan(avatars[1].left);expect(Math.abs(avatars[0].top-avatars[1].top)).toBeLessThanOrEqual(2);
       expect(Math.abs(home.x - list.x)).toBeLessThanOrEqual(1);
       expect(Math.abs(home.x + home.width / 2 - add.x - add.width / 2)).toBeLessThanOrEqual(1);
       await expect(page.locator(".duet-preview-head h2")).toHaveText("Очень хочется");
@@ -4464,6 +4562,10 @@ for (const width of [320, 390, 1280]) {
       const rect=await buttons.nth(1).boundingBox();
       expect(rect.height).toBeGreaterThanOrEqual(44);
       await expect(buttons.nth(1)).toHaveAccessibleName(names[1]);
+      for(const rowButton of await page.locator("#homeRecentList button").all()) {
+        const box=await rowButton.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
+        await expect(rowButton.locator(".duet-preview-meta")).toBeVisible();
+      }
       if(process.env.OWL_EDITORIAL_SHOTS && browserName==="chromium") {
         await mkdir(process.env.OWL_EDITORIAL_SHOTS,{recursive:true});
         await expect(page.locator("#toast.show")).toHaveCount(0);
@@ -4490,7 +4592,8 @@ for (const width of [320, 390, 1280]) {
         message: "the first postcard title scales to at least 32px at 200% root text size",
       }).toBeGreaterThanOrEqual(32);
       await expect(shelf.locator(".duet-preview-meta").first()).toHaveCSS("font-size","24px");
-      await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","86px");
+      await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","44px");
+      expect(await page.locator("#progressCount").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
       await expect(page.locator("#wishList .wish-text").first()).toHaveCSS("font-size","32px");
       expect(await shelf.locator(".duet-preview-row").evaluateAll(cards=>cards.every(card=>{
         const title=card.querySelector(".duet-preview-title").getBoundingClientRect();
@@ -4541,9 +4644,11 @@ test("home postcards keep ordinary wishes in recents and stay bounded with 100 r
     for(let i=1;i<100;i++)
       state.emitDatabaseChange("INSERT",state.addRemoteWish({id:"home-scale-"+i,text:"Желание "+i,priority:i%33===0?3:2,created_at:new Date(Date.UTC(2099,0,1,11,0,i)).toISOString()}));
   });
-  await expect(page.locator("#homeWishAction")).toHaveText("Все 100");
+  await expect(page.locator("#homeWishAction")).toHaveAccessibleName("Все желания (100)");
   await expect(priority.getByRole("button")).toHaveText(["Желание 99","Желание 66"]);
-  await expect(recent.getByRole("button")).toHaveText(["Желание 98","Желание 97"]);
+  await expect(recent.getByRole("button")).toHaveCount(2);
+  await expect(recent.getByRole("button").first()).toHaveAccessibleName("Желание 98");
+  await expect(recent.getByRole("button").last()).toHaveAccessibleName("Желание 97");
   await recent.getByRole("button",{name:"Желание 98",exact:true}).click();
   await expect(page.locator('#wishList [data-wish-id="home-scale-98"]')).toBeFocused();
   await noHorizontalOverflow(page);
