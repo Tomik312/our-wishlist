@@ -310,14 +310,15 @@ export function runWishFormScenarios({ test, expect, installSafeAppMocks }) {
     expect(await inserted()).toBe(1);
     expect(await page.evaluate(() => window.__ourWishlistTestState.items.find(wish => wish.text === "Проверить цену после исправления")?.estimated_price_kopecks)).toBe(75000);
   });
-  for (const [label, selector] of [["title", "#wishInput"], ["price", "#wishPriceInput"], ["support", "#supportMessage"]]) {
-    test(`visible toast does not obscure focused ${label} in a short viewport`, async ({browser,browserName,baseURL}, testInfo) => {
+  for (const [label, selector, forceInline] of [["title", "#wishInput"], ["price", "#wishPriceInput"], ["support", "#supportMessage"],
+    ["title","#wishInput",true],["price","#wishPriceInput",true]]) {
+    test(`visible toast does not obscure focused ${label} in a short viewport${forceInline?" (legacy inline)":""}`, async ({browser,browserName,baseURL}, testInfo) => {
       const context=await browser.newContext({baseURL,viewport:{width:320,height:390},hasTouch:true,
         isMobile:browserName!=="firefox",reducedMotion:"reduce"});
       try {
         const page=await context.newPage();
+        if (forceInline) await page.addInitScript(()=>Object.defineProperty(HTMLDialogElement.prototype,"showModal",{value:undefined}));
         await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
-        const toast=page.locator("#toast");
         // Exercise the nonzero Telegram top/bottom insets too.
         if(label==="price") await page.evaluate(()=>{
           document.documentElement.style.setProperty("--tg-content-safe-area-inset-top","24px");
@@ -331,23 +332,38 @@ export function runWishFormScenarios({ test, expect, installSafeAppMocks }) {
           if(label==="price") await page.locator("#wishUrlToggle").click();
         }
         const field=page.locator(selector);
+        const sheet=page.locator("#addWishComposer[data-sheet-modal]");
+        // A native sheet has a top-layer status; the ordinary document toast
+        // is not painted over the sheet. Test the notification users see.
+        const inSheet=label!=="support" && await sheet.count()===1;
+        const toastSelector=inSheet?".wish-sheet-status":"#toast";
+        const toast=page.locator(toastSelector);
         await field.focus();
+        if (forceInline) expect(inSheet).toBe(false);
+        if (inSheet) await expect.poll(()=>field.evaluate(el=>{
+          const f=el.getBoundingClientRect(),header=el.closest("#addWishComposer[data-sheet-modal]")?.querySelector(".wish-sheet-header");
+          return f.top>=(header?.getBoundingClientRect().bottom ?? 0) && f.bottom<=innerHeight+1;
+        })).toBe(true);
         await field.evaluate(el=>{
-          // Leave the bottom edge fully visible; the fixed toast would normally
-          // cover this part of the keyboard-reduced viewport.
-          window.scrollBy({top:el.getBoundingClientRect().bottom-(window.innerHeight-8),behavior:"instant"});
+          // Leave the bottom edge fully visible in the actual scrolling
+          // context. A status that appears later must not move it off screen.
+          const scroller=el.closest("#addWishComposer[data-sheet-modal]") || window;
+          scroller.scrollBy({top:el.getBoundingClientRect().bottom-(innerHeight-8),behavior:"instant"});
           window.dispatchEvent(new Event("offline"));
         });
-        await expect(toast).toHaveClass(/\bshow\b/);
+        await expect(toast).toBeVisible();
+        if (!inSheet) await expect(toast).toHaveClass(/\bshow\b/);
         await expect(toast).toHaveText("Нет подключения. Проверь интернет.");
         await expect(toast).toHaveAttribute("aria-live","polite");
         await expect(field).toBeFocused();
-        const geometry=()=>field.evaluate(el=>{
-          const toast=document.querySelector("#toast");
+        const geometry=()=>field.evaluate((el,{toastSelector,inSheet})=>{
+          const toast=document.querySelector(toastSelector);
           const f=el.getBoundingClientRect(),t=toast.getBoundingClientRect();
+          const hit=document.elementFromPoint(t.left+t.width/2,t.top+t.height/2);
           return {field:[f.top,f.bottom],toast:[t.top,t.bottom],overlap:Math.max(0,Math.min(f.bottom,t.bottom)-Math.max(f.top,t.top)),height:innerHeight,
-            visible:toast.classList.contains("show")&&Number(getComputedStyle(toast).opacity)>0,focused:document.activeElement===el};
-        });
+            visible: (inSheet ? toast.contains(hit) : toast.classList.contains("show")) && Number(getComputedStyle(toast).opacity)>0,
+            focused:document.activeElement===el};
+        },{toastSelector,inSheet});
         let observed;
         await expect.poll(async()=>{const g=observed=await geometry();return g.visible&&g.focused&&g.overlap<=0.5
           && g.field[0]>=0 && g.field[1]<=g.height+1 && g.toast[0]>=(label==="price"?24:0)
@@ -362,10 +378,16 @@ export function runWishFormScenarios({ test, expect, installSafeAppMocks }) {
         });
         // While still visible (and after focus has ended), return to the
         // normal bottom inset without changing its announcement or duration.
-        await expect.poll(()=>toast.evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-
-          (document.documentElement.clientHeight-parseFloat(getComputedStyle(el).bottom)))),{timeout:1000}).toBeLessThan(1.1);
-        await expect(toast).toHaveClass(/\bshow\b/);
-        await expect(toast).not.toHaveClass(/\bshow\b/);
+        if (inSheet) {
+          await expect.poll(async()=>{const g=await geometry();return g.visible&&g.toast[0]>=(label==="price"?24:0)&&g.toast[1]<=g.height+1;},{timeout:1000}).toBe(true);
+          await expect(toast).toHaveText("Нет подключения. Проверь интернет.");
+          await expect(toast).toBeHidden();
+        } else {
+          await expect.poll(()=>toast.evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-
+            (document.documentElement.clientHeight-parseFloat(getComputedStyle(el).bottom)))),{timeout:1000}).toBeLessThan(1.1);
+          await expect(toast).toHaveClass(/\bshow\b/);
+          await expect(toast).not.toHaveClass(/\bshow\b/);
+        }
       }finally{await context.close();}
     });
   }

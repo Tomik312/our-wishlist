@@ -210,8 +210,12 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
     await page.emulateMedia({reducedMotion:"reduce"});
     await installSafeAppMocks(page,{dismissOnboarding:false});
     const progress=page.locator("#onboardingProgress"), count=page.locator("#onboardingCounter"), next=page.locator("#onboardingNext");
+    // The automatic coach opens on the next animation frame. Its progress
+    // values already exist while hidden, so they cannot signal keyboard readiness.
+    await expect(page.locator("#onboardingOverlay")).toBeVisible();
+    await expect(next).toBeFocused();
     await expect(progress).toHaveAttribute("max","4"); await expect(progress).toHaveAttribute("value","0");
-    await expect(count).toContainText("4 шага"); await next.press("Enter");
+    await expect(count).toContainText("4 шага"); await page.keyboard.press("Enter");
     await expect(progress).toHaveAttribute("value","1"); await expect(count).toHaveText("Шаг 1 из 4");
     await expect(page.locator("#onboardingKicker")).not.toContainText(/шаг/i);
     await page.screenshot({path:info.outputPath("guide-390-light.png")});

@@ -12,13 +12,20 @@ import { useHomeRoomPhase } from "../room-ui";
 import { useScreen } from "../navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { useExperience } from "../experience";
+import { keepFocusedComposerFieldVisible } from "../keyboard-viewport";
 import { DuetIcon } from "./DuetIcon";
 import { submitNewWish } from "../composer-transport";
 
 // Modal content is in the top layer; the regular document toast is inert there.
 function SheetStatus() {
   const {toast, toastVisible} = useExperience();
-  return <p className="wish-sheet-status" role="status" aria-live="polite">{toastVisible ? toast : ""}</p>;
+  const status = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const sheet = status.current?.closest<HTMLDialogElement>("#addWishComposer");
+    // The pinned notification must not cover an already-focused field.
+    if (toastVisible && sheet) keepFocusedComposerFieldVisible(sheet);
+  },[toast,toastVisible]);
+  return <p ref={status} className="wish-sheet-status" role="status" aria-live="polite" aria-atomic="true">{toastVisible ? toast : ""}</p>;
 }
 
 function isBackdrop(dialog: HTMLDialogElement, target: EventTarget, x: number, y: number) {
@@ -158,6 +165,10 @@ export function WishComposer() {
         event.preventDefault();
         if (view.current) view.current.open = false;
       }}
+      onFocus={event => {
+        const sheet = event.currentTarget;
+        if (sheet.hasAttribute("data-sheet-modal")) requestAnimationFrame(() => keepFocusedComposerFieldVisible(sheet));
+      }}
       onPointerDown={event => {
         backdropDown.current = isBackdrop(event.currentTarget,event.target,event.clientX,event.clientY);
       }}
@@ -165,12 +176,14 @@ export function WishComposer() {
         if (backdropDown.current && isBackdrop(event.currentTarget,event.target,event.clientX,event.clientY) && view.current) view.current.open=false;
         backdropDown.current = false;
       }}>
+      <div className="wish-sheet-header">
       <header className="wish-form-heading"><h3 className="duet-composer-heading" id="wishSheetTitle">Новое желание</h3>
         <button className="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"
           onClick={() => { if (view.current) view.current.open = false; }}><DuetIcon name="close" size={18}/></button>
       </header>
-      <p className="wish-entry-intro" id="wishEntryIntro">Достаточно названия. Детали можно добавить позже.</p>
       {expanded && <SheetStatus />}
+      </div>
+      <p className="wish-entry-intro" id="wishEntryIntro">Достаточно названия. Детали можно добавить позже.</p>
       <form className="add-form" id="addForm" aria-label="Добавить желание" aria-describedby="wishEntryIntro" onSubmit={submit}>
         <div className="wish-entry-field"><label htmlFor="wishInput">Название</label>
           <input ref={input} className="wish-input" id="wishInput" type="text" maxLength={500}
