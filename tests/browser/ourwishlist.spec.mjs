@@ -4533,3 +4533,35 @@ test("activation: failed saved room never looks empty or invites creating a repl
   await expect(page.locator("#viewConnection")).toBeVisible();
   expect(await page.evaluate(()=>window.__supabaseMockCalls.filter(c=>c.type==="rpc"&&/^(create|join)_wishlist_room$/.test(c.name)))).toEqual([]);
 });
+
+test("long list keeps native, lean, keyboard-operable actions even on the last row", async ({page}) => {
+  await page.setViewportSize({width:320,height:660});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+  await page.evaluate(()=>{
+    const s=window.__ourWishlistTestState;
+    for(let i=0;i<100;i++) s.addRemoteWish({id:`action-${i}`,text:`Запись ${i}`});
+    window.dispatchEvent(new Event("focus"));
+  });
+  const rows=page.locator("#wishList article.wish");
+  await expect(rows).toHaveCount(100);
+  await expect(rows.locator("details.wish-menu > summary")).toHaveCount(100);
+  // Every row stays in the document (including offscreen search/AT targets),
+  // but a collapsed action slot only needs its native details and summary.
+  const budget=await rows.evaluateAll(items=>items.reduce((count,row)=>count+row.querySelectorAll('.wish-actions, .wish-actions *').length,0));
+  expect(budget).toBeLessThanOrEqual(200);
+  const last=rows.last(), summary=last.locator("details.wish-menu > summary"), name=await last.getAttribute("aria-label");
+  await expect(summary).toHaveAccessibleName(`Действия с желанием: ${name}`);
+  // Scroll the article as a user would. WebKit skips the layout of its
+  // offscreen children under content-visibility:auto until the row is shown.
+  await last.evaluate(row=>row.scrollIntoView({block:"center",behavior:"instant"}));
+  await expect(summary).toBeInViewport();
+  const box=await summary.boundingBox();expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+  const glyph=await summary.evaluate(el=>{const style=getComputedStyle(el,"::before");return {width:parseFloat(style.width),color:style.backgroundColor,shadow:style.boxShadow};});
+  expect(glyph.width).toBeGreaterThan(0);expect(glyph.color).not.toBe("rgba(0, 0, 0, 0)");expect(glyph.shadow).not.toBe("none");
+  await summary.focus();await summary.press("Enter");
+  const edit=last.getByRole("button",{name:"Изменить",exact:true});await expect(edit).toBeVisible();
+  await edit.focus();await edit.press("Escape");await expect(summary).toBeFocused();
+  await expect(last.locator("details")).not.toHaveAttribute("open","");
+  await noHorizontalOverflow(page);
+});

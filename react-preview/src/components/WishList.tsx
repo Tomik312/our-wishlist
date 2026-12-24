@@ -121,11 +121,48 @@ function EditFields({ wish, url, pending, actions, withCategories, withPlans, wi
   </>;
 }
 
-function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: number; pending: boolean; actions: Actions }) {
+type WishMenuProps = { wish: Wish; priority: number; pending: boolean; actions: Actions };
+function OpenWishMenu({ wish, priority, pending, actions }: WishMenuProps) {
   const popover = useRef<HTMLDivElement>(null);
-  const details = useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = useState(false);
+  // The native summary remains available to keyboard and assistive technology.
+  // Mount and measure the actions only when the user actually opens this menu.
+  useLayoutEffect(() => {
+    const menu = popover.current?.parentElement;
+    if (!(menu instanceof HTMLDetailsElement) || !menu.open || !popover.current) return;
+    const bounds = menu.getBoundingClientRect();
+    const height = popover.current.getBoundingClientRect().height;
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    menu.classList.toggle("opens-upward", bottom - bounds.bottom - 8 < height && bounds.top - top - 8 >= height);
+  }, []);
 
+  return <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
+    <div className="wish-menu-priority">
+      <span className="wish-menu-caption">Приоритет</span>
+      {priorityOptions.map(option =>
+        <button key={option.value} type="button"
+          className={"wish-menu-item wish-menu-priority-option" + (priority === option.value ? " is-selected" : "")}
+          disabled={pending} aria-pressed={priority === option.value}
+          onClick={() => {
+            const menu = popover.current?.parentElement;
+            if (menu instanceof HTMLDetailsElement) menu.open = false;
+            actions.prioritize(wish.id, option.value);
+          }}>
+          <DuetIcon name={option.icon} size={16} /><span>{option.label}</span>
+          {priority === option.value && <span className="duet-choice-mark"><DuetIcon name="check" size={16} /></span>}
+        </button>
+      )}
+    </div>
+    <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}><DuetIcon name="pencil" size={16} />Изменить</button>
+    {trashBuild ? <TrashMove disabled={pending} onClick={()=>actions.remove(wish.id)} /> : <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
+      onClick={() => actions.remove(wish.id)}><DuetIcon name="trash" size={16} />{pending ? "Удаление…" : "Удалить"}</button>}
+  </div>;
+}
+
+function WishMenu(props: WishMenuProps) {
+  const {wish, pending} = props;
+  const [open, setOpen] = useState(false);
   function handleToggle(event: SyntheticEvent<HTMLDetailsElement>) {
     const menu = event.currentTarget;
     const row = menu.closest(".wish");
@@ -140,46 +177,12 @@ function WishMenu({ wish, priority, pending, actions }: { wish: Wish; priority: 
     });
   }
 
-  // The native summary remains available to keyboard and assistive technology.
-  // Mount and measure the actions only when the user actually opens this menu.
-  useLayoutEffect(() => {
-    const menu = details.current;
-    if (!open || !menu?.open || !popover.current) return;
-    const bounds = menu.getBoundingClientRect();
-    const height = popover.current.getBoundingClientRect().height;
-    const viewport = window.visualViewport;
-    const top = viewport?.offsetTop ?? 0;
-    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-    menu.classList.toggle("opens-upward", bottom - bounds.bottom - 8 < height && bounds.top - top - 8 >= height);
-  }, [open]);
-
-  return <div className="wish-actions">
-    <details ref={details} className={"wish-menu" + (pending ? " is-busy" : "")} onToggle={handleToggle}>
-      <summary className="wish-more-button" title="Действия с желанием"
-        aria-label={"Действия с желанием: " + wish.text} aria-disabled={pending || undefined}
-        tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }}><DuetIcon name="ellipsis" size={21} /></summary>
-      {open && <div ref={popover} className="wish-menu-popover" aria-label="Действия с желанием">
-        <div className="wish-menu-priority">
-          <span className="wish-menu-caption">Приоритет</span>
-          {priorityOptions.map(option =>
-            <button key={option.value} type="button"
-              className={"wish-menu-item wish-menu-priority-option" + (priority === option.value ? " is-selected" : "")}
-              disabled={pending} aria-pressed={priority === option.value}
-              onClick={() => {
-                if (details.current) details.current.open = false;
-                actions.prioritize(wish.id, option.value);
-              }}>
-              <DuetIcon name={option.icon} size={16} /><span>{option.label}</span>
-              {priority === option.value && <span className="duet-choice-mark"><DuetIcon name="check" size={16} /></span>}
-            </button>
-          )}
-        </div>
-        <button className="wish-menu-item" type="button" disabled={pending} onClick={() => actions.edit(wish.id)}><DuetIcon name="pencil" size={16} />Изменить</button>
-        {trashBuild ? <TrashMove disabled={pending} onClick={()=>actions.remove(wish.id)} /> : <button className="wish-menu-item danger" type="button" disabled={pending} aria-busy={pending}
-          onClick={() => actions.remove(wish.id)}><DuetIcon name="trash" size={16} />{pending ? "Удаление…" : "Удалить"}</button>}
-      </div>}
-    </details>
-  </div>;
+  return <details className={"wish-actions wish-menu" + (pending ? " is-busy" : "")} onToggle={handleToggle}>
+    <summary className="wish-more-button" title="Действия с желанием"
+      aria-label={"Действия с желанием: " + wish.text} aria-disabled={pending || undefined}
+      tabIndex={pending ? -1 : undefined} onClick={event => { if (pending) event.preventDefault(); }} />
+    {open && <OpenWishMenu {...props} />}
+  </details>;
 }
 
 // Controller rows and action wrappers are rebuilt on every update, and wish objects
