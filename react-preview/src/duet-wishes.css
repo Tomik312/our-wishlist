@@ -28,6 +28,16 @@
   margin: 0; padding: 0; border: 0 !important; border-radius: 12px;
   color: var(--duet-sub) !important; background: transparent !important; box-shadow: none !important; filter: none;
 }
+/* Keep native disclosure semantics but do not mount a wrapper and an SVG tree
+   for every closed menu. The three dots follow the button's own theme colour. */
+#viewWishes #wishList details.wish-menu { display: block; }
+#viewWishes #wishList .wish-more-button::before {
+  content: ""; width: 2.5px; height: 2.5px; border-radius: 50%;
+  background: currentColor; box-shadow: -6px 0 currentColor, 6px 0 currentColor;
+}
+@media (forced-colors: active) {
+  #viewWishes #wishList .wish-more-button::before { forced-color-adjust: none; color: ButtonText; }
+}
 #viewWishes #wishList .wish-check-mark {
   width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--duet-sub);
   background: transparent; color: var(--duet-sub); box-shadow: none;

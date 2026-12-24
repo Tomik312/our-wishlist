@@ -11,12 +11,12 @@ async function bundle(countIcons) {
   // The counted pass is separate so instrumentation never affects reported timings.
   const result = await build({ configFile: false, logLevel: "error", esbuild: { jsx: "automatic" },
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
-    plugins: countIcons ? [{ name: "count-row-menus", enforce: "pre",
+    plugins: countIcons ? [{ name: "count-row-badges", enforce: "pre",
       resolveId(source, importer) { if (source === "./DuetIcon" && importer === component) return "\0count-icons"; },
       load(id) { if (id === "\0count-icons") return `import {createElement} from "react";
         import {DuetIcon as Actual} from ${JSON.stringify(icon)};
         export function DuetIcon(props) {
-          if (props.name === "ellipsis") window.menuRenders++;
+          if (["flag", "heart", "clock", "check"].includes(props.name)) window.badgeRenders++;
           return createElement(Actual, props);
         }`; }
     }] : [],
@@ -47,8 +47,8 @@ try {
         const render = () => paint(host, { kind:"rows", rows:items.map(wish => ({
           wish, editing:false, pending:false, url:""
         })), actions:{ ...actions } });
-        window.menuRenders = 0; render();
-        if (counted && window.menuRenders !== n) throw Error("Instrumentation failed to count mounted menus: " + window.menuRenders);
+        window.badgeRenders = 0; render();
+        if (counted && window.badgeRenders !== n) throw Error("Instrumentation failed to count mounted badges: " + window.badgeRenders);
         const original = host.querySelector('[data-wish-id="1"]');
         original.querySelector(".check-button").focus();
         const samples = [], counts = [];
@@ -56,10 +56,10 @@ try {
           await frame();
           // The controller can mutate a row in place, then reconstruct all wrappers.
           items[0].text = "Изменено " + i;
-          window.menuRenders = 0;
+          window.badgeRenders = 0;
           const start = performance.now(); render();
           if (i>=3) samples.push(performance.now()-start);
-          if (counted) counts.push(window.menuRenders);
+          if (counted) counts.push(window.badgeRenders);
         }
         const updated = host.querySelector('[data-wish-id="0"] .wish-text').textContent === items[0].text;
         const keptFocus = document.activeElement === original.querySelector(".check-button");
@@ -73,7 +73,7 @@ try {
     console.log(counted ? "deterministic row-reuse check" : "production React synchronous update; 3 warm-ups, 15 samples", JSON.stringify(output));
     for (const row of output) {
       assert.ok(row.updated && row.keptFocus && row.handled, "updated text, retained focus and latest handler");
-      if (counted) assert.deepEqual(row.counts, [1, 1], "only changed wish should render its menu icon");
+      if (counted) assert.deepEqual(row.counts, [1, 1], "only changed wish should render its priority icon");
     }
     await page.close();
   }
