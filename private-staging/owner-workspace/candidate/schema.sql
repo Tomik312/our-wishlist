@@ -15,12 +15,12 @@ create index stage_owner_latest on owl_owner_stage.revision(actor,stamp desc,dra
 -- Zero deliverable recipients in this *staging-only* design. No chat or consent data is imported.
 -- The real subscribed audience is unknown, not zero. Return null to the review UI.
 create table owl_owner_stage.ticket(id uuid primary key default gen_random_uuid(),actor bigint not null, uid uuid not null,draft_id uuid not null, version int not null,
- expires timestamptz not null,state text not null check(state in('pending','cancelled','confirmed')), foreign key(actor,draft_id,version) references owl_owner_stage.revision(actor,draft_id,version));
+ expires timestamptz not null,confirmed_at timestamptz,state text not null check(state in('pending','cancelled','confirmed')), check ((state='confirmed')=(confirmed_at is not null)), foreign key(actor,draft_id,version) references owl_owner_stage.revision(actor,draft_id,version));
 alter table owl_owner_stage.enrollment enable row level security;alter table owl_owner_stage.revision enable row level security;alter table owl_owner_stage.ticket enable row level security;
 revoke all on all tables in schema owl_owner_stage from public,anon,authenticated,service_role;
 grant select on owl_owner_stage.enrollment to service_role;
 grant select,insert on owl_owner_stage.revision to service_role;
-grant select,insert,update(state),delete on owl_owner_stage.ticket to service_role;
+grant select,insert,update(state,confirmed_at),delete on owl_owner_stage.ticket to service_role;
 create function public.owner_panel_stage_call(p_uid uuid,p_actor bigint,p jsonb) returns jsonb language plpgsql volatile security invoker set search_path='' as $$
 declare a text:=p->>'action'; b jsonb; rec owl_owner_stage.revision; tok owl_owner_stage.ticket; did uuid; ver int; plain text;
   bad constant jsonb:='{"status":400}';conflict constant jsonb:='{"status":409}';deny constant jsonb:='{"status":403}';
@@ -54,7 +54,13 @@ begin
     b:=jsonb_build_object('draft',case when found then jsonb_build_object('draftId',rec.draft_id,'version',rec.version,'title',rec.title,'text',rec.body,'url',rec.url) else null end);
   elsif a='simulation.history' then
     -- No bulk campaign API, transport or worker in candidate. Self rehearsal is NOT a campaign.
-    b:='{"items":[],"next":null,"delivery":"simulation-only"}';
+    -- Last ten receipts for this bound owner/device, not recipient or campaign data.
+    select jsonb_build_object('items','[]'::jsonb,'next',null,'delivery','simulation-only',
+      'rehearsals',coalesce(jsonb_agg(jsonb_build_object('version',r.version,'confirmedAt',
+        floor(extract(epoch from r.confirmed_at)*1000)::bigint) order by r.confirmed_at desc,r.id),'[]'::jsonb))
+      into b from (select id,version,confirmed_at from owl_owner_stage.ticket
+        where actor=p_actor and uid=p_uid and state='confirmed' and confirmed_at>clock_timestamp()-interval '15 min'
+        order by confirmed_at desc,id limit 10) r;
   elsif a='editor.test.cancel' then
     update owl_owner_stage.ticket set state='cancelled' where id=(p->>'previewId')::uuid and actor=p_actor and uid=p_uid and state='pending' and expires>clock_timestamp();
     if not found then return conflict;end if;b:='{"cancelled":true}';
@@ -74,7 +80,7 @@ begin
       if (p->>'intent') is distinct from 'mock-to-self-only' then return bad;end if;
       select * into tok from owl_owner_stage.ticket where id=(p->>'previewId')::uuid and actor=p_actor and uid=p_uid and draft_id=rec.draft_id and version=rec.version;
       if not found or tok.state='cancelled' or (tok.state='pending' and tok.expires<=clock_timestamp()) then return conflict;end if;
-      if tok.state='pending' then update owl_owner_stage.ticket set state='confirmed' where id=tok.id;end if;
+      if tok.state='pending' then update owl_owner_stage.ticket set state='confirmed',confirmed_at=clock_timestamp() where id=tok.id;end if;
       b:=jsonb_build_object('version',tok.version,'scope','owner-only','delivery','simulation-only');
     end if;
   end if;
