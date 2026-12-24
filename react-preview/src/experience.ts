@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 type Coach = {
-  open: boolean; index: number; total: number;
+  open: boolean; index: number; total: number; finishTarget: "previous" | "connection" | "wishes";
   icon: string; kicker: string; title: string; description: string;
 };
 
@@ -18,7 +18,7 @@ let state: Experience = {
   dark: document.documentElement.dataset.theme === "dark",
   toast: "", toastVisible: false, offline: false,
   coach: {
-    open: false, index: 0, total: 5, icon: "✿", kicker: "ПЕРВОЕ ЗНАКОМСТВО",
+    open: false, index: 0, total: 5, finishTarget: "previous", icon: "✿", kicker: "ПЕРВОЕ ЗНАКОМСТВО",
     title: "Мечты любят планы", description: "Покажем, как пользоваться OurWishlist."
   }
 };

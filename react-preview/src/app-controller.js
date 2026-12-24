@@ -26,6 +26,7 @@ import { updateRoomUi, bindRoomActions } from "./room-ui";
 import { bindExperience, updateExperience, updateCoach } from "./experience";
 import { compareWishes, summarizeWishes } from "./wish-order";
 import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sync";
+import { createWishSearchMatcher, wishMatchesSearch } from "./wish-search";
 
     (() => {
       "use strict";
@@ -96,12 +97,11 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       // app-main ancestor inert or steal the sheet's focus with a drawer.
       const modalSelector = window.CSS?.supports?.("selector(:modal)") === true;
       function hasModalDialog() {
-        // Older Telegram WebViews support native dialog.showModal() but not
-        // :modal. In the mobile layout every open dialog is modal; on desktop
-        // the wish composer is the one inline (non-modal) dialog.
-        const selector = modalSelector ? "dialog:modal"
-          : sidebarBreakpoint.matches ? "dialog[open]" : "dialog[open]:not(#addWishComposer)";
-        return Boolean(document.querySelector(selector));
+        // The managed sheets mark successful native showModal() themselves;
+        // their inline fallback must not block navigation on a legacy WebView.
+        // The custom onboarding overlay owns the entire app via inert.
+        if (appShell?.inert || document.querySelector("#addWishComposer[data-sheet-modal], .wish-trash-dialog[data-trash-modal]")) return true;
+        return modalSelector && Boolean(document.querySelector("dialog:modal"));
       }
 
       function openAppSidebar() {
@@ -381,6 +381,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       let categoryMissingInSession = false;
       let activeWishSort = elements.sortSelect.value;
       let activeWishSearch = "";
+      let wishSearchMatcher = null;
       let roomId = null;
       let inviteCode = null;
       let channel = null;
@@ -469,12 +470,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       const onboardingSteps = [
         {
           icon: "✿", kicker: "Знакомство", title: "Желания для двоих",
-          description: "Ведите общий список желаний и отмечайте исполненные.",
+          description: "Записывайте идеи для двоих в одном списке, планируйте вместе и отмечайте то, что уже сбылось.",
           view: "wishes", target: null
         },
         {
           icon: "♡", kicker: "Общий список", title: "Как подключить список",
-          description: "Создайте список или введите код партнёра. Изменения увидите оба.",
+          description: "Создайте список или введите код партнёра. Код нового списка можно сразу отправить партнёру.",
           view: "connection", target: "connection"
         },
         {
@@ -494,6 +495,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
       ];
       let onboardingStepIndex = 0;
+      let onboardingFirstRun = false;
+      let onboardingFinishTarget = "previous";
       let onboardingPreviousView = "wishes";
       let onboardingHasOpened = false;
       let onboardingFocusBeforeOpen = null;
@@ -594,12 +597,14 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
             ? "Выберите приоритет в открытой форме. При сортировке по приоритету важные активные желания идут первыми."
             : "Приоритет можно выбрать при добавлении. После сохранения изменяйте его через меню ⋯.";
         }
-        updateCoach({ index: onboardingStepIndex, total: onboardingSteps.length, icon: step.icon, kicker: step.kicker, title: step.title, description });
+        onboardingFinishTarget = onboardingFirstRun ? (roomId ? "wishes" : "connection") : "previous";
+        updateCoach({ index: onboardingStepIndex, total: onboardingSteps.length, icon: step.icon, kicker: step.kicker, title: step.title, description,
+          finishTarget: onboardingFinishTarget });
 
         scheduleOnboardingPlacement(true);
       }
 
-      function finishOnboarding() {
+      function finishOnboarding(destination = onboardingPreviousView) {
         window.cancelAnimationFrame(onboardingFrame);
         window.cancelAnimationFrame(onboardingAutoFrame);
         try {
@@ -614,21 +619,24 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         onboarding.root.removeAttribute("style");
         document.body.classList.remove("onboarding-active");
         appShell.inert = false;
-        setAppView(onboardingPreviousView);
-        window.scrollTo({ top: onboardingScrollBeforeOpen, behavior: "instant" });
+        setAppView(destination);
+        const returning = destination === onboardingPreviousView;
+        if (returning) window.scrollTo({ top: onboardingScrollBeforeOpen, behavior: "instant" });
         const opener = onboardingFocusBeforeOpen;
-        const focusTarget = visibleCoachTarget(opener) && opener !== document.body && !opener.closest("[inert]")
-          ? opener
-          : [sidebarToggle, onboarding.replay].find(element => visibleCoachTarget(element) && !element.closest("[inert]"));
+        const focusTarget = returning
+          ? (visibleCoachTarget(opener) && opener !== document.body && !opener.closest("[inert]")
+              ? opener : [sidebarToggle, onboarding.replay].find(element => visibleCoachTarget(element) && !element.closest("[inert]")))
+          : $(destination === "connection" ? "connectionHeading" : "premiumHeroTitle");
         focusTarget?.focus({ preventScroll: true });
         onboardingFocusBeforeOpen = null;
       }
 
-      function openOnboarding() {
+      function openOnboarding(firstRun = false) {
         if (onboarding.root.hidden === false) return;
         window.cancelAnimationFrame(onboardingAutoFrame);
         window.cancelAnimationFrame(onboardingFrame);
         onboardingPreviousView = getCurrentAppViewName();
+        onboardingFirstRun = firstRun;
         onboardingFocusBeforeOpen = document.activeElement;
         onboardingScrollBeforeOpen = window.scrollY;
         closeAppSidebar();
@@ -647,13 +655,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === "completed") return;
         } catch (_) {}
         onboardingHasOpened = true;
-        onboardingAutoFrame = window.requestAnimationFrame(openOnboarding);
+        onboardingAutoFrame = window.requestAnimationFrame(() => openOnboarding(true));
       }
 
       bindExperience("replay", openOnboarding);
       bindExperience("next", () => {
         if (onboardingStepIndex >= onboardingSteps.length - 1) {
-          finishOnboarding();
+          finishOnboarding(onboardingFinishTarget === "previous" ? onboardingPreviousView : onboardingFinishTarget);
           return;
         }
         onboardingStepIndex += 1;
@@ -899,6 +907,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       }
 
       function clearPlanSession() {
+        wishSearchMatcher = null;
         memorySnapshotSession = -1; notifyMemories();
         if(trashBuild) trash.reset();
         planMissingInSession=false;setPlanAvailability(false);
@@ -916,6 +925,9 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         updateFilterControls();
         if (elements.sortSelect) elements.sortSelect.value = activeWishSort;
         const searchTerm = activeWishSearch.trim().toLocaleLowerCase();
+        if (!searchTerm || wishes.length > 1000) wishSearchMatcher = null;
+        else wishSearchMatcher ??= createWishSearchMatcher();
+        const matchSearch = wishSearchMatcher ?? wishMatchesSearch;
         appViews.wishes.toggleAttribute("data-searching", Boolean(searchTerm));
         if (!wishes.length) {
           elements.searchStatus.textContent = searchTerm ? "Найдено: 0" : "";
@@ -943,7 +955,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           // A partner can reclassify this item mid-edit; never unmount an unsaved draft.
           if (hasCategories() && wish.id === editingWishId) return true;
           return matchesCategory && matchesFilter && (!searchTerm ||
-            (String(wish.text || "") + " " + String(wish.description || "")).toLocaleLowerCase().includes(searchTerm));
+            matchSearch(wish, searchTerm));
         }));
         elements.searchStatus.textContent = searchTerm ? "Найдено: " + visibleWishes.length : "";
         if (!visibleWishes.length) {

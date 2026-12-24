@@ -2,6 +2,59 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 export function runAccessScenarios({test,expect,installSafeAppMocks}){
+  test("first setup offers an explicit invite and a first custom wish without hidden writes", async ({page},info)=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await installSafeAppMocks(page,{dismissOnboarding:false});
+    const next=page.locator("#onboardingNext");
+    await expect(next).toBeFocused();
+    for(let i=0;i<4;i++) await next.click();
+    await expect(next).toHaveText("Подключить список");
+    await page.screenshot({path:info.outputPath("first-tour-final.png")});
+    await next.click();
+    await expect(page.locator("#connectionHeading")).toBeFocused();
+    const calls=name=>page.evaluate(n=>window.__supabaseMockCalls.filter(c=>c.type==="rpc"&&c.name===n).length,name);
+    expect(await calls("create_wishlist_room")).toBe(0);
+    expect(await calls("join_wishlist_room")).toBe(0);
+    await page.locator("#createRoomButton").click();
+    const status=page.locator("#connectionStatus");
+    await expect(status).toHaveText("Подключено 💗");
+    await expect(status).toHaveAttribute("data-state","connected");
+    await expect(status).toHaveCSS("color",await page.locator("html").evaluate(el=>{
+      const token=getComputedStyle(el).getPropertyValue("--duet-available").trim();
+      return "rgb("+token.slice(1).match(/../g).map(pair=>parseInt(pair,16)).join(", ")+")";
+    }));
+    await expect(page.locator("#shareInviteButton")).toBeFocused();
+    await page.screenshot({path:info.outputPath("first-room-invitation.png")});
+    expect(await calls("create_wishlist_room")).toBe(1);
+    expect(await calls("join_wishlist_room")).toBe(0);
+    const writes=()=>page.evaluate(()=>window.__ourWishlistTestState.wishWriteCount);
+    const before=await writes();
+    await page.getByRole("button",{name:"Добавить своё желание",exact:true}).click();
+    await expect(page.locator("#viewWishes")).toBeVisible();
+    await expect(page.locator("#wishInput")).toBeFocused();
+    expect(await writes()).toBe(before);
+    await page.locator("#wishInput").fill("Наше первое собственное желание");
+    await page.screenshot({path:info.outputPath("first-own-wish.png")});
+    await page.locator("#addForm").getByRole("button",{name:"Добавить желание",exact:true}).click();
+    await expect(page.locator("#wishList")).toContainText("Наше первое собственное желание");
+    expect(await writes()).toBe(before+1);
+  });
+
+  test("first tour on a restored list offers wishes and does not reconnect",async ({page})=>{
+    await page.setViewportSize({width:390,height:810});
+    await installSafeAppMocks(page,{dismissOnboarding:false,simulateSavedCurrentRoom:true,expectedConnected:true});
+    const next=page.locator("#onboardingNext");
+    await expect(next).toBeFocused();
+    for(let i=0;i<4;i++) await next.click();
+    await expect(next).toHaveText("К желаниям");
+    await next.click();
+    await expect(page.locator("#onboardingOverlay")).toBeHidden();
+    await expect(page.locator("#viewWishes")).toBeVisible();
+    expect(await page.evaluate(()=>window.__supabaseMockCalls.some(c=>c.type==="rpc" &&
+      ["create_wishlist_room","join_wishlist_room"].includes(c.name)))).toBe(false);
+  });
+
   for(const [width,theme] of [[320,"dark"],[390,"light"],[1280,"dark"]]){
     test(`shared access invitation workflow ${width} ${theme}`,async({browser,browserName,baseURL})=>{
       const context=await browser.newContext({baseURL,viewport:{width,height:810},colorScheme:theme,hasTouch:width<600,isMobile:width<600&&browserName!=="firefox",reducedMotion:"reduce"});
@@ -69,6 +122,7 @@ export function runAccessScenarios({test,expect,installSafeAppMocks}){
         await expect(page.locator("#inviteCodeText")).toHaveText(code);
         expect(await callCount("join_wishlist_room")).toBe(2);
         const openList = page.getByRole("button", {name:"Перейти к желаниям", exact:true});
+        await expect(openList).toBeFocused();
         expect(Math.abs((await openList.boundingBox()).width-screenBox.width)).toBeLessThan(1);
         await expect(openList).toHaveCSS("background-color", await page.locator("html").evaluate(el => {
           const token = getComputedStyle(el).getPropertyValue("--duet-pink").trim();

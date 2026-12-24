@@ -40,10 +40,13 @@ export function runTrashScenarios(test,expect,install){
  const dialog=p=>p.getByRole("dialog");
  const openRow=async(p)=>{await row(p).locator("summary").click();};
  const openArchive=async(p)=>{const tools=p.locator("#wishlistTools");await tools.locator("summary").click();await tools.getByRole("button",{name:"Корзина",exact:true}).click();};
- async function setup(browser,fx,width,theme="dark",disabled=false){
+ async function setup(browser,fx,width,theme="dark",disabled=false,legacyDialog=false){
   const ctx=await browser.newContext({baseURL:"http://127.0.0.1:"+(disabled==="recovery"?"4396":disabled?"4395":"4394"),viewport:{width,height:800},colorScheme:theme,hasTouch:width<600,serviceWorkers:"block"});
   await ctx.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
   await ctx.addInitScript(theme=>{localStorage.setItem("our-wishlist-theme-v1",theme);},theme);
+  if(legacyDialog)await ctx.addInitScript(()=>{
+    for(const method of ["showModal","show","close"]) Object.defineProperty(HTMLDialogElement.prototype,method,{value:undefined,configurable:true});
+  });
   const p=await ctx.newPage();await p.exposeFunction("__trashFixtureRpc",fx.handle);
   await install(p,{simulateSavedCurrentRoom:true,expectedConnected:true});fx.clients.push(p);
   await p.evaluate(rows=>{const s=window.__ourWishlistTestState;for(const r of rows){s.items.push(r);s.emitDatabaseChange("INSERT",r);}},Array.from(fx.active.values()));
@@ -56,8 +59,10 @@ export function runTrashScenarios(test,expect,install){
     try{
      expect(fx.calls.length).toBe(0);
      await openRow(p);await p.getByRole("button",{name:"В корзину",exact:true}).click();
-     await expect(dialog(p)).toContainText("Оба участника");expect(fx.active.size).toBe(1);
-     await dialog(p).getByRole("button",{name:"Отмена",exact:true}).click();expect(fx.archive.size).toBe(0);
+     await expect(dialog(p)).toContainText("Оба участника");
+     await expect(dialog(p)).toHaveAttribute("data-trash-modal","");expect(fx.active.size).toBe(1);
+     await dialog(p).getByRole("button",{name:"Отмена",exact:true}).click();
+     await expect(p.locator(".wish-trash-dialog")).not.toHaveAttribute("data-trash-modal","");expect(fx.archive.size).toBe(0);
      await openRow(p);await p.getByRole("button",{name:"В корзину",exact:true}).click();
      await dialog(p).getByRole("button",{name:"Переместить",exact:true}).click();
      await expect(row(p)).toHaveCount(0);await expect(p.getByRole("button",{name:"Отменить",exact:true})).toBeVisible();
@@ -82,6 +87,37 @@ export function runTrashScenarios(test,expect,install){
     }finally{await ctx.close();}
    });
   }
+  test("old WebView without native dialogs keeps explicit archive confirmation and exact restore",async({browser})=>{
+    const fx=fixture(),{p,ctx}=await setup(browser,fx,320,"dark",false,true);
+    const errors=[];p.on("pageerror",error=>errors.push(error.message));
+    try{
+      await openRow(p);await p.getByRole("button",{name:"В корзину",exact:true}).click();
+      const bin=dialog(p);
+      await expect(bin).toBeVisible();
+      await expect(bin).toHaveAttribute("data-trash-inline","");
+      await expect(bin).not.toHaveAttribute("data-trash-modal","");
+      await expect(bin).toContainText(original.text);
+      const close=bin.getByRole("button",{name:"Закрыть",exact:true});
+      await expect(close).toBeFocused();await expect(close).toBeInViewport({ratio:1});
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+      expect(fx.calls.filter(c=>c.name==="move_wish_to_trash")).toHaveLength(0);
+      await p.keyboard.press("Escape");await expect(bin).toBeHidden();
+      await expect(row(p).locator("summary")).toBeFocused();
+      expect(fx.active.get(ITEM)).toEqual(original);
+      await openRow(p);await p.getByRole("button",{name:"В корзину",exact:true}).click();
+      await bin.getByRole("button",{name:"Переместить",exact:true}).click();
+      await expect(row(p)).toHaveCount(0);expect(fx.archive.size).toBe(1);
+      expect(fx.calls.filter(c=>c.name==="move_wish_to_trash")).toHaveLength(1);
+      await openArchive(p);await expect(bin.getByRole("button",{name:"Восстановить: "+original.text})).toBeVisible();
+      await bin.getByRole("button",{name:"Восстановить: "+original.text}).click();
+      await expect(bin).toContainText("Корзина пуста");
+      await bin.getByRole("button",{name:"Закрыть",exact:true}).click();
+      await expect(bin).toBeHidden();await expect(row(p)).toContainText(original.text);
+      expect(fx.archive.size).toBe(0);expect(fx.active.get(ITEM)).toEqual(original);
+      expect(await p.evaluate(()=>window.__ourWishlistTestState.wishWriteCount)).toBe(0);
+      expect(errors).toEqual([]);
+    } finally {await ctx.close();}
+  });
   for (const recovery of ["healthy ID check", "network recovery snapshot"]) {
    test("open trash follows a partner move and restore after missed events via "+recovery,async({browser})=>{
     const fx=fixture(),a=await setup(browser,fx,390),b=await setup(browser,fx,1280);

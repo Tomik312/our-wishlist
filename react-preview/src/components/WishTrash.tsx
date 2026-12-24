@@ -22,21 +22,35 @@ export function WishTrash(){
   const close=useRef<HTMLButtonElement>(null),returnTo=useRef<(Element|null)[]>([]);
   useLayoutEffect(()=>{
     const d=dialog.current;if(!d)return;
-    if(s.panel!=="closed"&&!d.open){
+    if(s.panel!=="closed"&&!d.hasAttribute("open")){
       const current=document.activeElement;
       const row=current instanceof HTMLElement?current.closest(".wish[data-wish-id]"):null;
       returnTo.current=[current,adjacentWishRow(row,"nextElementSibling"),adjacentWishRow(row,"previousElementSibling")];
-      d.showModal();close.current?.focus({preventScroll:true});
-    }else if(s.panel==="closed"&&d.open){
-      d.close();
+      // Older WebViews can render the same confirmation and archive inline,
+      // but never jump straight to a delete action.
+      const native=typeof d.showModal==="function"&&typeof d.close==="function";
+      if(native){
+        d.showModal();
+        d.setAttribute("data-trash-modal","");
+      }else{
+        d.setAttribute("data-trash-inline","");
+        d.setAttribute("open","");
+      }
+      close.current?.focus({preventScroll:native});
+    }else if(s.panel==="closed"&&d.hasAttribute("open")){
+      const inline=d.hasAttribute("data-trash-inline");
+      if(inline) d.removeAttribute("open");else d.close();
+      d.removeAttribute("data-trash-modal");
+      d.removeAttribute("data-trash-inline");
       const last=returnTo.current.find((e):e is HTMLElement=>e instanceof HTMLElement&&e.isConnected&&e!==document.body&&!e.closest("[hidden],[inert]"));
       returnTo.current=[];
-      (last??document.getElementById("wishListTitle"))?.focus({preventScroll:true});
+      (last??document.getElementById("wishListTitle"))?.focus({preventScroll:!inline});
     }
   },[s.panel]);
   const date=(iso:string)=>{const d=new Date(iso);return Number.isFinite(d.getTime())?dateFmt.format(d):"";};
   return <>
-    <dialog ref={dialog} className="wish-trash-dialog" aria-labelledby="wishTrashHeading"
+    <dialog ref={dialog} className="wish-trash-dialog" role="dialog" aria-labelledby="wishTrashHeading"
+      onKeyDown={e=>{if(e.key==="Escape"&&e.currentTarget.hasAttribute("data-trash-inline")){e.preventDefault();e.stopPropagation();trash.close();}}}
       onCancel={e=>{e.preventDefault();trash.close();}}>
       {s.panel!=="closed"&&<div className="trash-sheet">
         <header><span className="trash-eyebrow"><DuetIcon name="trash" size={16}/>Общий список</span>

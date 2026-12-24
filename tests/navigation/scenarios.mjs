@@ -205,6 +205,35 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
       await page.keyboard.press("Escape"); await expect(toggle).toBeFocused();
     } finally { await context.close(); }
   });
+  test("onboarding owns edge gestures until the first-run overlay closes", async ({browser,browserName})=>{
+    test.skip(browserName!=="chromium","CDP delivers real browser touch input");
+    const context=await browser.newContext({viewport:{width:390,height:700},hasTouch:true,isMobile:true,reducedMotion:"reduce"});
+    try {
+      const page=await context.newPage();
+      await installSafeAppMocks(page,{dismissOnboarding:false});
+      const next=page.locator("#onboardingNext"), shell=page.locator("#appShell");
+      await expect(next).toBeFocused();
+      const cdp=await context.newCDPSession(page);
+      async function swipe(){
+        const at=x=>[{x,y:200,id:1}];
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:at(6)});
+        for(const x of [33,60,87,114,140])await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:at(x)});
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      }
+      await swipe();
+      await expect(shell).not.toHaveClass(/sidebar-open/);
+      await expect(page.locator("#onboardingOverlay")).toBeVisible();
+      await expect(next).toBeFocused();
+      // The focused coach also owns Escape after a real edge gesture. Closing
+      // via the keyboard lets this test verify focus restoration deterministically.
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#onboardingOverlay")).toBeHidden();
+      await expect(shell).not.toHaveAttribute("inert","");
+      await swipe();
+      await expect(shell).toHaveClass(/sidebar-open/);
+    } finally {await context.close();}
+  });
+
   test("navigation polish: onboarding counts four actual steps, never the welcome", async ({page},info) => {
     await page.setViewportSize({width:390,height:700});
     await page.emulateMedia({reducedMotion:"reduce"});

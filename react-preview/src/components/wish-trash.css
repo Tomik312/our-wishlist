@@ -10,3 +10,8 @@
 .trash-notice{position:fixed;z-index:24;bottom:calc(70px + var(--our-safe-area-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--duet-field);color:var(--duet-fg);border-radius:16px;border:1px solid var(--duet-line);padding:3px 4px 3px 12px;box-shadow:0 6px 20px rgb(0 0 0 / 14%);font-size:14px}
 .trash-notice span{min-width:0;overflow-wrap:anywhere}.trash-notice button{padding:0 6px}.trash-sheet :focus-visible,.trash-notice :focus-visible,.trash-link:focus-visible{outline:2px solid var(--duet-meter);outline-offset:1px}
 @media(max-width:600px){.wish-trash-dialog{margin:auto auto max(10px,var(--our-safe-area-bottom,0px));width:calc(100% - 16px);max-width:480px}.trash-sheet{padding:12px 18px 18px}}
+
+/* Unsupported native dialogs still expose the same visible confirmation
+   and restoration controls in the current wish list, with no modal lock. */
+.wish-trash-dialog:not([open]){display:none}
+.wish-trash-dialog[data-trash-inline]{position:relative;display:block;inset:auto;box-sizing:border-box;width:100%;margin:16px auto;max-height:none;max-width:480px}

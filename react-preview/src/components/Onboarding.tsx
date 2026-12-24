@@ -7,6 +7,8 @@ export function Onboarding() {
   const { coach } = useExperience();
   const stepCount = coach.total - 1;
   const last = coach.index === stepCount;
+  const finishLabel = coach.finishTarget === "connection" ? "Подключить список"
+    : coach.finishTarget === "wishes" ? "К желаниям" : "Готово";
   return <div className="onboarding-overlay is-intro" id="onboardingOverlay" data-shows-add={coach.open && coach.index === 2 ? "" : undefined} hidden={!coach.open} aria-hidden={!coach.open}>
     <div className="onboarding-dim" aria-hidden="true" />
     <div className="onboarding-spotlight" id="onboardingSpotlight" aria-hidden="true" />
@@ -40,7 +42,7 @@ export function Onboarding() {
         <div className="onboarding-footer-actions">
           <button className="onboarding-back" id="onboardingBack" type="button" hidden={!coach.index} onClick={() => experienceAction("back")}>Назад</button>
           <button className="onboarding-next" id="onboardingNext" type="button" onClick={() => experienceAction("next")}>
-            {last ? "Начать пользоваться" : "Далее"}<DuetIcon name={last ? "check" : "arrow"} size={17} />
+            {last ? finishLabel : "Далее"}<DuetIcon name={last ? "check" : "arrow"} size={17} />
           </button>
         </div>
       </div>

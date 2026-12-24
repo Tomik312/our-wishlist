@@ -1683,9 +1683,13 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await expect(page.locator("#onboardingDescription")).toContainText("галочку слева от желания");
   await screenshot(page, testInfo, "first-run-onboarding-progress-step.png");
 
+  await expect(page.locator("#onboardingNext")).toHaveText("Подключить список");
   await page.locator("#onboardingNext").click();
   await expect(tour).toBeHidden();
-  await expect(page.locator("#viewWishes")).toBeVisible();
+  await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect(page.locator("#connectionHeading")).toBeFocused();
+  expect(await page.evaluate(()=>window.__supabaseMockCalls.some(c=>c.type==="rpc" &&
+    ["create_wishlist_room","join_wishlist_room"].includes(c.name)))).toBe(false);
   await expect(page.locator("body")).not.toHaveClass(/onboarding-active/);
   expect(await page.evaluate(() => localStorage.getItem("our-wishlist-onboarding-v1"))).toBe("completed");
 
@@ -2365,7 +2369,14 @@ test("Дуэт: totals, important and recent wishes link to the current list", a
     expect(await recentCard.evaluate(el => getComputedStyle(el, "::before").borderTopWidth)).toBe("2px");
     const [importantBox, recentBox] = await Promise.all([important.boundingBox(), recent.boundingBox()]);
     expect(recentBox.y).toBeGreaterThan(importantBox.y + importantBox.height);
-    expect(recentBox.width).toBeGreaterThan(importantBox.width);
+    const homeBox = await page.locator(".duet-home").boundingBox();
+    // Both vertical groups now use the same full-width tap target; important
+    // wishes are no longer half-width carousel cards.
+    for (const box of [importantBox, recentBox]) {
+      expect(Math.abs(box.x - homeBox.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.width - homeBox.width)).toBeLessThanOrEqual(1);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
     for (const preview of [important, recent]) {
       await expect(preview).toHaveCSS("white-space", "normal");
       expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -4639,16 +4650,55 @@ for (const width of [320, 390, 1280]) {
       });
       expect(statusHit).toBe(true);
       await expect(page.locator("#progressTrack")).toHaveCSS("height","3px");
-      const {clientWidth,scrollWidth}=await page.locator("#homePriorityGroup").evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
-      expect(scrollWidth).toBe(clientWidth);
-      const rowBoxes=await page.locator("#homePriorityGroup button").evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().toJSON()));
-      expect(rowBoxes).toHaveLength(2);
-      for(const row of rowBoxes) {
-        expect(row.width).toBeGreaterThanOrEqual(clientWidth-1);
-        expect(row.height).toBeGreaterThanOrEqual(44);
-        expect(row.height).toBeLessThanOrEqual(64); // both fixture titles fit on a single line
+      const priorityGroup=page.locator("#homePriorityGroup");
+      async function expectCompactPriorityRows() {
+        const {clientWidth,scrollWidth}=await priorityGroup.evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
+        expect(scrollWidth).toBe(clientWidth);
+        const rowBoxes=await priorityGroup.locator("button").evaluateAll(rows=>rows.map(row=>{
+          const box=row.getBoundingClientRect();
+          function measureText(selector) {
+            const node=row.querySelector(selector), bounds=node.getBoundingClientRect(), style=getComputedStyle(node);
+            const range=document.createRange();
+            range.selectNodeContents(node);
+            const fragments=[...range.getClientRects()].filter(rect=>rect.width>0);
+            return {
+              lines:new Set(fragments.map(rect=>Math.round(rect.top))).size,
+              lineHeight:parseFloat(style.lineHeight), fontSize:parseFloat(style.fontSize),
+              visible:fragments.length>0 && fragments.every(rect=>
+                rect.left>=bounds.left-1 && rect.right<=bounds.right+1 &&
+                rect.top>=box.top-1 && rect.bottom<=box.bottom+1) &&
+                node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1
+            };
+          }
+          return {...box.toJSON(),title:measureText(".duet-preview-title"),meta:measureText(".duet-preview-meta")};
+        }));
+        expect(rowBoxes).toHaveLength(2);
+        for(const row of rowBoxes) {
+          expect(row.width).toBeGreaterThanOrEqual(clientWidth-1);
+          expect(row.height).toBeGreaterThanOrEqual(44);
+          expect(row.title.fontSize).toBe(16);
+          expect(row.meta.fontSize).toBe(12);
+          expect(row.title.visible && row.meta.visible).toBe(true);
+          // Compactness is relative to actual rendered lines, not one font's
+          // metrics. The visible text may wrap, but extra vertical chrome may
+          // not exceed 22px (18px padding + 2px gap + 2px rounding).
+          const textHeight=row.title.lines*row.title.lineHeight+row.meta.lines*row.meta.lineHeight;
+          expect(row.height).toBeLessThanOrEqual(Math.max(44,textHeight+22));
+        }
+        // The genuinely short second example must still be a compact row.
+        expect(rowBoxes[1].title.lines).toBe(1);
+        expect(rowBoxes[1].meta.lines).toBe(1);
+        expect(rowBoxes[1].height).toBeLessThanOrEqual(64);
+        expect(rowBoxes[1].top).toBeGreaterThanOrEqual(rowBoxes[0].bottom-1);
       }
-      expect(rowBoxes[1].top).toBeGreaterThanOrEqual(rowBoxes[0].bottom-1);
+      await expectCompactPriorityRows();
+      if(width===320) {
+        // Wider system fallback glyphs can require two lines even at 16px.
+        // Exercise that layout without changing the shipped type scale.
+        await priorityGroup.evaluate(el=>el.style.setProperty("--duet-font-ui","DejaVu Sans, monospace"));
+        try { await expectCompactPriorityRows(); }
+        finally { await priorityGroup.evaluate(el=>el.style.removeProperty("--duet-font-ui")); }
+      }
       await expect(shelf.locator(".duet-cover")).toHaveCount(0);
       await noHorizontalOverflow(page);
       const rect=await buttons.nth(1).boundingBox();
