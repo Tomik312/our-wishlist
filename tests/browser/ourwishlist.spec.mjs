@@ -452,6 +452,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               return { data:null, error:{message:name === "join_wishlist_room" ? "Неверный код приглашения" : "Failed to fetch"} };
             }
             if (name === "create_wishlist_room") {
+              if (testState.holdRoomCreation) await new Promise(resolve => { testState.releaseRoomCreation = resolve; });
               testState.roomId = "ourwishlist-test-room";
               return { data: [{ room_id: testState.roomId, invite_code: "WISH123456" }], error: null };
             }
@@ -3609,11 +3610,15 @@ test("Duet: explicit start creates once; no fabricated member, optional invite, 
   await expect(home.locator(".home-participant")).toHaveCount(0);
   const creations = () => page.evaluate(() => window.__supabaseMockCalls.filter(c => c.type === "rpc" && c.name === "create_wishlist_room").length);
   expect(await creations()).toBe(0);
+  await page.evaluate(() => { window.__ourWishlistTestState.holdRoomCreation = true; });
   await home.getByRole("button", { name: "Создать список", exact: true }).click();
   await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => typeof window.__ourWishlistTestState.releaseRoomCreation)).toBe("function");
   await expect(page.locator("#connectionHeading")).toBeFocused();
   expect(await creations()).toBe(1);
+  await page.evaluate(() => window.__ourWishlistTestState.releaseRoomCreation());
   await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  await expect(page.locator("#shareInviteButton")).toBeFocused();
   await page.locator("#sidebarToggle").click();
   await page.locator('.sidebar-link[data-view="wishes"]').click();
   await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(1);

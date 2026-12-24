@@ -40,6 +40,14 @@ html[data-theme] #viewWishes #wishList .wish-content :is(.wish-priority-badge,.w
   margin: 0; padding: 0; border: 0 !important; border-radius: 12px;
   color: var(--duet-sub) !important; background: transparent !important; box-shadow: none !important; filter: none;
 }
+/* The full 44px target remains still, even during the press/release transition.
+   Only the inner mark is allowed to give visual feedback. */
+#viewWishes #wishList .wish .check-button,
+#viewWishes #wishList .wish .check-button:active { transform:none; transition:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #viewWishes #wishList .wish .check-button .wish-check-mark { transition:transform 140ms ease; }
+  #viewWishes #wishList .wish .check-button:active .wish-check-mark { transform:scale(.92); }
+}
 /* Keep native disclosure semantics but do not mount a wrapper and an SVG tree
    for every closed menu. The three dots follow the button's own theme colour. */
 #viewWishes #wishList details.wish-menu { display:block; align-self:center; }

@@ -22,7 +22,19 @@ export function completionMotionScenarios({test,expect,installSafeAppMocks}){
         return ids;
       });
       const row=id=>page.locator(`#wishList .wish[data-wish-id="${id}"]`),check=id=>row(id).locator('.check-button');
-      await check(ids[0]).click();await expect(check(ids[0])).toHaveAttribute('aria-pressed','true');
+      // Hold the real pointer on the control: visual feedback must never shrink its hit area.
+      await check(ids[0]).scrollIntoViewIfNeeded();
+      const bounds=await check(ids[0]).boundingBox();
+      await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+      await page.mouse.down();
+      try {
+        await expect.poll(()=>check(ids[0]).evaluate(button=>button.matches(':active'))).toBe(true);
+        // Wait for the browser to finish any press transition before measuring.
+        await check(ids[0]).evaluate(async button=>{await Promise.all(button.getAnimations().map(a=>a.finished.catch(()=>{})));});
+        const held=await check(ids[0]).boundingBox();
+        expect(held.width).toBeGreaterThanOrEqual(44);expect(held.height).toBeGreaterThanOrEqual(44);
+      }finally{await page.mouse.up();}
+      await expect(check(ids[0])).toHaveAttribute('aria-pressed','true');
       await expect.poll(()=>page.evaluate(()=>window.__completionProof.haptic.length)).toBe(1);
       const proof=await page.evaluate(()=>window.__completionProof);
       console.log('actual completion: '+JSON.stringify(proof));
