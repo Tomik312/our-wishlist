@@ -80,7 +80,9 @@ Deno.serve(async(req:Request)=>{
   const origin=req.headers.get('origin'),allowedOrigin=Deno.env.get('OWL_OWNER_STAGE_UI_ORIGIN');
   const headers:Record<string,string>={'content-type':'application/json','cache-control':'no-store','vary':'Origin'};
   const reply=(status:number,data:unknown={error:'Unavailable'})=>new Response(JSON.stringify(data),{status,headers});
-  if(origin){if(!allowedOrigin||origin!==allowedOrigin||!/^https:\/\/[a-z0-9.-]+$/.test(allowedOrigin)||origin==='https://tomik312.github.io')return reply(403);headers['access-control-allow-origin']=origin;headers['access-control-allow-headers']='authorization,apikey,content-type,x-client-info';headers['access-control-allow-methods']='POST,OPTIONS';}
+  // Private-host configuration is a release prerequisite even for requests without an Origin header.
+  if(!allowedOrigin||!/^https:\/\/[a-z0-9.-]+$/.test(allowedOrigin)||allowedOrigin==='https://tomik312.github.io')return reply(503);
+  if(origin){if(origin!==allowedOrigin)return reply(403);headers['access-control-allow-origin']=origin;headers['access-control-allow-headers']='authorization,apikey,content-type,x-client-info';headers['access-control-allow-methods']='POST,OPTIONS';}
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return reply(405);
   try{
     const url=Deno.env.get('SUPABASE_URL'),botToken=Deno.env.get('TELEGRAM_BOT_TOKEN'),owner=Deno.env.get('OWL_OWNER_TELEGRAM_ID');

@@ -29,7 +29,7 @@ test('closed owner workspace: genuine baseline auth, transactional revision and 
  const call=async(body,token=t1,initData=signed(owner))=>{const r=await handler(new Request('https://local.invalid/',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({...body,initData})}));return {status:r.status,...await r.json()}};
  const access={action:'draft.access'};
  assert.equal((await call(access)).editor,'draft-only');assert.equal((await call(access,'bad')).status,401);assert.equal((await call(access,t1,signed(owner,4000))).status,401);assert.equal((await call(access,t2,signed(outsider))).status,403);assert.equal((await call(access,t2,signed(owner))).status,403);
- for (const [k,v] of [['OWL_OWNER_TELEGRAM_ID',''],['SUPABASE_URL','https://other.invalid'],['OWL_OWNER_STAGE_MODE','off']]) {const old=env[k];env[k]=v;assert.notEqual((await call(access)).status,200);env[k]=old;}
+ for (const [k,v] of [['OWL_OWNER_STAGE_UI_ORIGIN',''],['OWL_OWNER_STAGE_UI_ORIGIN','https://tomik312.github.io'],['OWL_OWNER_TELEGRAM_ID',''],['SUPABASE_URL','https://other.invalid'],['OWL_OWNER_STAGE_MODE','off']]) {const old=env[k];env[k]=v;assert.notEqual((await call(access)).status,200);env[k]=old;}
  assert.equal((await call({action:'draft.save',actor:owner})).status,400);
  const save={action:'draft.save',requestId:randomUUID(),draft:{title:'Идеи',text:'Завтрак у воды',url:null}},s=await call(save);assert.equal(s.status,200);assert.equal(s.version,1);assert.deepEqual(await call(save),s);assert.equal((await call({...save,draft:{...save.draft,text:'Другое'}})).status,409);
  assert.equal((await call({action:'draft.resume'})).draft.title,'Идеи');const ref={draftId:s.draftId,version:1};assert.match((await call({action:'draft.preview',...ref})).plainText,/Завтрак у воды/);
@@ -45,12 +45,24 @@ test('closed owner workspace: genuine baseline auth, transactional revision and 
   const {chromium}=createRequire((process.env.OWL_BROWSER_DEPS||process.cwd())+'/package.json')('playwright');
   const browser=await chromium.launch({executablePath:process.env.OWL_CHROMIUM_PATH||undefined,headless:true,args:['--disable-dev-shm-usage']});t.after(()=>browser.close());
   const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const pg=await ctx.newPage();pg.setDefaultTimeout(5000);
-  const js=await readFile(new URL('../candidate/panel-stage.mjs',import.meta.url),'utf8'),css=await readFile(new URL('../candidate/panel.css',import.meta.url),'utf8');
+  const {makePrivateHostPackage}=await import('../host/package.mjs'),assets=await makePrivateHostPackage();
   const host='https://owner-fixture.invalid/';const unknown=[],errors=[];pg.on('pageerror',e=>errors.push(String(e)));pg.on('websocket',s=>unknown.push(s.url()));let token=t1,telegram=owner;
-  const adapter=await readFile(new URL('../candidate/transport.mjs',import.meta.url),'utf8');
-  await pg.exposeFunction('testProof',()=>({token,initData:signed(telegram)}));
-  await pg.exposeFunction('testEdge',async(endpoint,headers,body)=>{assert.equal(endpoint,stage+'/functions/v1/ourwishlist-owner-staging');const r=await handler(new Request(endpoint,{method:'POST',headers:{...headers,origin:'https://owner-fixture.invalid'},body}));return {status:r.status,text:await r.text()}});
-  await ctx.route('**/*',r=>{if(r.request().url()===host+'transport.mjs')return r.fulfill({contentType:'text/javascript',body:adapter});if(r.request().url()===host+'panel.mjs')return r.fulfill({contentType:'text/javascript',body:js});if(r.request().url()===host+'panel.css')return r.fulfill({contentType:'text/css',body:css});if(r.request().url()===host)return r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style><link rel="stylesheet" href="/panel.css"><body><main></main><script type="module">import{mountOwnerPanel}from"./panel.mjs";import{createPrivateStageRequest}from"./transport.mjs";const request=createPrivateStageRequest({hostOrigin:location.origin,permittedHostOrigin:location.origin,publishableKey:"sb_publishable_fixture",getSessionProof:window.testProof,fetchImpl:async(url,opts)=>{const r=await window.testEdge(url,opts.headers,opts.body);return new Response(r.text,{status:r.status})}});mountOwnerPanel(document.querySelector("main"),request)</script>'});unknown.push(r.request().url());return r.abort()});
+  await pg.exposeFunction('testProof',()=>({token,uid:tokens.get(token),initData:signed(telegram)}));
+  const entry=`import{mountPrivateStageOwner}from"./owner-host.mjs";const p=await window.testProof();window.Telegram={WebApp:{initData:p.initData}};
+   const client={supabaseUrl:"https://sjdypwutolbovmjkmcas.supabase.co",auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:{user:{id:p.uid},access_token:p.token,expires_at:Math.floor(Date.now()/1000)+600}},error:null})}};
+   mountPrivateStageOwner(document.querySelector('main'),{stageClient:client,permittedHostOrigin:"https://owner-fixture.invalid",publishableKey:"sb_publishable_fixture"});`;
+  await ctx.route('**/*',async r=>{
+    const url=r.request().url();
+    if(url===stage+'/functions/v1/ourwishlist-owner-staging'){
+      const req=r.request(),headers={...req.headers(),origin:host.slice(0,-1)};
+      const res=await handler(new Request(url,{method:req.method(),headers,...(req.method()==='POST'?{body:req.postData()}: {})}));
+      return r.fulfill({status:res.status,body:await res.text(),headers:Object.fromEntries(res.headers)});
+    }
+    if(url===host)return r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/panel.css"><body><main></main><script type=module src="/entry.mjs"></script>'});
+    if(url===host+'entry.mjs')return r.fulfill({contentType:'text/javascript',body:entry});
+    if(url.startsWith(host)&&assets.has(url.slice(host.length)))return r.fulfill({contentType:url.endsWith('.css')?'text/css':'text/javascript',body:assets.get(url.slice(host.length))});
+    unknown.push(url);return r.abort()
+  });
   await pg.goto(host);const btn=n=>pg.getByRole('button',{name:n,exact:true});await btn('Открыть последнюю версию').click();await pg.getByText('Открыта версия 2.',{exact:true}).waitFor();await btn('Проверить предпросмотр').click();await pg.getByText('Предпросмотр подтверждён сервером. Отправки не было.',{exact:true}).waitFor();
   await btn('Подготовить репетицию').click();await pg.getByText('Список подписчиков не подключён. Репетиция ничего не отправит.',{exact:true}).waitFor();
   if(process.env.OWL_SCREEN_PATH)await pg.screenshot({path:process.env.OWL_SCREEN_PATH,fullPage:true});
