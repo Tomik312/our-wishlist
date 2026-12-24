@@ -10,6 +10,8 @@ const reader=d=>[d.title,d.text,d.url,'Отписаться от новосте�
 const validDraft=d=>d&&typeof d.title==='string'&&d.title.trim().length>0&&d.title.length<=80&&typeof d.text==='string'&&d.text.trim().length>0&&d.text.length<=3200&&(d.url===null||links.includes(d.url))&&!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(d.title+'\n'+d.text);
 function pageOfHistory(data,before){
  if(data?.delivery!=='simulation-only'||!Array.isArray(data.items)||data.items.length>10||!(data.next===null||uuid(data.next)))return null;
+ if(!Array.isArray(data.rehearsals)||data.rehearsals.length>10||data.rehearsals.some(x=>
+  !x||!count(x.version)||x.version<1||!count(x.confirmedAt)||!Number.isFinite(new Date(x.confirmedAt).getTime())))return null;
  const ids=new Set();
  for(const x of data.items){
   if(!uuid(x.campaignId)||x.campaignId===before||ids.has(x.campaignId)||!count(x.version)||x.version<1||!count(x.confirmedAt)||!Number.isFinite(new Date(x.confirmedAt).getTime())||
@@ -69,7 +71,8 @@ export function mountOwnerPanel(root,request){
   const rehearsal=el('section','','owner-test'),rh=heading(2,'Репетиция'),rhint=el('p','Имитация только для владельца. Подписчикам ничего не отправится.','owner-muted'),prepare=btn('Подготовить репетицию',onPrepare);
   const box=el('div','','owner-confirm'),pSample=el('p','','owner-bubble'),pCount=el('p','','owner-muted'),ta=el('div','','owner-actions'),confirm=btn('Подтвердить имитацию себе',onConfirm,'owner-primary'),cancel=btn('Отмена',onCancel);ta.append(confirm,cancel);box.append(pSample,pCount,ta);const testStatus=note();rehearsal.append(rh,rhint,prepare,box,testStatus);
   aside.append(preview,rehearsal);grid.append(form,aside);draftPanel.append(grid);
-  const jh=heading(2,'Пробные кампании'),jtip=el('p','Сводки пробных кампаний. Проверки только себе сюда не входят. Реальные отправки не подключены.','owner-muted'),rows=el('ol','','owner-log'),jstatus=note(),more=btn('Показать ещё',()=>loadHistory(cursor)),again=btn('Повторить',()=>loadHistory(cursor));journal.append(jh,jtip,rows,jstatus,more,again);
+  const jh=heading(2,'Пробные кампании'),jtip=el('p','Сводки пробных кампаний. Проверки только себе сюда не входят. Реальные отправки не подключены.','owner-muted'),rows=el('ol','','owner-log'),jstatus=note(),more=btn('Показать ещё',()=>loadHistory(cursor)),again=btn('Повторить',()=>loadHistory(cursor));const recent=el('ol','','owner-log'),recentStatus=note();
+  recent.setAttribute('aria-label','Репетиции на этом устройстве');journal.append(heading(2,'Ваши репетиции'),el('p','Последние 10 подтверждений на этом устройстве за 15 минут. Сообщения не отправлялись.','owner-muted'),recent,recentStatus,jh,jtip,rows,jstatus,more,again);
   let ref=null,accepted=null,pendingSave=null,busy=false,prepared=null,confirmedText=null,historySeq=0,cursor=null,shown=new Set(),jbusy=false,isHistory=false;
   const read=()=>clean({title:title.value,text:body.value,url:link.value});const saved=()=>Boolean(ref&&equal(read(),accepted)&&!pendingSave);
   const change=()=>{prepared=null;confirmedText=null;pvStatus.textContent=testStatus.textContent=formStatus.textContent='';paint()};
@@ -113,20 +116,26 @@ export function mountOwnerPanel(root,request){
   function open(history){
    isHistory=history;++historySeq;jbusy=false;draftPanel.hidden=history;journal.hidden=!history;
    a.setAttribute('aria-selected',String(!history));b.setAttribute('aria-selected',String(history));a.tabIndex=history?-1:0;b.tabIndex=history?0:-1;
-   rows.replaceChildren();shown.clear();cursor=null;more.hidden=again.hidden=true;if(history)loadHistory(null);
+   rows.replaceChildren();recent.replaceChildren();recentStatus.textContent='';shown.clear();cursor=null;more.hidden=again.hidden=true;if(history)loadHistory(null);
   }
   async function loadHistory(before){
    if(jbusy||!isHistory||!current())return;jbusy=true;more.hidden=again.hidden=true;jstatus.textContent='Загружаем журнал…';const seq=historySeq;
    try{const r=await rpc({action:'simulation.history',limit:10,...(before?{before}:{})});if(!current()||seq!==historySeq)return;
     const page=pageOfHistory(r,before);if(!page||page.items.some(i=>shown.has(i.campaignId)))throw Error('invalid');
+    if(before===null){
+     recent.replaceChildren();
+     for(const i of page.rehearsals){const row=el('li'),date=el('time',new Intl.DateTimeFormat('ru-RU',{timeStyle:'short'}).format(i.confirmedAt),'owner-muted');
+      date.dateTime=new Date(i.confirmedAt).toISOString();row.append(el('strong','Версия '+i.version),date);recent.append(row)}
+     recentStatus.textContent=page.rehearsals.length?'':'Недавних репетиций на этом устройстве нет.';
+    }
     for(const i of page.items){shown.add(i.campaignId);const row=el('li'),date=el('time',new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'}).format(i.confirmedAt),'owner-muted');date.dateTime=new Date(i.confirmedAt).toISOString();
      row.append(el('strong','Версия '+i.version),date,el('p','В имитации: принято '+i.accepted+' из '+i.total+' · пропущено '+i.skipped+' · ошибок '+i.failed+' · без ответа '+i.unknown));rows.append(row);}
-    cursor=page.next;more.hidden=!cursor;jstatus.textContent=shown.size?'':'В журнале пока нет записей.';
+    cursor=page.next;more.hidden=!cursor;jstatus.textContent=shown.size?'':'Пробных кампаний пока нет.';
    }catch{if(current()&&seq===historySeq){jstatus.textContent='Не удалось загрузить журнал.';again.hidden=false}}
    finally{if(seq===historySeq)jbusy=false}
   }
   paint();open(false);
-  return {clear(){++historySeq;ref=accepted=pendingSave=prepared=confirmedText=null;title.value=body.value=link.value='';bubble.textContent=pSample.textContent='';rows.replaceChildren();shown.clear()}};
+  return {clear(){++historySeq;ref=accepted=pendingSave=prepared=confirmedText=null;title.value=body.value=link.value='';bubble.textContent=pSample.textContent='';rows.replaceChildren();recent.replaceChildren();recentStatus.textContent='';shown.clear()}};
  }
  const stop=()=>locked(),hide=()=>{if(doc.hidden)locked();else void enter()},show=e=>{if(e.persisted&&!doc.hidden)void enter()};
  w.addEventListener('owl-owner-session-ended',stop);w.addEventListener('pagehide',stop);w.addEventListener('pageshow',show);doc.addEventListener('visibilitychange',hide);

@@ -47,7 +47,7 @@ test('owner workspace: closed gate, drafts, simulation receipt, actual history p
    else if(req.action==='editor.test.confirm')data={version:rev,delivery:'simulation-only',scope:'owner-only'};
    else if(req.action==='simulation.history'){
     if(stale){notify();await new Promise(r=>late=r);}
-    const next=!req.before, time=1765814400000;data={delivery:'simulation-only',items:[{campaignId:next?sid:id,version:next?2:1,confirmedAt:time,accepted:3,skipped:1,unknown:0,failed:0,total:4}],next:next?sid:null};
+    const next=!req.before, time=1765814400000;data={delivery:'simulation-only',rehearsals:[{version:3,confirmedAt:time}],items:[{campaignId:next?sid:id,version:next?2:1,confirmedAt:time,accepted:3,skipped:1,unknown:0,failed:0,total:4}],next:next?sid:null};
    }else throw Error('Unexpected '+req.action);return {status:200,data};
   });
   const button=n=>pg.getByRole('button',{name:n,exact:true}),choose=n=>pg.getByRole('tab',{name:n,exact:true});try{
@@ -55,7 +55,7 @@ test('owner workspace: closed gate, drafts, simulation receipt, actual history p
    await pg.getByLabel('Заголовок',{exact:true}).fill('Планы на выходные');await pg.getByLabel('Текст объявления',{exact:true}).fill('Сохраним маршрут для прогулки.');await button('Сохранить версию').click();await pg.getByText('Сохранена версия 1.',{exact:true}).waitFor();
    await button('Проверить предпросмотр').click();await pg.getByText('Предпросмотр подтверждён сервером. Отправки не было.',{exact:true}).waitFor();
    await button('Подготовить репетицию').click();await button('Подтвердить имитацию себе').click();await pg.getByText('Репетиция завершена. В Telegram ничего не отправлено.',{exact:true}).waitFor();
-   await choose('Журнал').click();await pg.getByText('Версия 2',{exact:true}).waitFor();assert.equal(await pg.getByText('Доставлено',{exact:true}).count(),0);await button('Показать ещё').click();await pg.getByRole('tabpanel',{name:'Журнал'}).getByText('Версия 1',{exact:true}).waitFor();assert.equal(await button('Показать ещё').count(),0);
+   await choose('Журнал').click();await pg.getByRole('list',{name:'Репетиции на этом устройстве'}).getByText('Версия 3',{exact:true}).waitFor();await pg.getByText('Версия 2',{exact:true}).waitFor();assert.equal(await pg.getByText('Доставлено',{exact:true}).count(),0);await button('Показать ещё').click();await pg.getByRole('tabpanel',{name:'Журнал'}).getByText('Версия 1',{exact:true}).waitFor();assert.equal(await button('Показать ещё').count(),0);
    assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    if(process.env.OWL_SCREEN_DIR){await mkdir(process.env.OWL_SCREEN_DIR,{recursive:true});await pg.screenshot({path:resolve(process.env.OWL_SCREEN_DIR,'journal-'+width+'-'+scheme+'.png')});}
    await choose('Черновик').click();assert.equal(await pg.getByLabel('Заголовок',{exact:true}).inputValue(),'Планы на выходные');

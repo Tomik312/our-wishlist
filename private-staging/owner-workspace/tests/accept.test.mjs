@@ -36,7 +36,11 @@ test('closed owner workspace: genuine baseline auth, transactional revision and 
  const prep=await call({action:'editor.test.prepare',...ref});assert.equal(prep.scope,'owner-only');assert.equal(prep.delivery,'simulation-only');const confirm={action:'editor.test.confirm',...ref,previewId:prep.previewId,intent:'mock-to-self-only'};assert.equal((await call(confirm)).status,200);assert.equal((await call(confirm)).status,200);
  const ticket=await call({action:'editor.test.prepare',...ref});assert.equal((await call({action:'editor.test.cancel',previewId:ticket.previewId})).cancelled,true);assert.equal((await call({...confirm,previewId:ticket.previewId})).status,409);
  const ticket2=await call({action:'editor.test.prepare',...ref});const v2={...save,draftId:s.draftId,expectedVersion:1,requestId:randomUUID()};assert.equal((await call(v2)).version,2);assert.equal((await call({...confirm,previewId:ticket2.previewId})).status,409);assert.equal((await call({...v2,requestId:randomUUID()})).status,409);assert.equal((await call({action:'draft.preview',...ref})).status,409);
- assert.equal((await call({action:'simulation.history',limit:10})).items.length,0);assert.equal((await call({action:'send'})).status,400);
+ const journal={action:'simulation.history',limit:10};const history=await call(journal);
+ assert.deepEqual(history.items,[]);assert.equal(history.rehearsals.length,1);const receipt=history.rehearsals[0];
+ assert.deepEqual(Object.keys(receipt).sort(),['confirmedAt','version']);assert.equal(receipt.version,1);assert.ok(Number.isSafeInteger(receipt.confirmedAt));
+ assert.deepEqual((await call(journal)).rehearsals,[receipt]);assert.equal((await call(journal,t2,signed(outsider))).status,403);
+ assert.equal((await call({action:'send'})).status,400);
  const expired=await call({action:'editor.test.prepare',draftId:s.draftId,version:2});assert.equal(expired.optedInCount,null);assert.equal(expired.audienceSource,'unconfigured');
  await db.query("update owl_owner_stage.ticket set expires=now()-interval '1 minute' where id=$1",[expired.previewId]);
  assert.equal((await call({action:'editor.test.confirm',draftId:s.draftId,version:2,previewId:expired.previewId,intent:'mock-to-self-only'})).status,409);
@@ -66,8 +70,19 @@ test('closed owner workspace: genuine baseline auth, transactional revision and 
   await pg.goto(host);const btn=n=>pg.getByRole('button',{name:n,exact:true});await btn('Открыть последнюю версию').click();await pg.getByText('Открыта версия 2.',{exact:true}).waitFor();await btn('Проверить предпросмотр').click();await pg.getByText('Предпросмотр подтверждён сервером. Отправки не было.',{exact:true}).waitFor();
   await btn('Подготовить репетицию').click();await pg.getByText('Список подписчиков не подключён. Репетиция ничего не отправит.',{exact:true}).waitFor();
   if(process.env.OWL_SCREEN_PATH)await pg.screenshot({path:process.env.OWL_SCREEN_PATH,fullPage:true});
-  await btn('Подтвердить имитацию себе').click();await pg.getByText('Репетиция завершена. В Telegram ничего не отправлено.',{exact:true}).waitFor();await pg.getByRole('tab',{name:'Журнал'}).click();await pg.getByText('В журнале пока нет записей.',{exact:true}).waitFor();
+  await btn('Подтвердить имитацию себе').click();await pg.getByText('Репетиция завершена. В Telegram ничего не отправлено.',{exact:true}).waitFor();await pg.getByRole('tab',{name:'Журнал'}).click();await pg.getByText('Пробных кампаний пока нет.',{exact:true}).waitFor();const log=pg.getByRole('list',{name:'Репетиции на этом устройстве'});await log.getByText('Версия 2',{exact:true}).waitFor();assert.equal(await log.getByRole('listitem').count(),2);if(process.env.OWL_JOURNAL_SCREEN_PATH)await pg.screenshot({path:process.env.OWL_JOURNAL_SCREEN_PATH,fullPage:true});
   token=t2;telegram=outsider;await pg.reload();await pg.getByText('Доступ закрыт.',{exact:true}).waitFor();assert.equal(await pg.getByRole('tab').count(),0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
  });
+ // The read window is enforced independently of opportunistic ticket cleanup.
+ await db.query("update owl_owner_stage.ticket set confirmed_at=now()-interval '16 minutes' where id=$1",[prep.previewId]);
+ assert.ok(!(await call(journal)).rehearsals.some(x=>x.version===1));
+ // Use test fixtures with a different device and more rows than the page; no external delivery.
+ const received=await call(journal);assert.equal(received.rehearsals.length,1);
+ await db.query("insert into owl_owner_stage.ticket(actor,uid,draft_id,version,expires,state,confirmed_at) values ($1,$2,$3,1,now()+interval '1 minute','confirmed',now())",[owner,other,s.draftId]);
+ assert.deepEqual((await call(journal)).rehearsals,received.rehearsals);
+ for(let i=0;i<11;i++){const ref2={draftId:s.draftId,version:2};const t=await call({action:'editor.test.prepare',...ref2});
+   assert.equal((await call({...confirm,...ref2,previewId:t.previewId})).status,200)}
+ const page=(await call(journal)).rehearsals;assert.equal(page.length,10);
+ assert.ok(page.every((r,i)=>r.version===2&&(!i||r.confirmedAt<=page[i-1].confirmedAt)));
  await db.query('delete from owl_owner_stage.enrollment where actor=$1',[owner]);assert.equal((await call(access)).status,403);assert.equal((await db.query('select count(*)::int n from owl_owner_stage.revision')).rows[0].n,2);assert.equal(net,0);assert.ok(rpcCount>5);
 });

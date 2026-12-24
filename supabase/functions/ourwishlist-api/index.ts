@@ -12,7 +12,7 @@ const corsHeaders = {
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -43,11 +43,11 @@ async function validateTelegramInitData(raw: string, botToken: string) {
     authDate <= 0 ||
     !userRaw
   ) {
-    throw new Error("Telegram init data is incomplete or invalid");
+    return null;
   }
   const now = Math.floor(Date.now() / 1000);
   if (authDate > now + 30 || now - authDate > 86400) {
-    throw new Error("Telegram init data expired or has an invalid timestamp; reopen the Mini App");
+    return null;
   }
 
   const checkString = Array.from(params.entries())
@@ -59,14 +59,19 @@ async function validateTelegramInitData(raw: string, botToken: string) {
   const secretKey = await hmac(new TextEncoder().encode("WebAppData"), botToken);
   const calculatedHash = hex(await hmac(secretKey, checkString));
   if (calculatedHash.length !== receivedHash.length) {
-    throw new Error("Telegram signature is invalid");
+    return null;
   }
   let mismatch = 0;
   for (let i = 0; i < calculatedHash.length; i++) {
     mismatch |= calculatedHash.charCodeAt(i) ^ receivedHash.charCodeAt(i);
   }
-  if (mismatch !== 0) throw new Error("Telegram signature is invalid");
-  return JSON.parse(userRaw);
+  if (mismatch !== 0) return null;
+  try {
+    return JSON.parse(userRaw);
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -95,7 +100,20 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false }
     });
     const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
-    if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
+    if (authError) {
+      // A failure to verify the caller is never permission to proceed. Do not equate
+      // a transport failure, provider throttling, or outage with a revoked token.
+      const status = authError.status ?? 0;
+      const credentialError = status === 401 || status === 403 ||
+        ([400, 404, 422].includes(status) &&
+          ["bad_jwt", "session_expired", "session_not_found", "user_not_found"].includes(authError.code ?? ""));
+      if (!credentialError) {
+        console.error("OurWishlist Auth unavailable");
+        return json({ code: "auth_unavailable", error: "Сервис входа временно недоступен." }, 503);
+      }
+      return json({ error: "Invalid session" }, 401);
+    }
+    if (!authData?.user) return json({ error: "Invalid session" }, 401);
     const userId = authData.user.id;
 
     const declaredLength = Number(req.headers.get("content-length") || "0");
@@ -135,7 +153,8 @@ Deno.serve(async (req: Request) => {
     const initData = typeof body.initData === "string" ? body.initData : "";
     const telegramUser = await validateTelegramInitData(initData, botToken);
     if (!telegramUser || !Number.isSafeInteger(telegramUser.id) || telegramUser.id <= 0) {
-      return json({ error: "Telegram user missing or invalid" }, 401);
+      // The Supabase bearer was accepted. Refreshing it cannot renew the Telegram launch.
+      return json({ code: "telegram_reopen_required", error: "Закройте мини-приложение и откройте его снова в Telegram." }, 403);
     }
 
     const action = body.action;
