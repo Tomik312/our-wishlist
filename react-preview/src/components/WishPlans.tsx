@@ -78,6 +78,21 @@ function Calendar({rows,openWish}:{rows:PlanWish[];openWish:(filter:string,id:st
   function resetPage(){nextFocus.current=null;setLimit(pageSize);}
   function changeMonth(value:string) {resetPage();select(value);}
   function changeWeek(value:string){resetPage();setAnchor(value);setDayFilter("");}
+  function changeMode(next:"week"|"month") {
+    if(next===mode)return;
+    const day=anchor || today;
+    resetPage();
+    if(next==="month") {
+      // Before any explicit date choice, let the month follow the first plan.
+      if(anchor || selected)select(day.slice(0,7));
+    } else if(day.slice(0,7)!==month) {
+      // Keep the selected month in view. For another month, open its first plan
+      // (or the first day when empty); for this month follow the live week.
+      setAnchor(month===now ? "" : items[0]?.planned_for ?? month+"-01");
+      setDayFilter("");
+    }
+    setMode(next);
+  }
   function selectDay(value:string){resetPage();setAnchor(value);setDayFilter(dayFilter===value?"":value);}
   useLayoutEffect(()=>{
     const id=nextFocus.current;nextFocus.current=null;
@@ -103,7 +118,7 @@ function Calendar({rows,openWish}:{rows:PlanWish[];openWish:(filter:string,id:st
     {open && <div className="plan-month-body" role="group" aria-label={mode==="week"?"Повестка недели":"Повестка месяца"} tabIndex={-1} ref={body}>
       <div className="plan-modes" role="group" aria-label="Вид календаря">
         {(["week","month"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m}
-          onClick={()=>{if(mode!==m){resetPage();setMode(m);}}}>{m==="week"?"Неделя":"Месяц"}</button>)}
+          onClick={()=>changeMode(m)}>{m==="week"?"Неделя":"Месяц"}</button>)}
       </div>
       {weekly && <>
         <div className="plan-week-nav">

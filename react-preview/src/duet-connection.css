@@ -55,6 +55,7 @@ html[data-theme] #viewConnection .connection-members {
   font: inherit; font-size: 14px; font-weight: 640; line-height: 1.25; white-space: normal;
   overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
 }
+#viewConnection .duet-access-button.duet-open-list { margin-top: 8px; }
 #viewConnection .duet-access-button > svg { flex: none; }
 #viewConnection .duet-access-button > span { min-width: 0; }
 #viewConnection .duet-access-button:disabled { opacity: .58; cursor: default; }

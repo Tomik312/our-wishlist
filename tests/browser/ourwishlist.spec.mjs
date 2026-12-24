@@ -4505,6 +4505,43 @@ for (const width of [320, 1280]) test(`activation: invite by code without room c
   await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
 });
 
+for (const [action, width, theme] of [["create", 390, "light"], ["join", 1280, "dark"]]) {
+  test(`activation: explicit path from ${action} success to the wish list`, async ({page}) => {
+    await page.setViewportSize({width, height:844});
+    await page.addInitScript(t => localStorage.setItem("our-wishlist-theme-v1",t),theme);
+    await installSafeAppMocks(page);
+    const home=page.locator("#homeParticipantList"), access=page.locator("#viewConnection");
+    const back=access.getByRole("button",{name:"Перейти к желаниям",exact:true});
+    const rpc=action==="create"?"create_wishlist_room":"join_wishlist_room";
+    await page.evaluate(rpc=>{window.__ourWishlistTestState.rejectNextRoomAction=rpc;},rpc);
+    if(action==="create") {
+      await home.getByRole("button",{name:"Создать список",exact:true}).click();
+    } else {
+      await home.getByRole("button",{name:"У меня есть код"}).click();
+      await access.locator("#inviteInput").fill("C0FFEE1234");
+      await access.locator("#joinRoomButton").click();
+    }
+    await expect(access.getByRole("alert")).toBeVisible();
+    await expect(back).toHaveCount(0);
+    await access.locator(action==="create"?"#createRoomButton":"#joinRoomButton").click();
+    await expect(back).toBeVisible();
+    await expect(access.locator("#shareInviteButton")).toBeVisible();
+    await expect(access.getByRole("alert")).toHaveCount(0);
+    expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    const count=()=>page.evaluate(()=>window.__supabaseMockCalls.filter(c=>c.type==="rpc" &&
+      ["create_wishlist_room","join_wishlist_room"].includes(c.name)).length);
+    const before=await count();
+    await back.focus();await back.press("Enter");
+    await expect(page.locator("#viewWishes")).toBeVisible();
+    await expect(page.locator("#viewWishes h1").first()).toBeFocused();
+    expect(await count()).toBe(before);
+    await page.locator("#addWishToggle").click();
+    await page.locator("#wishInput").fill("Сходить на каток");
+    await page.locator("#addForm button[type=submit]").click();
+    await expect(page.locator("#wishList .wish").filter({hasText:"Сходить на каток"})).toHaveCount(1);
+  });
+}
+
 test("activation: connected empty list offers adding, never room setup", async ({page}) => {
   await page.setViewportSize({width:375,height:720});
   await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});

@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { screenProps, useScreen } from "../navigation";
+import { navigationProps, screenProps, useScreen } from "../navigation";
 import { runRoomAction, updateRoomUi, useRoomUi } from "../room-ui";
 import { buildInviteMessage, readInviteEntry } from "../room-invite";
 import { useOffline } from "../experience";
@@ -46,6 +46,8 @@ export function ConnectionScreen() {
           ? ui.connected ? "Ты остаёшься в списке. Когда интернет вернётся, список обновится."
                          : "Для подключения нужен интернет. Пока можно ввести код приглашения."
           : ui.hint}</p>
+        {ui.connected && <button className="duet-access-button duet-open-list" type="button" disabled={ui.disabled}
+          onClick={navigationProps("wishes",screen).onClick}>Перейти к желаниям<DuetIcon name="arrow" size={16} /></button>}
       </div>
 
       <div className="duet-access-section duet-access-start" id="connectionActions" hidden={ui.connected}>
