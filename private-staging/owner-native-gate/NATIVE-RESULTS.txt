@@ -1,0 +1,102 @@
+ok 1 red: no gate interface before candidate SQL
+ok 2 wrong project-specific fingerprint denies migration
+ok 3 missing native lock capability denies migration; does not grant itself
+ok 4 weakened proof ACL denies migration
+ok 5 empty deny-all initial state
+ok 6 unselected and unprepared denies
+ok 7 operator selects fresh native identity
+ok 8 old proof confirmation cannot enroll or grant access
+ok 9 new generation explicitly selected
+ok 10 prepare denies wrong/stale session, account or derived actor
+ok 11 prepare denies wrong/stale session, account or derived actor
+ok 12 prepare denies wrong/stale session, account or derived actor
+ok 13 prepare denies wrong/stale session, account or derived actor
+ok 14 prepare denies wrong/stale session, account or derived actor
+ok 15 prepare denies wrong/stale session, account or derived actor
+ok 16 prepare denies wrong/stale session, account or derived actor
+ok 17 operator explicitly pins one fresh exact session once
+ok 18 observation rejects argument 0
+ok 19 observation rejects argument 1
+ok 20 observation rejects argument 2
+ok 21 observation rejects argument 3
+ok 22 observation rejects argument 4
+ok 23 observation rejects argument 5
+ok 24 observation rejects argument 6
+ok 25 observation rejects argument 7
+ok 26 observation rejects argument 7
+ok 27 prepared intent never becomes access
+ok 28 concurrent observations accepted once only
+ok 29 observed session is not authority
+ok 30 verified but unconfirmed Telegram proof denied
+ok 31 operator confirmation alone still no gate access
+ok 32 activation rejects wrong proof/session/actor
+ok 33 activation rejects wrong proof/session/actor
+ok 34 activation rejects wrong proof/session/actor
+ok 35 activation rejects wrong proof/session/actor
+ok 36 explicit activation once under concurrency
+ok 37 active exactly once, diagnostic only
+ok 38 probe rejects wrong identity/session/actor/expired claims 0
+ok 39 probe rejects wrong identity/session/actor/expired claims 1
+ok 40 probe rejects wrong identity/session/actor/expired claims 2
+ok 41 probe rejects wrong identity/session/actor/expired claims 3
+ok 42 probe rejects wrong identity/session/actor/expired claims 4
+ok 43 probe rejects wrong identity/session/actor/expired claims 5
+ok 44 probe rejects wrong identity/session/actor/expired claims 6
+ok 45 probe rejects wrong identity/session/actor/expired claims 7
+ok 46 probe rejects wrong identity/session/actor/expired claims 7
+ok 47 anon denied private gate table
+ok 48 anon denied operator prepare
+ok 49 anon denied operator activate
+ok 50 anon denied operator revoke
+ok 51 anon denied public observe
+ok 52 anon denied public probe
+ok 53 authenticated denied private gate table
+ok 54 authenticated denied operator prepare
+ok 55 authenticated denied operator activate
+ok 56 authenticated denied operator revoke
+ok 57 authenticated denied public observe
+ok 58 authenticated denied public probe
+ok 59 authenticator denied private gate table
+ok 60 authenticator denied operator prepare
+ok 61 authenticator denied operator activate
+ok 62 authenticator denied operator revoke
+ok 63 authenticator denied public observe
+ok 64 authenticator denied public probe
+ok 65 service_role denied private gate table
+ok 66 service_role denied operator prepare
+ok 67 service_role denied operator activate
+ok 68 service_role denied operator revoke
+ok 69 only two diagnostic service RPCs
+ok 70 native account status closes is_anonymous
+ok 71 native account status closes deleted_at
+ok 72 native account status closes banned_until
+ok 73 additional identity closes gate
+ok 74 opaque subject mutation denied
+ok 75 provider drift denied enabled
+ok 76 provider drift denied enabled
+ok 77 provider drift denied client_id
+ok 78 provider drift denied issuer
+ok 79 session not_after denied
+ok 80 session relinking denied
+ok 81 session creation mutation denied
+ok 82 unapproved isolation denied
+ok 83 exact restored synthetic binding usable before revoke
+ok 84 revoke blocks immediately, no replay
+ok 85 cannot reprepare same generation
+ok 86 fresh preparation after revoke
+ok 87 active lease attached to selected generation
+ok 88 reselecting even same native identity closes prior activation
+ok 89 new generation requires separate prepare after revoke
+ok 90 proof created before observation denies observation
+ok 91 clean fresh generation for expiry test
+ok 92 expired confirmed proof denied
+ok 93 clean fresh generation for gate expiry test
+ok 94 fresh explicit gate active for expiry fixture
+ok 95 expired active authorization denied without new proof
+ok 96 clean fresh generation for sign-out test
+ok 97 fresh explicit gate active for sign-out fixture
+ok 98 native sign-out waits for in-flight gate session lock
+ok 99 deleted session (sign-out) denied even with unexpired claims
+ok 100 feature did not create or alter native users or identities
+ok 101 no draft, owner panel or delivery RPC created
+101/101 checks passed, synthetic native PostgreSQL only. No hosted DDL or real authority.

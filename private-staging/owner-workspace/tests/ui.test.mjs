@@ -35,6 +35,22 @@ test('owner workspace: closed gate, drafts, simulation receipt, actual history p
    assert.deepEqual(calls.map(x=>x.action),['draft.access','draft.save','draft.save','simulation.history','draft.resume']);
   }finally{await ctx.close()}
  });
+ await t.test('stale saved version keeps local edits and allows an explicit separate draft without overwriting',async()=>{
+  let writes=[];const {ctx,pg,network,errors}=await host(320,'dark',req=>{
+   if(req.action==='draft.access')return {status:200,data:{editor:'draft-only'}};
+   if(req.action==='draft.resume')return {status:200,data:{draft:{draftId:id,version:1,title:'Планы',text:'Исходный текст',url:null}}};
+   if(req.action==='draft.save'){writes.push(req);return writes.length===1?{status:409}:{status:200,data:{draftId:sid,version:1}}}
+   throw Error('unexpected');
+  });
+  const click=n=>pg.getByRole('button',{name:n,exact:true}).click();
+  try{await pg.getByText('Тестовый режим · Отправка отключена',{exact:true}).waitFor();await click('Открыть последнюю версию');await pg.getByLabel('Текст объявления',{exact:true}).fill('Мои несохранённые правки');await click('Сохранить версию');
+   await pg.getByText('Версия устарела. Ваш текст сохранён в форме; чужие изменения не затронуты.',{exact:true}).waitFor();
+   assert.equal(await pg.getByLabel('Текст объявления',{exact:true}).inputValue(),'Мои несохранённые правки');assert.equal(writes.length,1);
+   assert.equal(await pg.getByRole('button',{name:'Сохранить версию',exact:true}).isDisabled(),true);
+   await click('Сохранить отдельным черновиком');await pg.getByText('Сохранена версия 1.',{exact:true}).waitFor();assert.equal(writes.length,2);
+   assert.equal(writes[0].draftId,id);assert.equal(writes[0].expectedVersion,1);assert.equal(Object.hasOwn(writes[1],'draftId'),false);assert.equal(Object.hasOwn(writes[1],'expectedVersion'),false);assert.equal(writes[1].draft.text,'Мои несохранённые правки');assert.notEqual(writes[0].requestId,writes[1].requestId);assert.deepEqual(network,[]);assert.deepEqual(errors,[]);
+  }finally{await ctx.close()}
+ });
  for(const [width,scheme] of [[320,'dark'],[390,'light'],[1280,'dark']])await t.test(width+'px '+scheme,async()=>{
   let rev=0,accepted,late,notify;let stale=false,denied=false;const entered=new Promise(r=>notify=r);
   const {ctx,pg,calls,network,errors}=await host(width,scheme,async req=>{

@@ -1,0 +1,19 @@
+{
+  "support_intent_10_separate_sessions": {
+    "new": 1,
+    "unconfirmed": 9
+  },
+  "engine": "postgres (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)",
+  "transport": "temporary authenticated IPv4 loopback only; no external listener",
+  "sameId_10_separate_sessions": {
+    "new": 1,
+    "previous": 9
+  },
+  "uniqueIds_10_separate_sessions": {
+    "limited": 7,
+    "new": 3
+  },
+  "replayAfterCommit": "previous",
+  "rollbackThenRetry": "new",
+  "telegram_calls": 0
+}

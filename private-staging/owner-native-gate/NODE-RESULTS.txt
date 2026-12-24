@@ -1,0 +1,15 @@
+✔ deny all without explicit isolated project config, key classes and independent actor (14.155287ms)
+✔ only two canonical POST diagnostics: not enrollment, panel action, redirects or cross-site (12.617013ms)
+✔ reject client-submitted role, actor, identity and unexpected body (11.007899ms)
+✔ reject malformed, stale, anonymous, wrong issuer/audience/role/session claims before network (44.683575ms)
+✔ Auth signs actual bearer, no fallback to client metadata, invalid signature never reaches DB (24.625128ms)
+✔ verified opaque identity and separate actor/session are sent only to service RPC; exact diagnostic response (4.271057ms)
+✔ DB must return literal true, no truthy objects, unavailable Auth/DB, oversize or stale replies (30.330407ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 298.158665

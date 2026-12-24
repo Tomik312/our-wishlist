@@ -59,13 +59,13 @@ export function mountOwnerPanel(root,request){
   const draftPanel=el('section'),journal=el('section');const ns='owner-'+w.crypto.randomUUID();
   [[a,draftPanel,'edit'],[b,journal,'history']].forEach(([button,panel,key])=>{button.id=ns+'-'+key;panel.id=ns+'-page-'+key;button.setAttribute('role','tab');button.setAttribute('aria-controls',panel.id);panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id)});
   choices.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const hist=e.key==='Home'?false:e.key==='End'?true:e.target===a;open(hist);(hist?b:a).focus()});
-  root.append(badge,h,tip,choices,draftPanel,journal);
+  const mode=el('p','Тестовый режим · Отправка отключена','owner-mode');root.append(badge,h,mode,tip,choices,draftPanel,journal);
   const grid=el('div','','owner-grid'),form=el('div','','owner-edit'),aside=el('div'),formhead=heading(2,'Объявление'),version=el('p','Не сохранено','owner-muted');
   function field(tag,name,max){const label=el('label',name,'owner-field'),input=el(tag);input.autocomplete='off';if(max)input.maxLength=max;label.append(input);form.append(label);return input}
   form.append(formhead,version);const title=field('input','Заголовок',80),body=field('textarea','Текст объявления',3200),link=field('select','Ссылка (необязательно)');
   links.forEach((v,i)=>{const o=el('option',['Без ссылки','Открыть OurWishlist','Открыть Telegram-бота'][i]);o.value=v;link.append(o)});
-  const actions=el('div','','owner-actions'),save=btn('Сохранить версию',onSave,'owner-primary'),resume=btn('Открыть последнюю версию',onResume);const fresh=btn('Новый черновик',onNew),formStatus=note();
-  actions.append(save,resume,fresh);form.append(actions,formStatus);
+  const actions=el('div','','owner-actions'),save=btn('Сохранить версию',onSave,'owner-primary'),resume=btn('Открыть последнюю версию',onResume);const fresh=btn('Новый черновик',onNew),copy=btn('Сохранить отдельным черновиком',onCopy,'owner-primary'),formStatus=note();
+  actions.append(save,resume,fresh,copy);form.append(actions,formStatus);
   const preview=el('section','','owner-preview'),ph=heading(2,'Предпросмотр'),context=el('p','Сообщение в Telegram','owner-muted'),bubble=el('p','','owner-bubble'),verify=btn('Проверить предпросмотр',onPreview),pvStatus=note();
   preview.append(ph,context,bubble,verify,pvStatus);
   const rehearsal=el('section','','owner-test'),rh=heading(2,'Репетиция'),rhint=el('p','Имитация только для владельца. Подписчикам ничего не отправится.','owner-muted'),prepare=btn('Подготовить репетицию',onPrepare);
@@ -73,13 +73,13 @@ export function mountOwnerPanel(root,request){
   aside.append(preview,rehearsal);grid.append(form,aside);draftPanel.append(grid);
   const jh=heading(2,'Пробные кампании'),jtip=el('p','Сводки пробных кампаний. Проверки только себе сюда не входят. Реальные отправки не подключены.','owner-muted'),rows=el('ol','','owner-log'),jstatus=note(),more=btn('Показать ещё',()=>loadHistory(cursor)),again=btn('Повторить',()=>loadHistory(cursor));const recent=el('ol','','owner-log'),recentStatus=note();
   recent.setAttribute('aria-label','Репетиции на этом устройстве');journal.append(heading(2,'Ваши репетиции'),el('p','Последние 10 подтверждений на этом устройстве за 15 минут. Сообщения не отправлялись.','owner-muted'),recent,recentStatus,jh,jtip,rows,jstatus,more,again);
-  let ref=null,accepted=null,pendingSave=null,busy=false,prepared=null,confirmedText=null,historySeq=0,cursor=null,shown=new Set(),jbusy=false,isHistory=false;
-  const read=()=>clean({title:title.value,text:body.value,url:link.value});const saved=()=>Boolean(ref&&equal(read(),accepted)&&!pendingSave);
-  const change=()=>{prepared=null;confirmedText=null;pvStatus.textContent=testStatus.textContent=formStatus.textContent='';paint()};
+  let ref=null,accepted=null,pendingSave=null,conflict=false,busy=false,prepared=null,confirmedText=null,historySeq=0,cursor=null,shown=new Set(),jbusy=false,isHistory=false;
+  const read=()=>clean({title:title.value,text:body.value,url:link.value});const saved=()=>Boolean(ref&&equal(read(),accepted)&&!pendingSave&&!conflict);
+  const change=()=>{prepared=null;confirmedText=null;pvStatus.textContent=testStatus.textContent='';if(!conflict)formStatus.textContent='';paint()};
   for(const field of [title,body,link])field.addEventListener(field===link?'change':'input',change);
   function paint(){
    const value=read();for(const control of [title,body,link])control.disabled=busy||Boolean(pendingSave);
-   save.disabled=busy||(!pendingSave&&(!validDraft(value)||saved()));save.textContent=pendingSave&&!busy?'Уточнить сохранение':'Сохранить версию';
+   save.disabled=busy||conflict||(!pendingSave&&(!validDraft(value)||saved()));copy.hidden=!conflict;copy.disabled=busy||!validDraft(value);save.textContent=pendingSave&&!busy?'Уточнить сохранение':'Сохранить версию';
    resume.hidden=Boolean(ref||value.title||value.text||value.url||pendingSave);resume.disabled=busy;fresh.hidden=!ref;fresh.disabled=busy||!saved();
    bubble.textContent=confirmedText||(!value.title&&!value.text?'Здесь появится текст объявления.':reader(value));
    verify.disabled=prepare.disabled=busy||!saved();prepare.hidden=!!prepared;box.hidden=!prepared;confirm.disabled=cancel.disabled=busy;
@@ -88,15 +88,16 @@ export function mountOwnerPanel(root,request){
   }
   async function run(work,status){
    if(busy||!current())return;busy=true;paint();
-   try{await work()}catch(e){if(current())status.textContent=e.status===409?'Версия устарела. Изменения не перезаписаны.':e.status===400?'Проверьте текст и ссылку.':'Ответ не подтверждён. Попробуйте ещё раз.'}
+   try{await work()}catch(e){if(current())status.textContent=e.status===409?(conflict?'Версия устарела. Ваш текст сохранён в форме; чужие изменения не затронуты.':'Версия устарела. Изменения не перезаписаны.'):e.status===400?'Проверьте текст и ссылку.':'Ответ не подтверждён. Попробуйте ещё раз.'}
    finally{busy=false;if(current())paint()}
   }
   function onSave(){if(save.disabled)return;run(async()=>{
    if(!pendingSave){const d=read();pendingSave={action:'draft.save',requestId:w.crypto.randomUUID(),draft:d,...(ref?{draftId:ref.draftId,expectedVersion:ref.version}:{})}}
-   const op=pendingSave;let d;try{d=await rpc(op)}catch(e){if(e.status>=400&&e.status<500)pendingSave=null;throw e}
+   const op=pendingSave;let d;try{d=await rpc(op)}catch(e){if(e.status>=400&&e.status<500)pendingSave=null;if(e.status===409&&op.draftId){conflict=true;prepared=null;confirmedText=null;}throw e}
    if(!uuid(d?.draftId)||d.version!==(op.expectedVersion||0)+1||(op.draftId&&d.draftId!==op.draftId))throw Error('invalid');
-   ref={draftId:d.draftId,version:d.version};accepted=op.draft;pendingSave=null;prepared=null;confirmedText=null;formStatus.textContent='Сохранена версия '+ref.version+'.';
+   ref={draftId:d.draftId,version:d.version};conflict=false;accepted=op.draft;pendingSave=null;prepared=null;confirmedText=null;formStatus.textContent='Сохранена версия '+ref.version+'.';
   },formStatus)}
+  function onCopy(){if(!conflict||busy||!validDraft(read()))return;ref=accepted=pendingSave=prepared=confirmedText=null;conflict=false;paint();onSave()}
   function onNew(){if(busy||!saved())return;ref=accepted=pendingSave=prepared=confirmedText=null;title.value=body.value=link.value='';formStatus.textContent='Новый черновик. Предыдущая версия осталась сохранённой.';pvStatus.textContent=testStatus.textContent='';paint();title.focus()}
   function onResume(){if(resume.hidden||resume.disabled)return;run(async()=>{const d=await rpc({action:'draft.resume'}),v=d?.draft;
    if(v===null){formStatus.textContent='Сохранённых черновиков пока нет.';return}
