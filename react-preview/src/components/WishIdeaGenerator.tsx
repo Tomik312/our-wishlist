@@ -69,16 +69,17 @@ export function WishIdeaGenerator() {
         {wishIdeaThemes.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
       </select>
     </div>
-    <p className="wish-idea-result" id="wishIdeaPreview" role="status" aria-atomic="true">{idea}</p>
+    {/* Cycling controls precede the variable-height suggestion so repeated taps stay on target. */}
     <div className="wish-idea-actions">
-      {(idea || hasPrevious) && <button className="wish-idea-back" type="button" aria-label="Предыдущая идея"
+      <button className="wish-idea-back" type="button" aria-label="Предыдущая идея"
         title="Предыдущая идея" aria-disabled={!hasPrevious} onClick={() => { if (hasPrevious) previous(); }}>
         <DuetIcon name="chevron" size={18} />
-      </button>}
+      </button>
       <button id="wishIdeaNext" type="button" onClick={() => otherThemes ? changeTheme("all") : generate()} aria-describedby="wishIdeaHint">
         <DuetIcon name="shuffle" size={17} />{otherThemes ? "Идея из другой темы" : idea ? "Другая идея" : exhausted ? "Проверить ещё раз" : "Придумать желание"}
       </button>
     </div>
+    <p className="wish-idea-result" id="wishIdeaPreview" role="status" aria-atomic="true">{idea}</p>
     {idea && <button className="wish-idea-use" type="button" onClick={prepare} aria-describedby="wishIdeaHint">Использовать идею <DuetIcon name="arrow" size={16} /></button>}
     <small className="wish-idea-hint" id="wishIdeaHint" role="status" aria-atomic="true">
       {notice || (idea ? "Сначала черновик. Название можно изменить." : "Без повторов в этом сеансе. В список попадут только сохранённые желания.")}

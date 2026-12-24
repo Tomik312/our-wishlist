@@ -1,42 +1,25 @@
 import {useWishFormFeedback} from "./WishFormFeedback";
 import {TrashMove} from "./WishTrash";
 import {trashBuild} from "../trash-rollout";
-import { usePlans } from "../plan-rollout";
+import { hasPlans, usePlans } from "../plan-rollout";
 import { formatDay,isPlanDay } from "../wish-plans";
 import { PlanField } from "./WishPlans";
 import { priceFromField } from "./WishPrice";
 import { WishLinkFields } from "./WishLinkFields";
-import {usePrices} from "../price-rollout";
+import {hasPrices,usePrices} from "../price-rollout";
 import { normalizeWishUrl } from "../wish-url";
 import {formatWishPrice} from "../wish-price";
 import type {WishDraft} from "../composer-transport";
 import { CategoryField } from "./WishCategory";
 import { categoryLabel, normalizeCategory } from "../wish-categories";
-import { useCategories } from "../category-rollout";
+import { hasCategories, useCategories } from "../category-rollout";
 import { Fragment, memo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { adjacentWishRow } from "../wish-row-focus";
 import { renderInRegion } from "./renderInRegion";
 import { DuetIcon } from "./DuetIcon";
+import { snapshotWishRows, type RowsState, type RowState, type Wish } from "../wish-list-snapshot";
 
 type Id = string | number;
-
-type Wish = {
-  id: Id;
-  text: string;
-  description?: string;
-  done: boolean;
-  priority?: number;
-  category_id?: string | null;
-  planned_for?: string | null;
-  estimated_price_kopecks?: number | null;
-};
-
-type RowState = {
-  wish: Wish;
-  editing: boolean;
-  pending: boolean;
-  url: string;
-};
 
 type Actions = {
   toggle: (id: Id) => void;
@@ -51,7 +34,7 @@ type Actions = {
 type ListState =
   | { kind: "loading" | "error"; message: string }
   | { kind: "empty"; initial: boolean; icon: "pencil" | "search" | "check" | "sliders"; title: string; message: string; actionLabel: string; act: () => void }
-  | { kind: "rows"; groupPriorities: boolean; rows: RowState[]; actions: Actions };
+  | RowsState<Actions>;
 
 const priorityOptions = [
   { value: 3, label: "Очень хочется", icon: "heart", className: "high" },
@@ -267,13 +250,21 @@ function WishList({ model }: { model: ListState }) {
   return null;
 }
 
+const visibleRows = new WeakMap<HTMLElement, ReturnType<typeof snapshotWishRows<Actions>>>();
 export function paintWishList(host: HTMLElement, state: ListState) {
+  const previous = visibleRows.get(host);
+  const capabilities = Number(hasCategories()) | Number(hasPlans()) << 1 | Number(hasPrices()) << 2;
+  const snapshot = state.kind === "rows" ? snapshotWishRows(previous, state, capabilities) : undefined;
+  if (snapshot && snapshot === previous) return;
+  // Loading, error and empty screens are hard boundaries; never retain an old room projection.
+  visibleRows.delete(host);
   const doc = host.ownerDocument;
   const control = doc.activeElement;
   const row = control instanceof HTMLElement && host.contains(control)
     ? control.closest<HTMLElement>(".wish[data-wish-id]") : null;
   const next = adjacentWishRow(row,"nextElementSibling"), prev = adjacentWishRow(row,"previousElementSibling");
-  renderInRegion(host, <WishList model={state} />);
+  renderInRegion(host, <WishList model={snapshot ?? state} />);
+  if (snapshot) visibleRows.set(host, snapshot);
 
   // The pending check may become disabled before a filtered row disappears.
   // Never send Enter to an adjacent action or disturb a field outside the list.

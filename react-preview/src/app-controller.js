@@ -260,12 +260,16 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
       }
 
-      document.addEventListener("pointerdown", event => {
+      function dismissOutsideMenus(event) {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
         const interactedDetails = target.closest("#wishlistTools, .wish-menu, #wishUrlDisclosure");
         document.querySelectorAll("#wishlistTools[open], .wish-menu[open], #wishUrlDisclosure[open]").forEach(details => {
           if (details === interactedDetails) return;
+          // On mobile the tools panel pushes the list down. Wait until click
+          // has a target, or pointerdown can move a different wish under a finger.
+          const inlineTools = details === wishlistTools && sidebarBreakpoint.matches;
+          if (inlineTools !== (event.type === "click")) return;
           // Don't move the composer under a pointer on its own controls.
           if (details.id === "wishUrlDisclosure" && target.closest("#addWishComposer")) return;
 
@@ -278,6 +282,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
           details.open = false;
           if (details.id === "wishlistTools") syncWishlistToolsPopover();
         });
+      }
+      document.addEventListener("pointerdown", dismissOutsideMenus, true);
+      document.addEventListener("click", event => {
+        if (wishlistTools?.open && sidebarBreakpoint.matches) dismissOutsideMenus(event);
       }, true);
 
       document.addEventListener("keydown", event => {
