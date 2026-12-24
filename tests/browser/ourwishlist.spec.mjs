@@ -8,6 +8,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { runSectionMotion } from "../section-motion/scenarios.mjs";
 import { runNavigationScenarios } from "../navigation/scenarios.mjs";
+import { runRedesignJourney } from "../redesign/visual-journey.mjs";
 import {runTrashScenarios} from "../trash-fixture/scenarios.mjs";
 import {runAgendaScenarios} from "../plans-fixture/agenda.mjs";
 
@@ -451,6 +452,7 @@ async function installSafeAppMocks(page, { dismissOnboarding = true, simulateTel
               return { data:null, error:{message:name === "join_wishlist_room" ? "Неверный код приглашения" : "Failed to fetch"} };
             }
             if (name === "create_wishlist_room") {
+              if (testState.holdRoomCreation) await new Promise(resolve => { testState.releaseRoomCreation = resolve; });
               testState.roomId = "ourwishlist-test-room";
               return { data: [{ room_id: testState.roomId, invite_code: "WISH123456" }], error: null };
             }
@@ -548,6 +550,7 @@ async function noHorizontalOverflow(page) {
 
 runNavigationScenarios({test,expect,installSafeAppMocks,noHorizontalOverflow});
 runSectionMotion({test,expect,installSafeAppMocks});
+runRedesignJourney({test,expect,installSafeAppMocks});
 
 test("support sends through the bot and keeps the message when changing sections", async ({ browser, browserName }, testInfo) => {
   const { context, page } = await newMobilePage(browser, browserName, 320);
@@ -558,9 +561,8 @@ test("support sends through the bot and keeps the message when changing sections
       const drawer = button.closest("#appSidebar");
       const decorative = drawer.querySelector(".sidebar-bottom");
       if (drawer.closest("#react-root")) {
-        return drawer.lastElementChild === decorative &&
-          Boolean(button.compareDocumentPosition(decorative) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-          Boolean(drawer.querySelector(".sidebar-utilities").compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return drawer.lastElementChild.classList.contains("sidebar-utilities") &&
+          drawer.lastElementChild.contains(button) && [...drawer.querySelectorAll("button")].at(-1) === button;
       }
       return drawer.lastElementChild.contains(button) &&
         Boolean(decorative.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -1573,9 +1575,16 @@ for (const width of [320, 1280]) {
       await expect(trigger).toBeHidden();
       const formBox = await composer.boundingBox();
       const shiftedWishBox = await firstWish.boundingBox();
-      expect(formBox.x).toBeCloseTo(titleBox.x, 0);
-      expect(formBox.x + formBox.width).toBeCloseTo(sectionBox.x + sectionBox.width, 0);
-      expect(formBox.y + formBox.height).toBeLessThanOrEqual(shiftedWishBox.y + 1);
+      if (mobile) {
+        expect(await composer.evaluate(el => el.matches(":modal"))).toBe(true);
+        expect(formBox.x).toBeCloseTo(0,0);
+        expect(formBox.width).toBeCloseTo(width,0);
+        expect(formBox.y + formBox.height).toBeCloseTo(await page.evaluate(() => innerHeight),0);
+      } else {
+        expect(formBox.x).toBeCloseTo(titleBox.x, 0);
+        expect(formBox.x + formBox.width).toBeCloseTo(sectionBox.x + sectionBox.width, 0);
+        expect(formBox.y + formBox.height).toBeLessThanOrEqual(shiftedWishBox.y + 1);
+      }
       await page.locator("#closeAddWishComposer").click();
       await expect(trigger).toBeFocused();
     } finally { await mobile?.context.close(); }
@@ -1675,9 +1684,13 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await expect(page.locator("#onboardingDescription")).toContainText("галочку слева от желания");
   await screenshot(page, testInfo, "first-run-onboarding-progress-step.png");
 
+  await expect(page.locator("#onboardingNext")).toHaveText("Подключить список");
   await page.locator("#onboardingNext").click();
   await expect(tour).toBeHidden();
-  await expect(page.locator("#viewWishes")).toBeVisible();
+  await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect(page.locator("#connectionHeading")).toBeFocused();
+  expect(await page.evaluate(()=>window.__supabaseMockCalls.some(c=>c.type==="rpc" &&
+    ["create_wishlist_room","join_wishlist_room"].includes(c.name)))).toBe(false);
   await expect(page.locator("body")).not.toHaveClass(/onboarding-active/);
   expect(await page.evaluate(() => localStorage.getItem("our-wishlist-onboarding-v1"))).toBe("completed");
 
@@ -1686,6 +1699,7 @@ test("first-run onboarding guides the user, persists completion and can be repla
   await expect(tour).toBeHidden();
   await page.locator("#addWishToggle").click();
   await expect(page.locator("#wishPriorityInput")).toBeVisible();
+  await page.locator("#closeAddWishComposer").click();
   await page.locator("#sidebarToggle").click();
   await expect(page.locator("#onboardingReplay")).toBeVisible();
   await page.locator("#onboardingReplay").click();
@@ -1694,7 +1708,7 @@ test("first-run onboarding guides the user, persists completion and can be repla
   for (let step = 0; step < 3; step++) {
     await page.locator("#onboardingNext").click();
   }
-  await expect(page.locator("#onboardingDescription")).toContainText("Выберите приоритет в открытой форме");
+  await expect(page.locator("#onboardingDescription")).toContainText("Приоритет можно выбрать при добавлении");
   await page.locator("#onboardingSkip").click();
   await expect(tour).toBeHidden();
 });
@@ -2123,8 +2137,8 @@ test("light theme secondary labels maintain WCAG AA text contrast", async ({ bro
     await expect(page.locator("#appSidebar")).not.toHaveAttribute("aria-hidden", "true");
     const sidebar = await inspect([
       ["sidebar utility", ".sidebar-utility-copy small"],
-      ["sidebar footer heading", ".sidebar-bottom-copy small"],
-      ["sidebar footer text", ".sidebar-bottom-copy > span"],
+      ["sidebar count", "#sidebarWishCount"],
+      ["sidebar support", "#appSidebar [data-view=support] strong"],
       ["sidebar label", ".sidebar-label"]
     ]);
     await page.locator("#sidebarBackdrop").click({ position: { x: 388, y: 420 } });
@@ -2356,7 +2370,14 @@ test("Дуэт: totals, important and recent wishes link to the current list", a
     expect(await recentCard.evaluate(el => getComputedStyle(el, "::before").borderTopWidth)).toBe("2px");
     const [importantBox, recentBox] = await Promise.all([important.boundingBox(), recent.boundingBox()]);
     expect(recentBox.y).toBeGreaterThan(importantBox.y + importantBox.height);
-    expect(recentBox.width).toBeGreaterThan(importantBox.width);
+    const homeBox = await page.locator(".duet-home").boundingBox();
+    // Both vertical groups now use the same full-width tap target; important
+    // wishes are no longer half-width carousel cards.
+    for (const box of [importantBox, recentBox]) {
+      expect(Math.abs(box.x - homeBox.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.width - homeBox.width)).toBeLessThanOrEqual(1);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
     for (const preview of [important, recent]) {
       await expect(preview).toHaveCSS("white-space", "normal");
       expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -2946,6 +2967,77 @@ test("mobile drawer accepts the first tap after an edge swipe and keeps keyboard
   } finally { await context.close(); }
 });
 
+for (const modalSelector of [true,false]) test("mobile edge swipe leaves native wishlist modals and their focus intact" +
+    (modalSelector ? "" : " without :modal selector support"), async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "CDP delivers real browser touch input");
+  const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,colorScheme:"light"});
+  try {
+    const page = await context.newPage();
+    if (!modalSelector) await page.addInitScript(() => {
+      // Emulate the older WebView capability for this controller's selector.
+      // Keep native dialog APIs working; the other form integrations have their own tests.
+      const supports = CSS.supports.bind(CSS), query = Document.prototype.querySelector;
+      CSS.supports = (...args) => args[0] === "selector(:modal)" ? false : supports(...args);
+      Document.prototype.querySelector = function(selector) {
+        if (selector.includes(":modal")) throw new DOMException("Unsupported selector","SyntaxError");
+        return query.call(this,selector);
+      };
+    });
+    await installSafeAppMocks(page);
+    await page.emulateMedia({ reducedMotion:"reduce" });
+    await createConnectedRoom(page);
+    const shell = page.locator("#appShell"), main = shell.locator(".app-main");
+    const drawer = page.locator("#sidebarToggle"), trigger = page.locator("#addWishToggle");
+    const composer = page.locator("#addWishComposer"), title = page.locator("#wishInput");
+    const cdp = await context.newCDPSession(page);
+    async function edgeSwipe(y) {
+      const touch = x => [{x,y,id:1}];
+      await cdp.send("Input.dispatchTouchEvent", {type:"touchStart",touchPoints:touch(6)});
+      for(const x of [33,60,87,114,140])
+        await cdp.send("Input.dispatchTouchEvent", {type:"touchMove",touchPoints:touch(x)});
+      await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+    }
+    await trigger.tap();
+    await expect(composer).toHaveAttribute("open","");
+    await expect.poll(()=>composer.evaluate(el=>el.matches(":modal"))).toBe(true);
+    await title.fill("Не терять черновик");
+    const sheet=await composer.boundingBox();
+    const sheetY=Math.ceil(sheet.y+20);
+    const hit=await page.evaluate(y=>document.elementFromPoint(6,y)?.closest("dialog")?.id,sheetY);
+    expect(hit).toBe("addWishComposer");
+    await edgeSwipe(sheetY);
+    await expect(composer).toHaveAttribute("open","");
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await expect(main).not.toHaveAttribute("inert","");
+    await expect(title).toHaveValue("Не терять черновик");
+    // A programmatic click must obey the same focus boundary as a gesture.
+    await drawer.evaluate(button=>button.click());
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await page.locator("#closeAddWishComposer").tap();
+    await expect(composer).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await edgeSwipe(365);
+    await expect(shell).toHaveClass(/sidebar-open/);
+    const bin=page.locator('#appSidebar [data-shortcut="trash"]');
+    await expect(bin).toBeVisible();
+    await bin.tap();
+    const trash=page.locator(".wish-trash-dialog");
+    await expect.poll(()=>trash.evaluate(el=>el.matches(":modal"))).toBe(true);
+    const trashBox=await trash.boundingBox();
+    await edgeSwipe(Math.ceil(trashBox.y+20));
+    await expect(trash).toHaveAttribute("open","");
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await expect(main).not.toHaveAttribute("inert","");
+    await trash.getByRole("button",{name:"Закрыть",exact:true}).tap();
+    await expect(trash).toBeHidden();
+    await edgeSwipe(365);
+    await expect(shell).toHaveClass(/sidebar-open/);
+    await page.touchscreen.tap(385,365);
+    await expect(shell).not.toHaveClass(/sidebar-open/);
+    await expect(drawer).toBeFocused();
+  } finally { await context.close(); }
+});
+
 test("Escape returns focus to the wish actions trigger", async ({ browser, browserName }) => {
   const { context, page } = await newMobilePage(browser, browserName, 390);
   try {
@@ -3518,11 +3610,15 @@ test("Duet: explicit start creates once; no fabricated member, optional invite, 
   await expect(home.locator(".home-participant")).toHaveCount(0);
   const creations = () => page.evaluate(() => window.__supabaseMockCalls.filter(c => c.type === "rpc" && c.name === "create_wishlist_room").length);
   expect(await creations()).toBe(0);
+  await page.evaluate(() => { window.__ourWishlistTestState.holdRoomCreation = true; });
   await home.getByRole("button", { name: "Создать список", exact: true }).click();
   await expect(page.locator("#viewConnection")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => typeof window.__ourWishlistTestState.releaseRoomCreation)).toBe("function");
   await expect(page.locator("#connectionHeading")).toBeFocused();
   expect(await creations()).toBe(1);
+  await page.evaluate(() => window.__ourWishlistTestState.releaseRoomCreation());
   await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+  await expect(page.locator("#shareInviteButton")).toBeFocused();
   await page.locator("#sidebarToggle").click();
   await page.locator('.sidebar-link[data-view="wishes"]').click();
   await expect(page.locator("#homeParticipantList .home-participant")).toHaveCount(1);
@@ -3753,7 +3849,10 @@ test("Telegram keyboard burst keeps an optional price in sight and restores the 
   await page.locator("#wishUrlToggle").click();
   await price.fill("1200");
   await expect(price).toBeFocused();
-  await price.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-510,behavior:"instant"}));
+  await price.evaluate(el=>{
+    const scroller = el.closest("#addWishComposer:modal") || window;
+    scroller.scrollBy({top:el.getBoundingClientRect().top-510,behavior:"instant"});
+  });
   const rect=await price.boundingBox();
   expect(rect.y).toBeGreaterThan(480);
   expect(rect.y+rect.height).toBeLessThan(742);
@@ -4483,7 +4582,7 @@ if(process.env.OWL_PLANS_FIXTURE==="1") test.describe("plans rollout",()=>{
 if(process.env.OWL_TRASH_FIXTURE==="1")runTrashScenarios(test,expect,installSafeAppMocks);
 
 for (const width of [320, 390, 1280]) {
-  test(`home wish shelf at ${width}px has bounded overflow, full names and exact targets`, async ({page, browserName}, info) => {
+  test(`home wish groups at ${width}px have full-width rows, full names and exact targets`, async ({page, browserName}, info) => {
     await page.setViewportSize({width, height:844});
     await page.emulateMedia({reducedMotion:"reduce"});
     await installSafeAppMocks(page, {simulateSavedCurrentRoom:true, expectedConnected:true, simulateCanonicalProfiles:true});
@@ -4552,12 +4651,60 @@ for (const width of [320, 390, 1280]) {
         status.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
         const r=status.getBoundingClientRect();
         const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-        return hit?.closest("button[data-wish-id]")===status.parentElement.querySelector("button");
+        return hit?.closest("button[data-wish-id]")===status.closest("button");
       });
       expect(statusHit).toBe(true);
       await expect(page.locator("#progressTrack")).toHaveCSS("height","3px");
-      const {clientWidth,scrollWidth}=await page.locator("#homePriorityGroup").evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
-      if(width===320) expect(scrollWidth).toBeGreaterThan(clientWidth); else expect(scrollWidth).toBe(clientWidth);
+      const priorityGroup=page.locator("#homePriorityGroup");
+      async function expectCompactPriorityRows() {
+        const {clientWidth,scrollWidth}=await priorityGroup.evaluate(el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
+        expect(scrollWidth).toBe(clientWidth);
+        const rowBoxes=await priorityGroup.locator("button").evaluateAll(rows=>rows.map(row=>{
+          const box=row.getBoundingClientRect();
+          function measureText(selector) {
+            const node=row.querySelector(selector), bounds=node.getBoundingClientRect(), style=getComputedStyle(node);
+            const range=document.createRange();
+            range.selectNodeContents(node);
+            const fragments=[...range.getClientRects()].filter(rect=>rect.width>0);
+            return {
+              lines:new Set(fragments.map(rect=>Math.round(rect.top))).size,
+              lineHeight:parseFloat(style.lineHeight), fontSize:parseFloat(style.fontSize),
+              visible:fragments.length>0 && fragments.every(rect=>
+                rect.left>=bounds.left-1 && rect.right<=bounds.right+1 &&
+                rect.top>=box.top-1 && rect.bottom<=box.bottom+1) &&
+                node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1
+            };
+          }
+          return {...box.toJSON(),title:measureText(".duet-preview-title"),meta:measureText(".duet-preview-meta")};
+        }));
+        expect(rowBoxes).toHaveLength(2);
+        for(const row of rowBoxes) {
+          expect(row.width).toBeGreaterThanOrEqual(clientWidth-1);
+          expect(row.height).toBeGreaterThanOrEqual(44);
+          expect(row.title.fontSize).toBe(16);
+          expect(row.meta.fontSize).toBe(12);
+          expect(row.title.visible && row.meta.visible).toBe(true);
+          // Compactness is relative to actual rendered lines, not one font's
+          // metrics. The visible text may wrap, but extra vertical chrome may
+          // not exceed 22px (18px padding + 2px gap + 2px rounding).
+          const textHeight=row.title.lines*row.title.lineHeight+row.meta.lines*row.meta.lineHeight;
+          expect(row.height).toBeLessThanOrEqual(Math.max(44,textHeight+22));
+        }
+        // The genuinely short second example must still be a compact row.
+        expect(rowBoxes[1].title.lines).toBe(1);
+        expect(rowBoxes[1].meta.lines).toBe(1);
+        expect(rowBoxes[1].height).toBeLessThanOrEqual(64);
+        expect(rowBoxes[1].top).toBeGreaterThanOrEqual(rowBoxes[0].bottom-1);
+      }
+      await expectCompactPriorityRows();
+      if(width===320) {
+        // Wider system fallback glyphs can require two lines even at 16px.
+        // Exercise that layout without changing the shipped type scale.
+        await priorityGroup.evaluate(el=>el.style.setProperty("--duet-font-ui","DejaVu Sans, monospace"));
+        try { await expectCompactPriorityRows(); }
+        finally { await priorityGroup.evaluate(el=>el.style.removeProperty("--duet-font-ui")); }
+      }
+      await expect(shelf.locator(".duet-cover")).toHaveCount(0);
       await noHorizontalOverflow(page);
       const rect=await buttons.nth(1).boundingBox();
       expect(rect.height).toBeGreaterThanOrEqual(44);
@@ -4589,7 +4736,7 @@ for (const width of [320, 390, 1280]) {
       // Chromium can present one frame at the old text size after the root style changes.
       const title = shelf.locator(".duet-preview-title").first();
       await expect.poll(() => title.evaluate(el => parseFloat(getComputedStyle(el).fontSize)), {
-        message: "the first postcard title scales to at least 32px at 200% root text size",
+        message: "the first priority title scales to at least 32px at 200% root text size",
       }).toBeGreaterThanOrEqual(32);
       await expect(shelf.locator(".duet-preview-meta").first()).toHaveCSS("font-size","24px");
       await expect(page.locator(".duet-intro h1")).toHaveCSS("font-size","44px");
@@ -4603,6 +4750,10 @@ for (const width of [320, 390, 1280]) {
       await noHorizontalOverflow(page);
     }
     await buttons.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(buttons.nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(buttons.first()).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect(buttons.nth(1)).toBeFocused();
     await page.keyboard.press("Tab");
@@ -4654,7 +4805,7 @@ test("home postcards keep ordinary wishes in recents and stay bounded with 100 r
   await noHorizontalOverflow(page);
 });
 
-test("native swipe scrolls the home wish shelf without opening the drawer", async({browser,browserName})=>{
+test("native vertical swipe over home priorities scrolls the page without activating a wish or the drawer", async({browser,browserName})=>{
   test.skip(browserName!=="chromium","Native touch input in this test uses CDP");
   const {context,page}=await newMobilePage(browser,browserName,320);
   try {
@@ -4667,17 +4818,15 @@ test("native swipe scrolls the home wish shelf without opening the drawer", asyn
     const shelf=page.locator("#homePriorityGroup"), shell=page.locator("#appShell");
     await shelf.scrollIntoViewIfNeeded();
     const box=await shelf.boundingBox(), client=await context.newCDPSession(page);
-    const y=box.y+Math.min(50,box.height/2);
-    async function drag(from,to){
-      await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:from,y,id:1}]});
-      for(let step=1;step<=8;step++)await client.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:from+(to-from)*step/8,y,id:1}]});
-      await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-    }
-    await drag(box.x+box.width-10,box.x+25);
-    await expect.poll(()=>shelf.evaluate(el=>el.scrollLeft)).toBeGreaterThan(20);
-    const previous=await shelf.evaluate(el=>el.scrollLeft);
-    await drag(box.x+10,box.x+box.width-20);
-    await expect.poll(()=>shelf.evaluate(el=>el.scrollLeft)).toBeLessThan(previous-10);
+    const x=box.x+box.width/2, y=box.y+Math.min(50,box.height/2);
+    const before=await page.evaluate(()=>window.scrollY);
+    await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:1}]});
+    for(let step=1;step<=8;step++) await client.send("Input.dispatchTouchEvent",{
+      type:"touchMove",touchPoints:[{x,y:y-12*step,id:1}]
+    });
+    await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(before+20);
+    await noHorizontalOverflow(page);
     await expect(shell).not.toHaveClass(/sidebar-open/);
     await expect(page.locator("#wishList [data-preview-target]")).toHaveCount(0);
   } finally {await context.close();}

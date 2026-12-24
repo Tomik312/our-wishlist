@@ -9,6 +9,6 @@ let ports:Ports|null=null;
 export const bindTrash=(p:Ports)=>{ports=p;};
 export const trash = new TrashController({
   context:()=>ports?.context()??{room:null,session:0},
-  rpc:(n,a)=>ports!.rpc(n,a),id:()=>ports!.id(),sync:()=>ports!.sync()
+  rpc:(n,a)=>ports!.rpc(n,a),id:()=>ports!.id(),sync:id=>ports!.sync(id)
 });
 export const useTrashAvailable=()=>useSyncExternalStore(trash.subscribe,()=>trash.state().available);

@@ -1,13 +1,16 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { navigationProps, screenProps, useScreen } from "../navigation";
 import { runRoomAction, updateRoomUi, useRoomUi } from "../room-ui";
 import { buildInviteMessage, readInviteEntry } from "../room-invite";
 import { useOffline } from "../experience";
+import { openWishComposer } from "../open-wish-composer";
 import { DuetIcon } from "./DuetIcon";
 
 export function ConnectionScreen() {
   const screen = useScreen(), ui = useRoomUi(), offline = useOffline();
   const input = useRef<HTMLInputElement>(null);
+  const entryActions = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<"create" | "join" | null>(null);
   const [entryError, setEntryError] = useState("");
   const busy = ui.disabled || offline;
   const inviteBusy = ui.disabled || ui.copying || ui.sharing;
@@ -15,6 +18,29 @@ export function ConnectionScreen() {
   const manual = ui.inviteOutcome === "manual-code" || ui.inviteOutcome === "manual-invite";
   const copied = ui.inviteOutcome === "copied-code" ? "Код скопирован." :
     ui.inviteOutcome === "copied-invite" ? "Приглашение скопировано. Вставь его в чат с партнёром." : "";
+  // The initiating Create/Join control disappears on success. Transfer focus
+  // only for that explicit action, never on a background restore or view change.
+  useLayoutEffect(() => {
+    if (screen !== "connection") { pendingFocus.current = null; return; }
+    if (ui.creating || ui.joining) {
+      pendingFocus.current = ui.creating ? "create" : "join";
+      return;
+    }
+    const action = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!action || !ui.connected || ui.disabled || document.querySelector(".app-main")?.hasAttribute("inert") ||
+        document.getElementById("appShell")?.hasAttribute("inert")) return;
+    const active = document.activeElement;
+    if (active !== document.body && active?.id !== "connectionHeading" && !entryActions.current?.contains(active)) return;
+    const target = document.getElementById(action === "create" && ui.code ? "shareInviteButton" : "openWishesFromConnection");
+    target?.focus();
+  }, [screen, ui.creating, ui.joining, ui.connected, ui.disabled, ui.code]);
+
+  function addOwnWish() {
+    navigationProps("wishes", screen).onClick();
+    openWishComposer(document.getElementById("addWishDisclosure") as HTMLDetailsElement | null);
+  }
+
   function clearEntryError() {
     setEntryError("");
     if (ui.actionError?.action === "join") updateRoomUi({ actionError:null });
@@ -46,11 +72,16 @@ export function ConnectionScreen() {
           ? ui.connected ? "Ты остаёшься в списке. Когда интернет вернётся, список обновится."
                          : "Для подключения нужен интернет. Пока можно ввести код приглашения."
           : ui.hint}</p>
-        {ui.connected && <button className="duet-access-button duet-access-primary duet-open-list" type="button" disabled={ui.disabled}
-          onClick={navigationProps("wishes",screen).onClick}>Перейти к желаниям<DuetIcon name="arrow" size={16} /></button>}
+        {ui.connected && <>
+          <button className="duet-access-button duet-access-primary duet-open-list" id="openWishesFromConnection" type="button" disabled={ui.disabled}
+            onClick={navigationProps("wishes",screen).onClick}>Перейти к желаниям<DuetIcon name="arrow" size={16} /></button>
+          <button className="duet-access-button duet-access-add" type="button" disabled={ui.disabled} onClick={addOwnWish}>
+            <DuetIcon name="plus" size={18}/><span>Добавить своё желание</span>
+          </button>
+        </>}
       </div>
 
-      <div className="duet-access-section duet-access-start" id="connectionActions" hidden={ui.connected}>
+      <div className="duet-access-section duet-access-start" id="connectionActions" ref={entryActions} hidden={ui.connected}>
         <button className="duet-access-button duet-access-primary" id="createRoomButton" type="button" disabled={busy}
           onClick={() => {clearEntryError();runRoomAction("create");}}><DuetIcon name="plus" size={17} /><span>{ui.creating ? "Создаём список…" : "Создать общий список"}</span></button>
         {ui.actionError?.action === "create" && <p className="duet-access-feedback" role="alert">{ui.actionError.message}</p>}
@@ -99,7 +130,7 @@ export function ConnectionScreen() {
           <button className="duet-access-button duet-invite-share-action" id="shareInviteButton" type="button" disabled={inviteBusy}
             onClick={() => runRoomAction("share")}><DuetIcon name="share" size={20} /><span>{ui.sharing ? "Открываем…" : "Поделиться приглашением"}</span><DuetIcon name="chevron" size={16} /></button>
         </div>
-        <p className="duet-access-caption">В приглашении будут ссылка на бота и код списка.</p>
+        <p className="duet-access-caption">Отправь приглашение партнёру: в нём ссылка на бота и код доступа к общему списку.</p>
         <p className="duet-access-feedback" role="status" aria-live="polite" aria-atomic="true">{manual
           ? "Автокопирование недоступно. Скопируй текст ниже вручную." : copied}</p>
         {manual && <label className="duet-manual-label">{ui.inviteOutcome === "manual-invite" ? "Текст приглашения" : "Код для копирования"}

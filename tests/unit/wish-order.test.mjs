@@ -76,3 +76,23 @@ test("sorting a snapshot and choosing postcards parses each row timestamp at mos
     assert.equal(calls, 1);
   } finally { Date.parse = parse; }
 });
+
+test("bounded dashboard previews match a full stable sort for mixed, oldest and newest input", () => {
+  const mixed = Array.from({length: 131}, (_, i) => wish(String(i),
+    new Date(1700000000000 + (i*397 % 137)*11).toISOString(), 1+i%3, i%7===0));
+  const order = (a,b) => compareWishes(a,b,"newest");
+  const descending = mixed.toSorted(order);
+  for (const input of [mixed, descending, descending.toReversed()]) {
+    for (let size = 0; size <= input.length; size++) {
+      const subset = input.slice(0,size);
+      const full = subset.toSorted(order);
+      const featured = full.filter(w => !w.done && w.priority===3).slice(0,2);
+      const recent = full.filter(w => !featured.includes(w)).slice(0,2);
+      const result = summarizeWishes(subset);
+      assert.deepEqual(result.featured, featured);
+      assert.deepEqual(result.recent, recent);
+      assert.equal(result.completed, subset.filter(w=>w.done).length);
+      assert.equal(result.total, subset.length);
+    }
+  }
+});

@@ -56,6 +56,10 @@ html[data-theme] #viewConnection .connection-members {
   overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
 }
 #viewConnection .duet-access-button.duet-open-list { width: 100%; margin-top: 10px; }
+#viewConnection .duet-access-button.duet-access-add {
+  min-height: 44px; margin: 0; padding: 6px 12px;
+  color: var(--duet-ink); background: transparent;
+}
 #viewConnection .duet-access-button > svg { flex: none; }
 #viewConnection .duet-access-button > span { min-width: 0; }
 #viewConnection .duet-access-button:disabled { opacity: .58; cursor: default; }

@@ -37,14 +37,15 @@ type WishChange =
 
 function normalizeRow(row: WishRow, fallbackCreatedAt: string | null = null, withCategory = true, withPlans=true, withPrice=true): SyncedWish {
   const priority = Number(row.priority);
-  return {
-    ...(!withPlans || row.planned_for === undefined ? {} : {planned_for:row.planned_for}),
-    ...(!withPrice || row.estimated_price_kopecks === undefined ? {} : {estimated_price_kopecks:row.estimated_price_kopecks}),
-    ...(!withCategory || row.category_id === undefined ? {} : { category_id: row.category_id }),
+  const wish: SyncedWish = {
     id: row.id, text: row.text, done: Boolean(row.done), url: row.url || null,
     description: row.description || "", priority: priority === 1 || priority === 3 ? priority : 2,
     created_at: row.created_at || fallbackCreatedAt
   };
+  if (withPlans && row.planned_for !== undefined) wish.planned_for = row.planned_for;
+  if (withPrice && row.estimated_price_kopecks !== undefined) wish.estimated_price_kopecks = row.estimated_price_kopecks;
+  if (withCategory && row.category_id !== undefined) wish.category_id = row.category_id;
+  return wish;
 }
 
 export function readWishSnapshot(rows: readonly WishRow[] | null, excludedIds: ReadonlySet<string>): SyncedWish[] {

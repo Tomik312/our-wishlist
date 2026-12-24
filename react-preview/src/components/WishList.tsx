@@ -178,6 +178,7 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
   const url = normalizeWishUrl(rawUrl) || "";
   const wish = { id, text, description, done, priority: level, category_id, planned_for, estimated_price_kopecks };
   const formattedPrice = withPrices ? formatWishPrice(estimated_price_kopecks) : "";
+  const priceNote = formattedPrice ? <span className="wish-price-note">≈ {formattedPrice}</span> : null;
   const priority = priorityOptions.find(option => option.value === Number(wish.priority)) ?? priorityOptions[1];
   const label = wish.done ? "Снять отметку выполнения" : "Отметить выполненным";
   return <article className={["wish", wish.done && "done", editing && "is-editing"].filter(Boolean).join(" ")}
@@ -197,10 +198,12 @@ const WishRow = memo(function WishRow({ id, text, description, done, priority: l
             <DuetIcon name={wish.done ? "check" : priority.icon} size={13} />{wish.done ? "Исполнено" : priority.label}</span>
           {withCategories && normalizeCategory(wish.category_id) && <span className="wish-category-tag">{categoryLabel(wish.category_id)}</span>}
           {withPlans && isPlanDay(planned_for) && <time className="wish-plan-date" dateTime={planned_for}>План: {formatDay(planned_for)}</time>}
-          {formattedPrice && <span className="wish-price-note">≈ {formattedPrice}</span>}
-          {url && <a className="wish-link" href={url} target="_blank" rel="noopener noreferrer"
-            aria-label={"Открыть ссылку для желания: " + wish.text}
-            onClick={event => actions.openLink(event, url)}>Открыть ссылку <DuetIcon name="external" size={14} /></a>}
+          {url ? <div className="wish-link-row">
+            <a className="wish-link" href={url} target="_blank" rel="noopener noreferrer"
+              aria-label={"Открыть ссылку для желания: " + wish.text}
+              onClick={event => actions.openLink(event, url)}>Открыть ссылку <DuetIcon name="external" size={14} /></a>
+            {priceNote}
+          </div> : priceNote}
         </div>
         <WishMenu key={wish.done ? "done" : "active"} wish={wish} priority={priority.value} pending={pending} actions={actions} />
       </>}

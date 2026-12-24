@@ -1,5 +1,5 @@
 /* One editing surface. No outer card inside a wish card, and the submit action never steals title width. */
-#viewWishes #addWishComposer {padding:8px 0 12px;width:100%;max-width:100%;margin-inline:0;box-sizing:border-box;}
+#viewWishes #addWishComposer {position:static;color:var(--duet-fg);padding:8px 0 12px;width:100%;max-width:100%;margin-inline:0;box-sizing:border-box;}
 #viewWishes #addWishComposer .wish-form-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px;min-height:44px;}
 #viewWishes #addWishComposer .duet-composer-heading,#viewWishes #wishList .wish-edit-heading {margin:0;color:var(--duet-fg);font-size:20px;line-height:1.2;letter-spacing:-.03em;font-weight:650;}
 #viewWishes #addWishComposer .wish-form-heading .add-wish-close {position:static;min-width:44px;min-height:44px;width:44px;height:44px;margin:0;padding:0;}
@@ -11,7 +11,7 @@
 #viewWishes #addWishComposer #wishDescriptionInput,#viewWishes #wishList .wish-edit-description-input {box-sizing:border-box;width:100%;height:59px;min-height:59px;max-height:150px;padding:8px 12px;font-size:16px;line-height:1.35;resize:vertical;}
 /* Short composer: one unmistakable title, then a calm row per optional detail.
    Native pickers keep all three priorities and the platform date keyboard. */
-#viewWishes #addWishComposer .duet-composer-heading {font:500 clamp(24px, 5vw, 29px)/1.15 Georgia, "Times New Roman", serif;letter-spacing:-.025em;}
+#viewWishes #addWishComposer .duet-composer-heading {font:var(--duet-type-section);letter-spacing:-.025em;}
 #viewWishes #addWishComposer .wish-form-heading {margin-block-end:0;}
 #viewWishes #addWishComposer .wish-entry-intro {margin:0 0 12px;color:var(--duet-sub);font:400 14px/1.45 var(--duet-font-ui, system-ui);}
 
@@ -57,4 +57,35 @@
 #viewWishes #addWishComposer .wish-plan-field > label > span {display:none;}
 @media (max-width:640px) {
   #viewWishes #addWishComposer .wish-entry-actions .add-button {width:100%;}
+}
+
+
+#viewWishes #addWishComposer:not([open]) { display:none; }
+#viewWishes #addWishComposer[open] { display:block; }
+#viewWishes #addWishComposer .wish-sheet-status { display:none; }
+#viewWishes #addWishComposer[data-sheet-modal] .wish-sheet-status:not(:empty) {
+  display:block;margin:0;padding:8px 0;border-bottom:1px solid var(--duet-line);
+  color:var(--duet-ink);font:500 14px/1.35 var(--duet-font-ui);
+  max-height:calc(var(--sheet-height,100dvh) * .28);overflow-y:auto;
+}
+@media (max-width:760px) {
+  html[data-wish-sheet-modal] {overflow:hidden;}
+  html[data-wish-sheet-modal] #viewWishes #wishlistSection > #addWishDisclosure[open] {margin:0;}
+  #viewWishes #addWishComposer[data-sheet-modal] {
+    position:fixed;inset:auto 0 var(--sheet-lift,0px);display:block;margin:0 auto;
+    border:0;border-radius:20px 20px 0 0;max-width:42rem;max-height:calc(var(--sheet-height,100dvh) - max(12px,var(--our-safe-area-top,0px)));
+    padding:0 max(16px,var(--our-safe-area-right,0px)) max(12px,var(--our-safe-area-bottom,0px)) max(16px,var(--our-safe-area-left,0px));
+    background:var(--duet-surface)!important;overflow-y:auto;overscroll-behavior:contain;
+    scroll-padding-block:60px 12px;
+  }
+  #viewWishes #addWishComposer[data-sheet-modal]::backdrop {background:rgb(16 14 18 / .44);}
+  #viewWishes #addWishComposer[data-sheet-modal] .wish-sheet-header {
+    position:sticky;top:0;z-index:1;margin-bottom:4px;background:var(--duet-surface);
+  }
+  #viewWishes #addWishComposer[data-sheet-modal] .wish-form-heading {
+    min-height:54px;border-bottom:1px solid var(--duet-line);margin:0;
+  }
+  #viewWishes #addWishComposer[data-sheet-modal] :is(input,textarea,select) {scroll-margin-block:0;}
+  #viewWishes #addWishComposer[data-sheet-modal] .wish-entry-actions .add-button {border-radius:var(--duet-radius-control);}
+  #viewWishes #addWishComposer[data-sheet-modal] .wish-form-heading .add-wish-close {color:var(--duet-ink)!important;}
 }

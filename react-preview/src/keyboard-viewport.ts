@@ -1,3 +1,23 @@
+import { composerModalSelector } from "./open-wish-composer";
+
+// A native sheet has its own scrolling context. A focused control can be
+// clipped by its sticky header or a visual-only keyboard, even when WebKit
+// considers focus() complete. Reveal it without moving the underlying page.
+export function keepFocusedComposerFieldVisible(sheet: HTMLDialogElement) {
+  const field = document.activeElement;
+  const viewport = window.visualViewport;
+  if (!sheet.hasAttribute("data-sheet-modal") || (viewport?.scale ?? 1) !== 1 ||
+      !(field instanceof HTMLElement) || !field.matches("input:not([type=hidden]),textarea,select") || !sheet.contains(field)) return;
+  const bounds = sheet.getBoundingClientRect();
+  const rect = field.getBoundingClientRect();
+  if (!rect.height || !bounds.height) return;
+  const top = Math.max(bounds.top, sheet.querySelector(".wish-sheet-header")?.getBoundingClientRect().bottom ?? bounds.top) + 8;
+  const bottom = Math.min(bounds.bottom, (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight)) -
+    Math.max(8, parseFloat(getComputedStyle(sheet).paddingBottom) || 0);
+  const delta = rect.bottom > bottom ? rect.bottom - bottom : rect.top < top ? rect.top - top : 0;
+  if (Math.abs(delta) > 1) sheet.scrollBy({top:delta,behavior:"instant"});
+}
+
 // A soft keyboard can shrink only the visual viewport, leaving a focused field
 // behind the keyboard. Do not follow ordinary scrolling, rotation, or pinch zoom.
 export function keepFocusedWishFieldVisible(root: HTMLElement, header: HTMLElement | null) {
@@ -29,6 +49,12 @@ export function keepFocusedWishFieldVisible(root: HTMLElement, header: HTMLEleme
       pendingField = null;
       if (field !== document.activeElement || field.closest("[hidden], [inert]") || !field.isConnected) return;
       const rect = field.getBoundingClientRect();
+      // A native sheet scrolls independently; never move the list behind it.
+      const sheet = field.closest<HTMLDialogElement>(composerModalSelector);
+      if (sheet) {
+        keepFocusedComposerFieldVisible(sheet);
+        return;
+      }
       const top = viewport?.offsetTop ?? 0;
       const height = viewport?.height ?? window.innerHeight;
       if (!rect.height || rect.bottom < top || rect.top > top + before.height) return;

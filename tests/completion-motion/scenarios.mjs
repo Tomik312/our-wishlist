@@ -22,7 +22,19 @@ export function completionMotionScenarios({test,expect,installSafeAppMocks}){
         return ids;
       });
       const row=id=>page.locator(`#wishList .wish[data-wish-id="${id}"]`),check=id=>row(id).locator('.check-button');
-      await check(ids[0]).click();await expect(check(ids[0])).toHaveAttribute('aria-pressed','true');
+      // Hold the real pointer on the control: visual feedback must never shrink its hit area.
+      await check(ids[0]).scrollIntoViewIfNeeded();
+      const bounds=await check(ids[0]).boundingBox();
+      await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+      await page.mouse.down();
+      try {
+        await expect.poll(()=>check(ids[0]).evaluate(button=>button.matches(':active'))).toBe(true);
+        // Wait for the browser to finish any press transition before measuring.
+        await check(ids[0]).evaluate(async button=>{await Promise.all(button.getAnimations().map(a=>a.finished.catch(()=>{})));});
+        const held=await check(ids[0]).boundingBox();
+        expect(held.width).toBeGreaterThanOrEqual(44);expect(held.height).toBeGreaterThanOrEqual(44);
+      }finally{await page.mouse.up();}
+      await expect(check(ids[0])).toHaveAttribute('aria-pressed','true');
       await expect.poll(()=>page.evaluate(()=>window.__completionProof.haptic.length)).toBe(1);
       const proof=await page.evaluate(()=>window.__completionProof);
       console.log('actual completion: '+JSON.stringify(proof));
@@ -132,4 +144,34 @@ export function completionMotionScenarios({test,expect,installSafeAppMocks}){
     await preference('no-preference');
     expect(await snapshot()).toEqual({...steady,halo:'none'});
   });
+  test("priority motion moves only the affected title and never reruns for a reduced-motion user", async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+    await expect.poll(()=>page.evaluate(()=>window.__ourWishlistTestState.channelStatus)).toBe("SUBSCRIBED");
+    await page.evaluate(()=>{
+      const s=window.__ourWishlistTestState;
+      for (const [id,priority] of [["p-low",1],["p-normal",2]]) s.emitDatabaseChange("INSERT",s.addRemoteWish({id,text:id,priority}));
+      const animate=Element.prototype.animate;
+      window.__rowMoves=[];
+      Element.prototype.animate=function(...args){
+        const result=animate.apply(this,args);
+        if(this.matches("#wishList .wish-text")) window.__rowMoves.push([this.closest("article").dataset.wishId,args[0][0].transform]);
+        return result;
+      };
+    });
+    const row=page.locator('#wishList [data-wish-id="p-low"]');
+    await row.locator("summary").click();
+    await row.getByRole("button",{name:"Очень хочется",exact:true}).click();
+    await expect(row).toHaveAttribute("data-priority","3");
+    await expect(page.locator("#wishList .wish").first()).toHaveAttribute("data-wish-id","p-low");
+    expect(await page.evaluate(()=>window.__rowMoves)).toEqual([["p-low","translateY(18px)"]]);
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await row.locator("summary").click();
+    await row.getByRole("button",{name:"Когда-нибудь",exact:true}).click();
+    await expect(row).toHaveAttribute("data-priority","1");
+    await expect(page.locator("#wishList .wish").last()).toHaveAttribute("data-wish-id","p-low");
+    expect(await page.evaluate(()=>window.__rowMoves.length)).toBe(1);
+  });
+
 }
