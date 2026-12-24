@@ -3,6 +3,94 @@ import { join } from "node:path";
 
 // Use the shipping form with local transport fixtures, never a production account.
 export function runWishFormScenarios({ test, expect, installSafeAppMocks }) {
+  test("phone sheet protects its draft on backdrop, Escape and Telegram Back, inline on desktop", async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await installSafeAppMocks(page);
+    await page.evaluate(() => {
+      const callbacks = new Set();
+      window.Telegram.WebApp.BackButton = {
+        isVisible:false, show(){this.isVisible=true;}, hide(){this.isVisible=false;},
+        onClick(fn){callbacks.add(fn);}, offClick(fn){callbacks.delete(fn);},
+        press(){for (const fn of callbacks) fn();}, count(){return callbacks.size;}
+      };
+    });
+    const trigger=page.locator("#addWishToggle"), sheet=page.locator("#addWishComposer");
+    const title=page.locator("#wishInput");
+    for (const [i,close] of ["backdrop","escape","telegram"].entries()) {
+      await trigger.click();
+      await expect(sheet).toBeVisible();
+      await expect(title).toBeFocused();
+      await expect.poll(()=>sheet.evaluate(el=>el.matches(":modal"))).toBe(true);
+      await expect.poll(()=>page.evaluate(()=>window.Telegram.WebApp.BackButton.count())).toBe(1);
+      if (!i) await title.fill("Наше воскресенье");
+      else await expect(title).toHaveValue("Наше воскресенье");
+      if (close==="backdrop") {
+        const box=await sheet.boundingBox();
+        expect(box.y).toBeGreaterThan(2);
+        await page.mouse.click(10,box.y/2);
+      } else if (close==="escape") await title.press("Escape");
+      else await page.evaluate(()=>window.Telegram.WebApp.BackButton.press());
+      await expect(sheet).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect.poll(()=>page.evaluate(()=>window.Telegram.WebApp.BackButton.count())).toBe(0);
+    }
+    await trigger.click();
+    await page.setViewportSize({width:1200,height:840});
+    await expect.poll(()=>sheet.evaluate(el=>el.matches(":modal"))).toBe(false);
+    await expect(sheet).toBeVisible(); await expect(title).toHaveValue("Наше воскресенье");
+    await expect.poll(()=>page.evaluate(()=>window.Telegram.WebApp.BackButton.isVisible)).toBe(false);
+  });
+
+  for (const nativeDialog of [true,false]) {
+    test(`older phone without :modal selector and ${nativeDialog ? "with native dialog" : "with inline fallback"}`, async ({page}) => {
+      await page.setViewportSize({width:390,height:844});
+      await page.emulateMedia({reducedMotion:"reduce"});
+      const errors=[];
+      page.on("pageerror",error=>errors.push(error.message));
+      await page.addInitScript(native => {
+        for (const name of ["matches","closest"]) {
+          const method=Element.prototype[name];
+          Element.prototype[name]=function(selector,...args) {
+            if (selector.includes(":modal")) throw new DOMException("Unsupported selector","SyntaxError");
+            return method.call(this,selector,...args);
+          };
+        }
+        const supports=CSS.supports.bind(CSS);
+        CSS.supports=(...args)=>args.join("").includes(":modal") ? false : supports(...args);
+        if (!native) {
+          for (const method of ["showModal","show","close"]) Object.defineProperty(HTMLDialogElement.prototype,method,{value:undefined,configurable:true});
+        }
+      },nativeDialog);
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      const add=page.locator("#addWishToggle"), sheet=page.locator("#addWishComposer"), title=page.locator("#wishInput");
+      await add.click();
+      await expect(sheet).toBeVisible();
+      await expect(title).toBeFocused();
+      await expect.poll(()=>sheet.evaluate(el=>el.hasAttribute("data-sheet-modal"))).toBe(nativeDialog);
+      await title.fill("Старый WebView");
+      await page.locator("#wishUrlToggle").click();
+      const url=page.locator("#wishUrlInput");
+      await url.fill("https://example.com");
+      await page.setViewportSize({width:390,height:420});
+      await expect(url).toBeFocused();
+      if (nativeDialog) await expect.poll(()=>url.evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight)).toBe(true);
+      await page.locator("#closeAddWishComposer").click();
+      await expect(sheet).toBeHidden();
+      await expect(add).toBeFocused();
+      expect(await sheet.getAttribute("data-sheet-modal")).toBeNull();
+      expect(await page.locator("html").getAttribute("data-wish-sheet-modal")).toBeNull();
+      await page.setViewportSize({width:390,height:844});
+      await add.click();
+      await expect(title).toHaveValue("Старый WebView");
+      await expect(url).toHaveValue("https://example.com");
+      await page.locator("#addForm button[type=submit]").click();
+      await expect(sheet).toBeHidden();
+      await expect(page.locator("#wishList .wish").filter({hasText:"Старый WebView"})).toHaveCount(1);
+      expect(errors).toEqual([]);
+    });
+  }
+
   test("short composer: optional rows stay compact and populated link details return with the draft", async ({page}) => {
     await page.setViewportSize({width:320,height:740});
     await page.emulateMedia({reducedMotion:"reduce"});

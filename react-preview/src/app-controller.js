@@ -1,5 +1,6 @@
 import { openWishComposer } from "./open-wish-composer";
 import { indicateConfirmedWish } from "./completion-feedback";
+import { prepareWishShift } from "./wish-row-motion";
 import { retainWishCheckFocus } from "./wish-row-focus";
 import {trash,trashBuild,trashMovesEnabled,bindTrash} from "./trash-rollout";
 import { planBuild,hasPlans,setPlanAvailability } from "./plan-rollout";
@@ -91,8 +92,20 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         if (wasOpen && sidebarBreakpoint.matches && sidebarToggle) sidebarToggle.focus({ preventScroll: true });
       }
 
+      // Top-layer native sheets own input until they close. Never make their
+      // app-main ancestor inert or steal the sheet's focus with a drawer.
+      const modalSelector = window.CSS?.supports?.("selector(:modal)") === true;
+      function hasModalDialog() {
+        // Older Telegram WebViews support native dialog.showModal() but not
+        // :modal. In the mobile layout every open dialog is modal; on desktop
+        // the wish composer is the one inline (non-modal) dialog.
+        const selector = modalSelector ? "dialog:modal"
+          : sidebarBreakpoint.matches ? "dialog[open]" : "dialog[open]:not(#addWishComposer)";
+        return Boolean(document.querySelector(selector));
+      }
+
       function openAppSidebar() {
-        if (!appShell) return;
+        if (!appShell || hasModalDialog()) return;
         appShell.classList.add("sidebar-open");
         if (sidebarBackdrop) sidebarBackdrop.inert = false;
         if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "true");
@@ -148,7 +161,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       document.addEventListener("pointerdown", clearSuppressedSidebarClick, { capture: true, passive: true });
       document.addEventListener("touchstart", event => {
         clearSuppressedSidebarClick();
-        if (!sidebarBreakpoint.matches || !event.touches || event.touches.length !== 1) {
+        if (!sidebarBreakpoint.matches || hasModalDialog() || !event.touches || event.touches.length !== 1) {
           sidebarSwipeStart = null;
           return;
         }
@@ -164,6 +177,8 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
 
       document.addEventListener("touchmove", event => {
         if (!sidebarSwipeStart || !event.touches || event.touches.length !== 1) return;
+        // A modal can open after touchstart; cancel the candidate completely.
+        if (hasModalDialog()) { sidebarSwipeStart = null; return; }
         const touch = event.touches[0];
         const deltaX = touch.clientX - sidebarSwipeStart.x;
         const deltaY = touch.clientY - sidebarSwipeStart.y;
@@ -180,7 +195,7 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         }
         const start = sidebarSwipeStart;
         sidebarSwipeStart = null;
-        if (!sidebarBreakpoint.matches) return;
+        if (!sidebarBreakpoint.matches || hasModalDialog()) return;
         const touch = event.changedTouches[0];
         const deltaX = touch.clientX - start.x;
         const deltaY = touch.clientY - start.y;
@@ -410,7 +425,12 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
       });
       if (trashBuild) {
         bindTrash({context:()=>({room:roomId,session:roomSession}),id:createId,
-          rpc:(name,args)=>supabaseClient.rpc(name,args),sync:()=>loadRoomItems()});
+          rpc:(name,args)=>supabaseClient.rpc(name,args),sync:async removedId=>{
+            const session=roomSession;
+            const settle=removedId ? prepareWishShift(elements.list,removedId,"trash") : null;
+            try { return await loadRoomItems(); }
+            finally { settle?.(session===roomSession && !isAppInactive()); }
+          }});
         // No startup query. A deliberate action menu open only probes membership/capability.
         document.addEventListener("toggle",e=>{
           const el=e.target;
@@ -1755,8 +1775,10 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const session = roomSession;
         const notMatched = new Error("Приоритет уже изменился или желание недоступно. Проверь список.");
         pendingWishActions.add(id);
+        const settle = prepareWishShift(elements.list, id, "priority");
         wish.priority = nextPriority;
         render();
+        settle();
 
         try {
           let write = supabaseClient.from("wishlist_items").update({ priority: nextPriority })
@@ -2077,11 +2099,13 @@ import { readWishSnapshot, sameWishSnapshot, resolveWishChange } from "./wish-sy
         const session = roomSession;
         const wishIndex = wishes.findIndex(item => item.id === id);
         if (wishIndex === -1) return;
+        const settle = prepareWishShift(elements.list, id, "delete");
         const [removedWish] = wishes.splice(wishIndex, 1);
         pendingWishActions.add(id);
         pendingDeletes.set(id, session);
         listLoadSequence += 1;
         render();
+        settle();
         elements.list.setAttribute("aria-busy", "false");
 
         try {

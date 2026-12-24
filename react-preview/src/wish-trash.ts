@@ -2,7 +2,7 @@ import type { SyncedWish } from "./wish-sync";
 type Result = {data?: unknown; error?: {code?: string} | null};
 type Context = {room:string|null;session:number};
 type Ports = {context:()=>Context; rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<Result>;
-  id:()=>string;sync:()=>Promise<unknown>};
+  id:()=>string;sync:(confirmedRemovalId?:string)=>Promise<unknown>};
 type Entry={entry_id:string;title:string;deleted_at:string};
 export function trashSnapshot(row:SyncedWish) {
   return {text:row.text,description:row.description||null,url:row.url||null,done:row.done,
@@ -69,7 +69,7 @@ export class TrashController {
     if(this.refreshTimer!=null)return;
     this.refreshTimer=setTimeout(()=>{this.refreshTimer=null;if(this.s.panel==="list")void this.read(false);},100);
   }
-  private async reconcile(c:Context){if(!this.same(c))return;try{await this.ports.sync();}catch{if(this.same(c))this.set({notice:[this.s.notice,"Список обновится при подключении."].filter(Boolean).join(" ")});}}
+  private async reconcile(c:Context,confirmedRemovalId?:string){if(!this.same(c))return;try{await this.ports.sync(confirmedRemovalId);}catch{if(this.same(c))this.set({notice:[this.s.notice,"Список обновится при подключении."].filter(Boolean).join(" ")});}}
   async move(){
     const draft=this.s.draft,c=this.ports.context();
     if(this.s.panel!=="move"||!draft||this.s.busy||!c.room)return;
@@ -78,7 +78,7 @@ export class TrashController {
       if(!this.same(c))return;
       if(error||!["moved","restored","conflict","unavailable"].includes(String(data)))throw Error();
       this.close();this.set({undo:data==="moved"?draft.entry:null,notice:data==="moved"?"Желание в корзине":data==="restored"?"Желание уже восстановлено":data==="conflict"?"Желание изменилось. Проверь его перед перемещением.":"Желание или список недоступны."});
-      await this.reconcile(c);
+      await this.reconcile(c,data==="moved"?draft.id:undefined);
     }catch{if(this.same(c)){
       // The server might already have committed. Never create a second request token for this retry.
       if(this.s.draft===draft)this.set({error:"Ответ не получен. Проверь результат той же операции.",retry:true});

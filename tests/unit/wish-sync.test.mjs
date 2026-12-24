@@ -36,3 +36,24 @@ test("deletes only need the old ID and unresolved events request a fresh snapsho
     assert.deepEqual(resolveWishChange([], payload), { kind: "refresh" });
   }
 });
+
+test("optional wire values retain null and zero; missing or disabled fields stay absent", () => {
+  const values = { planned_for: null, estimated_price_kopecks: 0, category_id: null };
+  const full = { ...first, ...values };
+  for (const withCategory of [true, false]) for (const withPlans of [true, false]) {
+    for (const withPrice of [true, false]) {
+      const flags = { category_id: withCategory, planned_for: withPlans, estimated_price_kopecks: withPrice };
+      const change = resolveWishChange([], {eventType: "INSERT", new: full}, withCategory, withPlans, {withPrice});
+      assert.equal(change.kind, "append");
+      for (const [field, enabled] of Object.entries(flags)) {
+        assert.equal(Object.hasOwn(change.wish, field), enabled, field);
+        if (enabled) assert.equal(change.wish[field], values[field]);
+      }
+    }
+  }
+  const [present, absent] = readWishSnapshot([full, second], new Set());
+  for (const [field, value] of Object.entries(values)) {
+    assert.equal(present[field], value);
+    assert.equal(Object.hasOwn(absent, field), false);
+  }
+});

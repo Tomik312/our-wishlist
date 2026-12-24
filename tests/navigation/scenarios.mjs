@@ -54,15 +54,16 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
           });
           expect(layout.transitionProperties.every(property => property === "none")).toBe(true);
           expect(layout.thumbTransitionProperty).toBe("none");
-          expect(layout.groups.map(group => group.rows)).toEqual([3,2,1]);
+          expect(layout.groups.map(group => group.rows)).toEqual([4,1,3]);
           for (const group of layout.groups) {
             expect(group.radius).toBe("12px");
             expect(group.borders).toBe("0px");
             expect(group.background).toBe(group.surface);
           }
           expect(layout.settings).toEqual([["sidebar-row-group"],["sidebar-row-group"]]);
-          expect(layout.lines).toEqual(Array(3).fill(["1px", '""', "none"]));
+          expect(layout.lines).toEqual(Array(5).fill(["1px", '""', "none"]));
           expect(layout.labels).toEqual(["uppercase","uppercase","uppercase"]);
+          expect(layout.heights, "row heights").toHaveLength(8);
           expect(layout.heights.every(height => height >= 48 && height <= 56)).toBe(true);
           expect(layout.track).toBe("true");
           expect(Math.min(...layout.labelContrast)).toBeGreaterThanOrEqual(4.5);
@@ -104,6 +105,60 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
         await page.screenshot({path:info.outputPath(`support-${width}-dark.png`)});
         expect(await page.evaluate(()=>window.__supabaseMockCalls.some(c=>c.options?.body?.action==="support"))).toBe(false);
       } finally { await context.close(); }
+    });
+  }
+  for (const width of [320, 1280]) {
+    test(`drawer shortcuts reach working controls without writes at ${width}px`, async ({page}) => {
+      await page.setViewportSize({width,height:700});
+      await page.emulateMedia({reducedMotion:"reduce"});
+      await installSafeAppMocks(page);
+      const drawer=page.locator("#appSidebar"), toggle=page.locator("#sidebarToggle");
+      async function openDrawer() { if(width===320) await toggle.click(); }
+      async function target(key) { await openDrawer(); await drawer.locator(`[data-shortcut="${key}"]`).click(); }
+      await openDrawer();
+      for (const key of ["calendar","categories","trash"]) await expect(drawer.locator(`[data-shortcut="${key}"]`)).toHaveCount(0);
+      await drawer.locator('[data-view="connection"]').click();
+      await page.locator("#createRoomButton").click(); // Synthetic room via intercepted transport.
+      await expect(page.locator("#connectionStatus")).toHaveText("Подключено 💗");
+      const writes=()=>page.evaluate(()=>window.__ourWishlistTestState.wishWriteCount +
+        window.__supabaseMockCalls.filter(c=>c.type==="rpc" && /^(move_wish_to_trash|restore_trashed_wish)$/.test(c.name)).length);
+      const before=await writes();
+      await target("generator");
+      await expect(page.locator("#wishIdeaNext")).toBeFocused();
+      await expect(page.locator("#wishIdeaPreview")).toHaveText("");
+      await page.locator("#wishIdeaNext").click();
+      await expect(page.locator("#wishIdeaPreview")).not.toHaveText("");
+      await target("categories");
+      await expect(page.locator("#wishCategoryFilter")).toBeFocused();
+      await target("calendar");
+      await expect(page.locator("#sharedPlanHost summary")).toBeFocused();
+      await expect(page.getByRole("group",{name:"Повестка недели"})).toBeVisible();
+      await target("trash");
+      await expect(page.locator("dialog.wish-trash-dialog")).toBeVisible();
+      await page.getByRole("button",{name:"Закрыть",exact:true}).click();
+      await target("list");
+      await expect(page.locator("#wishListTitle")).toBeFocused();
+      await expect(page.locator("#wishFilter")).toHaveValue("all");
+      expect(await writes()).toBe(before);
+    });
+  }
+  for (const width of [320,1280]) {
+    test(`archive discovery waits for navigation intent at ${width}px`, async ({page}) => {
+      await page.setViewportSize({width,height:700});
+      await installSafeAppMocks(page,{simulateSavedCurrentRoom:true,expectedConnected:true});
+      const rail=page.locator("#appSidebar"), bin=rail.locator('[data-shortcut="trash"]');
+      const calls=()=>page.evaluate(()=>window.__supabaseMockCalls.filter(c=>c.type==="rpc" &&
+        ["wish_trash_available","list_wish_trash"].includes(c.name)).map(c=>c.name));
+      // Desktop onboarding has restored focus to Replay: this is not an archive intent.
+      expect(await calls()).toEqual([]);
+      await expect(bin).toHaveCount(0);
+      if(width===320) await page.locator("#sidebarToggle").click();
+      else await rail.locator('[data-view="connection"]').hover();
+      await expect(bin).toBeVisible();
+      expect(await calls()).toEqual(["wish_trash_available"]);
+      await bin.click();
+      await expect(page.locator("dialog.wish-trash-dialog")).toBeVisible();
+      expect(await calls()).toEqual(["wish_trash_available","list_wish_trash"]);
     });
   }
   test("mobile drawer keeps final actions reachable during Telegram viewport changes", async ({ browser, browserName, baseURL }, info) => {

@@ -18,7 +18,7 @@ html[data-theme] #viewWishes #wishList .wish:not(.is-editing) .wish-content {
   display:flex; flex-flow:row wrap; gap:3px 9px; align-items:baseline;
   align-self:center; min-width:0;
 }
-html[data-theme] #viewWishes #wishList .wish-content :is(.wish-text,.wish-description,.wish-link) {
+html[data-theme] #viewWishes #wishList .wish-content :is(.wish-text,.wish-description,.wish-link-row) {
   flex:0 0 100%; min-width:0; max-width:100%; overflow-wrap:anywhere;
 }
 html[data-theme] #viewWishes #wishList .wish-content .wish-text {
@@ -26,7 +26,7 @@ html[data-theme] #viewWishes #wishList .wish-content .wish-text {
   font:var(--duet-type-title); letter-spacing:-.01em;
 }
 html[data-theme] #viewWishes #wishList .wish-content .wish-description {
-  margin:0; font:400 .875rem/1.4 var(--duet-font-ui);
+  margin:0; color:var(--duet-sub); font:400 .875rem/1.4 var(--duet-font-ui);
 }
 html[data-theme] #viewWishes #wishList .wish-content :is(.wish-priority-badge,.wish-category-tag,.wish-plan-date,.wish-price-note) {
   flex:0 1 auto; margin:0; min-width:0; max-width:100%;
@@ -71,6 +71,12 @@ html[data-theme] #viewWishes #wishList .wish-content :is(.wish-priority-badge,.w
   border: 0; border-radius: 4px; background: transparent; color: var(--duet-ink);
   font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
 }
+/* The link and its estimate read as a single optional action row. On a
+   narrow screen or enlarged text the price wraps below, never over the link. */
+#viewWishes #wishList .wish-link-row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:0 10px;
+}
+#viewWishes #wishList .wish-link-row .wish-link { flex:0 1 auto; max-width:100%; min-width:0; }
 #wishlistSection :is(.wish-priority-badge,.wish-menu-item,.wish-link,.wish-more-button) svg { flex: none; }
 
 /* Native-style inset groups without an extra wrapper or card per wish.

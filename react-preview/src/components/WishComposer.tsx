@@ -1,4 +1,4 @@
-import { openWishComposer } from "../open-wish-composer";
+import { closeComposerSheet, composerPhone, openWishComposer, showComposerSheet } from "../open-wish-composer";
 import {useWishFormFeedback} from "./WishFormFeedback";
 import { usePlans } from "../plan-rollout";
 import { PlanField } from "./WishPlans";
@@ -11,12 +11,27 @@ import { createPortal } from "react-dom";
 import { useHomeRoomPhase } from "../room-ui";
 import { useScreen } from "../navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import { useExperience } from "../experience";
 import { DuetIcon } from "./DuetIcon";
 import { submitNewWish } from "../composer-transport";
+
+// Modal content is in the top layer; the regular document toast is inert there.
+function SheetStatus() {
+  const {toast, toastVisible} = useExperience();
+  return <p className="wish-sheet-status" role="status" aria-live="polite">{toastVisible ? toast : ""}</p>;
+}
+
+function isBackdrop(dialog: HTMLDialogElement, target: EventTarget, x: number, y: number) {
+  if (target !== dialog || !dialog.hasAttribute("data-sheet-modal")) return false;
+  const {left,right,top,bottom}=dialog.getBoundingClientRect();
+  return x < left || x > right || y < top || y > bottom;
+}
 
 export function WishComposer() {
   const feedback=useWishFormFeedback();
   const view = useRef<HTMLDetailsElement>(null);
+  const sheetRef = useRef<HTMLDialogElement>(null);
+  const backdropDown = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
@@ -70,8 +85,54 @@ export function WishComposer() {
 
   function handleToggle(event: SyntheticEvent<HTMLDetailsElement>) {
     if (event.target !== event.currentTarget) return;
-    setExpanded(event.currentTarget.open);
+    const details = event.currentTarget;
+    if (!details.open) closeComposerSheet(sheetRef.current);
+    setExpanded(details.open);
   }
+
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current, details = view.current;
+    if (!expanded || !sheet || !details) return;
+    if (screen !== "wishes") {
+      // The desktop editor stays inline, including its draft, when changing views.
+      if (sheet.hasAttribute("data-sheet-modal")) { closeComposerSheet(sheet); details.open = false; }
+      return;
+    }
+    const phone = matchMedia(composerPhone);
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      if (!sheet.hasAttribute("data-sheet-modal") || !viewport || viewport.scale !== 1) return;
+      sheet.style.setProperty("--sheet-height", viewport.height + "px");
+      sheet.style.setProperty("--sheet-lift", Math.max(0, window.innerHeight - viewport.offsetTop - viewport.height) + "px");
+    };
+    type Back = {isVisible:boolean;onClick(fn:()=>void):unknown;offClick(fn:()=>void):unknown;show():unknown;hide():unknown};
+    const back = (window.Telegram?.WebApp as {BackButton?:Back}|undefined)?.BackButton;
+    const dismiss = () => { details.open = false; };
+    let ownsBack = false;
+    const releaseBack = () => {
+      if (!ownsBack || !back) return;
+      back.offClick(dismiss); back.hide(); ownsBack = false;
+    };
+    const syncMode = () => {
+      const active = sheet.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
+      if (showComposerSheet(sheet, phone.matches)) active?.focus({preventScroll:true});
+      if (!sheet.hasAttribute("data-sheet-modal")) releaseBack();
+      else if (back && !ownsBack && !back.isVisible) {
+        back.onClick(dismiss); back.show(); ownsBack = true;
+      }
+      syncViewport();
+    };
+    syncMode();
+    phone.addEventListener("change",syncMode);
+    viewport?.addEventListener("resize",syncViewport);
+    viewport?.addEventListener("scroll",syncViewport);
+    return () => {
+      releaseBack();
+      phone.removeEventListener("change",syncMode);
+      viewport?.removeEventListener("resize",syncViewport);
+      viewport?.removeEventListener("scroll",syncViewport);
+    };
+  },[expanded,screen]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,12 +153,24 @@ export function WishComposer() {
   return <><details className={"add-wish-disclosure" + (expanded ? " is-composing" : "")}
     id="addWishDisclosure" ref={view} onToggle={handleToggle}>
     <summary hidden>Новое желание</summary>
-    <section className="panel add-card add-wish-composer" id="addWishComposer" aria-label="Новая мечта">
-      <header className="wish-form-heading"><h3 className="duet-composer-heading">Новое желание</h3>
+    <dialog ref={sheetRef} className="panel add-card add-wish-composer" id="addWishComposer" role="dialog" aria-labelledby="wishSheetTitle"
+      onCancel={event => {
+        event.preventDefault();
+        if (view.current) view.current.open = false;
+      }}
+      onPointerDown={event => {
+        backdropDown.current = isBackdrop(event.currentTarget,event.target,event.clientX,event.clientY);
+      }}
+      onClick={event => {
+        if (backdropDown.current && isBackdrop(event.currentTarget,event.target,event.clientX,event.clientY) && view.current) view.current.open=false;
+        backdropDown.current = false;
+      }}>
+      <header className="wish-form-heading"><h3 className="duet-composer-heading" id="wishSheetTitle">Новое желание</h3>
         <button className="add-wish-close" id="closeAddWishComposer" type="button" aria-label="Закрыть форму добавления"
           onClick={() => { if (view.current) view.current.open = false; }}><DuetIcon name="close" size={18}/></button>
       </header>
       <p className="wish-entry-intro" id="wishEntryIntro">Достаточно названия. Детали можно добавить позже.</p>
+      {expanded && <SheetStatus />}
       <form className="add-form" id="addForm" aria-label="Добавить желание" aria-describedby="wishEntryIntro" onSubmit={submit}>
         <div className="wish-entry-field"><label htmlFor="wishInput">Название</label>
           <input ref={input} className="wish-input" id="wishInput" type="text" maxLength={500}
@@ -128,11 +201,11 @@ export function WishComposer() {
       <p className="wish-room-hint" id="wishRoomHint" role="status" hidden>
         Можно заполнить мечту заранее. Для сохранения подключи общий список во вкладке «Общий доступ».
       </p>
-    </section>
+    </dialog>
   </details>
   {dockHost && createPortal(<div className="wish-action-dock" ref={dock} hidden={expanded || screen !== "wishes"}>
     <button className="add-wish-toggle" id="addWishToggle" type="button" ref={trigger}
-      aria-expanded={expanded} aria-label={draftOnly ? "Заполнить черновик желания" : "Добавить желание"} aria-controls="addWishComposer"
+      aria-expanded={expanded} aria-haspopup="dialog" aria-label={draftOnly ? "Заполнить черновик желания" : "Добавить желание"} aria-controls="addWishComposer"
       onClick={() => openWishComposer(view.current)}>
       <DuetIcon name="heartPlus" size={19} /><span>{draftOnly ? "Черновик" : "Добавить"}</span>
     </button>

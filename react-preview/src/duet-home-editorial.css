@@ -5,6 +5,9 @@
 }
 #viewWishes .duet-pair { margin-block:12px; row-gap:10px; }
 #viewWishes #wishProgress:not([data-unlinked]) {
+  /* Reserve the middle for the count, not a third person's worth of width.
+     Longer names can then fit alongside it without shrinking either avatar. */
+  grid-template-columns:minmax(0,1fr) clamp(6.125rem,25%,7.25rem) minmax(0,1fr);
   box-sizing:border-box; padding:10px 12px; border-radius:var(--duet-radius-card);
   background:var(--duet-surface); border:0; box-shadow:none;
 }
@@ -72,56 +75,37 @@
 #viewWishes #wishlistSection .duet-full-head h2 {
   font-size:clamp(1.375rem,5.3vw,1.6875rem); line-height:1.16; font-weight:680; letter-spacing:-.035em;
 }
-#homePriorityGroup {
-  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(min(158px,100%),calc((100% - 12px) / 2));
-  gap:12px; min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain;
-  scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:var(--duet-line) transparent; padding:0 0 6px;
+/* A single surface per group. A short wish without a date or category is a
+   single-line row: category art is not a user photo or a reason to reserve space. */
+#homePriorityGroup, #homeRecentList {
+  min-width:0; border-radius:var(--duet-radius-card); background:var(--duet-surface);
 }
 #homePriorityGroup[hidden], #homeRecentList[hidden] { display:none; }
-#homeHighlights :is(.duet-preview-row,.duet-recent-row) { position:relative; min-width:0; color:var(--duet-fg); }
-#homeHighlights button {
-  display:flex; align-items:stretch; box-sizing:border-box; width:100%; min-height:44px;
-  padding:0; white-space:normal; text-align:start; color:inherit; border-radius:6px;
-}
-#homeHighlights button::after { content:""; position:absolute; inset:0; border-radius:6px; }
-#appShell #homeHighlights button:focus-visible { outline:none !important; }
-#appShell #homeHighlights button:focus-visible::after { outline:2px solid var(--duet-ink); outline-offset:-2px; }
-#homeHighlights .duet-preview-title { min-width:0; overflow-wrap:anywhere; }
-#homeHighlights .duet-preview-row {
-  scroll-snap-align:start; box-sizing:border-box; padding:8px; border-radius:var(--duet-radius-card);
-  background:var(--duet-surface);
-}
-#homeHighlights .duet-preview-row button { flex-direction:column; gap:6px; }
-#homeHighlights .duet-preview-row button::after { border-radius:var(--duet-radius-card); }
-#homeHighlights .duet-cover { height:clamp(56px,17vw,80px); border-radius:8px; }
-#homeHighlights .duet-landscape svg { width:100%; }
-#homeHighlights .duet-preview-row .duet-preview-title {
-  font:620 1rem/1.35 var(--duet-font-ui); letter-spacing:-.012em;
-}
-#homeHighlights .duet-preview-meta {
-  display:block; margin-top:4px; color:var(--duet-sub); font:var(--duet-type-meta);
-  overflow-wrap:anywhere; pointer-events:none;
-}
 #viewWishes .duet-recent-head { margin:12px 0 8px; }
-#homeRecentList { background:var(--duet-surface); border-radius:var(--duet-radius-card); padding:0 12px; }
-#homeRecentList .duet-recent-row { border-bottom:1px solid var(--duet-line); }
-#homeRecentList .duet-recent-row:last-child { border-bottom:0; }
-#homeRecentList .duet-recent-row button {
-  min-height:52px; padding:8px 0; align-items:center; gap:8px; font:var(--duet-type-title); font-weight:620;
+#homeHighlights :is(.duet-preview-row,.duet-recent-row) { position:relative; min-width:0; }
+#homeHighlights button {
+  display:flex; align-items:center; gap:10px; box-sizing:border-box; width:100%;
+  min-height:var(--duet-touch); padding:9px 12px; color:var(--duet-fg);
+  text-align:start; white-space:normal;
 }
-#homeRecentList .duet-recent-copy { flex:1; display:grid; min-width:0; gap:3px; }
-#homeRecentList .duet-preview-meta { margin:0; }
-#homeRecentList .duet-recent-row button > svg { flex:none; color:var(--duet-sub); }
-@media (min-width:640px) {
-  #homePriorityGroup { grid-auto-columns:minmax(0,calc((100% - 16px) / 2)); gap:16px; }
+#homeHighlights :is(.duet-preview-row,.duet-recent-row):first-child button {
+  border-start-start-radius:var(--duet-radius-card); border-start-end-radius:var(--duet-radius-card);
 }
-#viewWishes #wishList .wish:not(.is-editing) .wish-content {
-  display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px;
+#homeHighlights :is(.duet-preview-row,.duet-recent-row):last-child button {
+  border-end-start-radius:var(--duet-radius-card); border-end-end-radius:var(--duet-radius-card);
 }
-#viewWishes #wishList .wish-content :is(.wish-text,.wish-description,.wish-link) { flex:0 0 100%; min-width:0; }
-#viewWishes #wishList .wish-content .wish-text { font-size:clamp(1rem,2vw,1.0625rem); line-height:1.37; letter-spacing:-.015em; }
-#viewWishes #wishList .wish-content .wish-description { max-width:64ch; color:var(--duet-sub); overflow-wrap:anywhere; }
-#viewWishes #wishList .wish-content :is(.wish-category-tag,.wish-plan-date,.wish-price-note) {
-  margin:0; max-width:100%; overflow-wrap:anywhere; color:var(--duet-sub); font-size:.75rem; line-height:1.4;
+#homeHighlights :is(.duet-preview-row,.duet-recent-row) + div::before {
+  content:""; position:absolute; inset-block-start:0; inset-inline:12px 0;
+  height:1px; background:var(--duet-line); pointer-events:none;
 }
-#viewWishes #wishList .wish-content .wish-category-tag { font-weight:560; }
+#homeHighlights .duet-preview-row + div::before { inset-inline-start:41px; }
+#homeHighlights .duet-preview-copy { flex:1; display:grid; min-width:0; gap:2px; }
+#homeHighlights .duet-preview-title {
+  color:var(--duet-fg); font:620 1rem/1.35 var(--duet-font-ui);
+  letter-spacing:-.012em; overflow-wrap:anywhere;
+}
+#homeHighlights .duet-preview-meta { color:var(--duet-sub); font:var(--duet-type-meta); overflow-wrap:anywhere; }
+#homeHighlights button > svg { flex:none; color:var(--duet-sub); }
+#homeHighlights .duet-preview-row button > svg:first-child { color:var(--duet-ink); }
+#appShell #homeHighlights button:focus-visible { outline-offset:-2px; }
+#homeHighlights button:active { background:var(--duet-field); }

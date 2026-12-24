@@ -43,12 +43,16 @@ export function compareWishes(a: Orderable, b: Orderable, mode: SortMode): numbe
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-// Keep only enough candidates for the two postcards and two distinct recent rows.
+// Keep only enough candidates for the two priority rows and two distinct recent rows.
 function addNewest<T extends Orderable>(items: T[], wish: T, limit: number) {
-  const index = items.findIndex(item => compareWishes(wish, item, "newest") < 0);
-  if (index >= 0) items.splice(index, 0, wish);
-  else if (items.length < limit) items.push(wish);
-  if (items.length > limit) items.pop();
+  const length = items.length;
+  // Existing slots are ordered newest first. Shift at most four references;
+  // don't allocate an intermediate array for each accepted candidate.
+  let index = 0;
+  while (index < length && compareWishes(wish, items[index], "newest") >= 0) index++;
+  if (index >= limit) return;
+  for (let i = Math.min(length, limit - 1); i > index; i--) items[i] = items[i-1];
+  items[index] = wish;
 }
 export function summarizeWishes<T extends Orderable>(wishes: readonly T[]) {
   const featured: T[] = [], latest: T[] = [];

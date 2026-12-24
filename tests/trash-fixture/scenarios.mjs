@@ -39,7 +39,7 @@ export function runTrashScenarios(test,expect,install){
  const row=p=>p.locator('#wishList article[data-wish-id="'+ITEM+'"]');
  const dialog=p=>p.getByRole("dialog");
  const openRow=async(p)=>{await row(p).locator("summary").click();};
- const openArchive=async(p)=>{await p.locator("#wishlistTools summary").click();await p.getByRole("button",{name:"Корзина",exact:true}).click();};
+ const openArchive=async(p)=>{const tools=p.locator("#wishlistTools");await tools.locator("summary").click();await tools.getByRole("button",{name:"Корзина",exact:true}).click();};
  async function setup(browser,fx,width,theme="dark",disabled=false){
   const ctx=await browser.newContext({baseURL:"http://127.0.0.1:"+(disabled==="recovery"?"4396":disabled?"4395":"4394"),viewport:{width,height:800},colorScheme:theme,hasTouch:width<600,serviceWorkers:"block"});
   await ctx.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
@@ -148,6 +148,39 @@ export function runTrashScenarios(test,expect,install){
     await dialog(a.p).getByRole("button",{name:"Переместить",exact:true}).click();
     await expect(a.p.getByRole("status").filter({hasText:"изменилось"})).toBeVisible();
     expect(fx.archive.size).toBe(0);expect(fx.active.get(ITEM)).toEqual(edit);
+   }finally{await a.ctx.close();}
+  });
+  test("only a confirmed move fades the original title during reconciliation, without a ghost or delayed removal",async({browser})=>{
+   const fx=fixture(),a=await setup(browser,fx,390);
+   try{
+    await a.p.emulateMedia({reducedMotion:"no-preference"});
+    // Delay the read after a silent server change (no Realtime message). In a
+    // normal race an earlier Realtime DELETE is already painted and needs no ghost.
+    await a.p.evaluate(()=>{
+      const state=window.__ourWishlistTestState,emit=state.emitDatabaseChange.bind(state);
+      state.emitDatabaseChange=(type,row)=>{if(type!=="DELETE")emit(type,row);};
+      window.__leavingTitles=[];
+      const original=Element.prototype.setAttribute;
+      Element.prototype.setAttribute=function(name,value){
+        if(name==="data-duet-leaving")window.__leavingTitles.push(this.closest("article")?.dataset.wishId);
+        return original.call(this,name,value);
+      };
+    });
+    await openRow(a.p);await a.p.getByRole("button",{name:"В корзину",exact:true}).click();
+    await dialog(a.p).getByRole("button",{name:"Отмена",exact:true}).click();
+    expect(await a.p.evaluate(()=>window.__leavingTitles)).toEqual([]);
+    await openRow(a.p);await a.p.getByRole("button",{name:"В корзину",exact:true}).click();
+    await a.p.evaluate(()=>{window.__ourWishlistTestState.holdWishRead="full";});
+    await dialog(a.p).getByRole("button",{name:"Переместить",exact:true}).click();
+    const label=row(a.p).locator(".wish-text");
+    await expect(label).toHaveAttribute("data-duet-leaving","");
+    await expect.poll(()=>a.p.evaluate(()=>Boolean(window.__ourWishlistTestState.releaseWishRead))).toBe(true);
+    await expect(label).toHaveCSS("opacity","0.35");
+    await expect(a.p.getByRole("button",{name:"Отменить",exact:true})).toBeVisible();
+    await a.p.evaluate(()=>window.__ourWishlistTestState.releaseWishRead());
+    await expect(row(a.p)).toHaveCount(0);
+    await expect(a.p.locator("[data-duet-leaving]")).toHaveCount(0);
+    expect(await a.p.evaluate(()=>window.__leavingTitles)).toEqual([ITEM]);
    }finally{await a.ctx.close();}
   });
   test("Undo restores the exact entry without opening the trash",async({browser})=>{

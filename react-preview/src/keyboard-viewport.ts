@@ -1,3 +1,5 @@
+import { composerModalSelector } from "./open-wish-composer";
+
 // A soft keyboard can shrink only the visual viewport, leaving a focused field
 // behind the keyboard. Do not follow ordinary scrolling, rotation, or pinch zoom.
 export function keepFocusedWishFieldVisible(root: HTMLElement, header: HTMLElement | null) {
@@ -29,6 +31,16 @@ export function keepFocusedWishFieldVisible(root: HTMLElement, header: HTMLEleme
       pendingField = null;
       if (field !== document.activeElement || field.closest("[hidden], [inert]") || !field.isConnected) return;
       const rect = field.getBoundingClientRect();
+      // A native sheet scrolls independently; never move the list behind it.
+      const sheet = field.closest<HTMLDialogElement>(composerModalSelector);
+      if (sheet) {
+        const bounds = sheet.getBoundingClientRect();
+        const above = sheet.querySelector("header")?.getBoundingClientRect().bottom ?? bounds.top;
+        const below = Math.min(bounds.bottom, (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight));
+        const delta = rect.bottom > below - 8 ? rect.bottom - below + 8 : rect.top < above + 8 ? rect.top - above - 8 : 0;
+        if (Math.abs(delta) > 1) sheet.scrollBy({top:delta,behavior:"instant"});
+        return;
+      }
       const top = viewport?.offsetTop ?? 0;
       const height = viewport?.height ?? window.innerHeight;
       if (!rect.height || rect.bottom < top || rect.top > top + before.height) return;

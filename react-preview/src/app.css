@@ -32,26 +32,6 @@
       margin: 0 auto;
     }
 
-    .hero {
-      text-align: center;
-      padding: 18px 8px 22px;
-      animation: rise .55s ease both;
-    }
-
-    .hero-heart {
-      display: inline-grid;
-      place-items: center;
-      width: 62px;
-      height: 62px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(255,255,255,.8);
-      border-radius: 22px;
-      background: rgba(255,255,255,.65);
-      box-shadow: var(--shadow);
-      font-size: 30px;
-      transform: rotate(-5deg);
-    }
-
     h1 {
       margin: 0;
       font-family: Georgia, "Times New Roman", serif;
@@ -59,13 +39,6 @@
       line-height: 1.12;
       font-weight: 700;
       letter-spacing: -.8px;
-    }
-
-    .subtitle {
-      margin: 9px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
     }
 
     .panel {
@@ -130,24 +103,7 @@
       animation: rise .75s ease both;
     }
 
-    .section-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 1px 2px 13px;
-    }
-
     /* Keep the title on the left and the compact add action pinned to the right. */
-    #wishlistSection .section-heading > h2 {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    #wishlistSection .section-heading .add-wish-disclosure {
-      flex: 0 0 auto;
-      margin-left: auto;
-    }
 
     h2 {
       margin: 0;
@@ -640,17 +596,6 @@
       opacity: 1;
       transform: translate(-50%, 0);
     }
-
-    .participants-card {
-      padding: 17px;
-      margin-bottom: 17px;
-      animation: rise .7s ease both;
-    }
-    .participants-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
     .participant {
       display: flex;
       align-items: center;
@@ -693,15 +638,6 @@
       font-size: 11px;
     }
     .participant-state.online { color: #4b9b76; }
-    .participants-hint {
-      margin: 10px 2px 0;
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 1.45;
-    }
-    @media (max-width: 360px) {
-      .participants-list { grid-template-columns: 1fr; }
-    }
 
 
     .participant {
@@ -812,8 +748,6 @@
     }
 
     @media (max-width: 380px) {
-      .hero { padding-top: 12px; }
-      .participants-card { padding: 14px; }
       .participant { padding: 9px; gap: 8px; }
       .participant-avatar { flex-basis: 38px; width: 38px; height: 38px; }
     }
@@ -878,20 +812,11 @@
     }
 
     .app { max-width: 600px; }
-    .hero { padding: 20px 8px 27px; }
-    .hero-heart {
-      border: 1px solid rgba(255, 255, 255, .92);
-      border-radius: 24px;
-      background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(255,239,245,.78));
-      box-shadow: 0 14px 34px rgba(164, 99, 127, .14), inset 0 1px 0 rgba(255,255,255,.9);
-      animation: heart-float 7s ease-in-out infinite;
-    }
     @keyframes heart-float {
       0%, 100% { transform: rotate(-5deg) translateY(0); }
       50% { transform: rotate(-2deg) translateY(-4px); }
     }
     h1 { color: #3c2d36; letter-spacing: -1.15px; }
-    .subtitle { color: #8b7882; font-size: 14px; }
 
     .panel {
       border: 1px solid rgba(255, 255, 255, .94);
@@ -902,11 +827,9 @@
       backdrop-filter: blur(18px);
     }
     .connection-card,
-    .participants-card,
     .progress-card,
     .list-card,
     .add-card { margin-bottom: 18px; }
-    .section-heading { margin-bottom: 15px; }
     h2 { color: #453540; }
     .connection-help { font-size: 13px; line-height: 1.6; }
     .connection-actions { gap: 12px; }
@@ -932,8 +855,6 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 2.5px;
     }
-
-    .participants-list { gap: 11px; }
     .participant {
       min-height: 64px;
       border-color: rgba(151, 101, 122, .13);
@@ -948,7 +869,6 @@
     .progress-card,
     .list-card,
     .add-card,
-    .participants-card,
     .connection-card { padding: 19px; }
     .progress-track {
       height: 12px;
@@ -1061,15 +981,7 @@
           max(26px, env(safe-area-inset-bottom, 0px))
           max(12px, env(safe-area-inset-left, 0px));
       }
-      .hero { padding: 14px 4px 22px; }
-      .hero-heart {
-        width: 56px;
-        height: 56px;
-        border-radius: 20px;
-        font-size: 27px;
-      }
       .connection-card,
-      .participants-card,
       .progress-card,
       .list-card,
       .add-card {
@@ -1109,11 +1021,6 @@
     @media (max-width: 350px) {
       .add-form { flex-direction: column; }
       .add-button { width: 100%; }
-      .participants-list { grid-template-columns: 1fr; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .hero-heart { animation: none !important; }
     }
 
     /* The edit action is visible on every viewport, including Telegram WebViews. */
@@ -1167,14 +1074,6 @@
 
     .app { max-width: 620px; }
 
-    .hero { padding-bottom: 25px; }
-
-    .hero-heart {
-      border-radius: 25px;
-      background: linear-gradient(145deg, #fff 12%, #fff0f5 100%);
-      box-shadow: 0 12px 30px rgba(178, 107, 137, .13), inset 0 1px 0 #fff;
-    }
-
     h1 { color: #493541; }
 
     .panel {
@@ -1183,9 +1082,6 @@
       background: rgba(255, 255, 255, .91);
       box-shadow: var(--cute-shadow), inset 0 1px 0 rgba(255,255,255,.96);
     }
-
-    .section-heading { align-items: center; }
-    .section-heading h2 { color: var(--cute-ink); }
 
     .tiny-label {
       color: var(--cute-muted);
@@ -1238,7 +1134,6 @@
       box-shadow: 0 0 0 4px rgba(223, 145, 173, .13);
     }
 
-    .participants-card,
     .progress-card,
     .list-card,
     .add-card,
@@ -1320,24 +1215,12 @@
     }
 
     @media (max-width: 430px) {
-      .hero { padding-bottom: 20px; }
 
       .panel {
         border-radius: 23px;
       }
 
-      .section-heading {
-        align-items: flex-start;
-        gap: 8px;
-      }
-
-      .section-heading h2 {
-        min-width: 0;
-        line-height: 1.3;
-      }
-
-      .connection-status,
-      .section-heading > .tiny-label {
+      .connection-status {
         max-width: 48%;
         overflow-wrap: anywhere;
       }
@@ -1368,28 +1251,9 @@
       .add-form { gap: 8px; }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .hero-heart { animation: none !important; }
-    }
-
 
     /* OurWishlist Cute refresh — phase 2: wish cards and participant details.
        Visual-only overrides; markup, event handlers and data flows remain unchanged. */
-    .participants-card {
-      position: relative;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at 100% 0%, rgba(255, 226, 236, .48), transparent 44%),
-        linear-gradient(145deg, rgba(255,255,255,.97), rgba(255,250,252,.93));
-    }
-    .participants-card .section-heading h2 {
-      display: flex; align-items: center; gap: 7px; letter-spacing: -.35px;
-    }
-    .participants-card .section-heading > .tiny-label {
-      padding: 6px 10px; border: 1px solid rgba(218,155,176,.2);
-      border-radius: 999px; color: #a76b82; background: rgba(255,243,247,.88); font-weight: 650;
-    }
-    .participants-list { gap: 10px; }
     .participant {
       min-height: 68px; padding: 12px; border: 1px solid rgba(206,153,172,.2);
       border-radius: 18px; background: linear-gradient(145deg,#fff 0%,#fff9fb 100%);
@@ -1406,7 +1270,6 @@
       content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%;
       background: #69b58d; box-shadow: 0 0 0 3px rgba(105,181,141,.13);
     }
-    .participants-hint { margin-top: 11px; line-height: 1.5; }
     .wish-list { gap: 10px; }
     .wish {
       position: relative; min-height: 70px; padding: 12px 13px;
@@ -1450,7 +1313,6 @@
       .wish-actions .delete-button:hover { border-color: rgba(214,143,166,.3); color: #b65f7d; background: #fff0f4; }
     }
     @media (max-width: 430px) {
-      .participants-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
       .participant { min-height: 64px; gap: 8px; padding: 9px; }
       .participant-avatar { flex-basis: 38px; width: 38px; height: 38px; border-radius: 14px; }
       .participant-name { font-size: 12px; }
@@ -1462,7 +1324,6 @@
       .wish-actions .delete-button { flex-basis: 40px; width: 40px; height: 42px; }
     }
     @media (max-width: 350px) {
-      .participants-list { grid-template-columns: 1fr; }
       .participant { min-height: 58px; }
       .wish { gap: 6px; padding: 8px; }
       .wish-text { font-size: 13px; }
@@ -1541,10 +1402,6 @@
       box-shadow: 0 7px 18px rgba(173,104,132,.12);
       font-size: 19px;
     }
-
-    .sidebar-brand-copy { display: grid; min-width: 0; gap: 4px; }
-    .sidebar-brand-copy strong { color: #4c3844; font-size: 15px; letter-spacing: -.3px; }
-    .sidebar-brand-copy small { color: #b19aa5; font-size: 8px; font-weight: 750; letter-spacing: 1.2px; }
 
     .sidebar-close {
       display: none;
@@ -1673,17 +1530,6 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
-
-    .app-topbar-breadcrumb {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-      color: #9a8791;
-      font-size: 11px;
-    }
-
-    .app-topbar-breadcrumb strong { color: #6d5361; font-weight: 750; }
     .app-topbar-breadcrumb > span:nth-child(2) { color: #d3b6c2; }
     .app-topbar-tag {
       margin-left: auto;
@@ -1760,7 +1606,6 @@
 
     .app-view .list-card,
     .app-view .add-card,
-    .app-view .participants-card,
     .app-view .progress-card,
     .app-view .connection-card {
       padding: clamp(16px,2.1vw,22px);
@@ -1969,8 +1814,6 @@
           0
           max(13px,env(safe-area-inset-left,0px));
       }
-
-      .app-topbar-breadcrumb { gap: 7px; font-size: 10px; }
       .app-topbar-tag { padding: 5px 8px; font-size: 7px; }
       .app-content { padding: 22px 13px max(30px,env(safe-area-inset-bottom,0px)); }
       .page-heading { margin-bottom: 18px; }
@@ -1979,7 +1822,6 @@
       .app-view .panel { border-radius: 20px; }
       .app-view .list-card,
       .app-view .add-card,
-      .app-view .participants-card,
       .app-view .progress-card,
       .app-view .connection-card { padding: 15px; }
       .app-view .wish { min-height: 64px; gap: 8px; padding: 9px; }
@@ -1991,8 +1833,6 @@
 
     @media (max-width: 380px) {
       .app-content { padding-right: 10px; padding-left: 10px; }
-      .app-view .section-heading { align-items: flex-start; }
-      .app-view .section-heading > .tiny-label { max-width: 46%; }
       .app-topbar-tag { display: none; }
       .wish-more-button { width: 44px; height: 44px; }
       .app-view .wish { gap: 7px; padding: 8px; }
@@ -2026,8 +1866,6 @@
       background: rgba(255,253,254,.88);
       box-shadow: 0 5px 22px rgba(128,78,100,.035);
     }
-
-    .app-topbar-breadcrumb { font-size: 12px; }
     .app-topbar-tag {
       border-color: rgba(221,177,194,.38);
       color: #a96882;
@@ -2109,27 +1947,8 @@
       -webkit-backdrop-filter: blur(14px);
     }
 
-    .app-view .section-heading {
-      align-items: center;
-      margin-bottom: 17px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid rgba(222,190,203,.34);
-    }
-
-    .app-view .section-heading h2 {
-      color: #57414e;
-      font-size: 18px;
-      letter-spacing: -.35px;
-    }
-
-    .app-view .section-heading > .tiny-label {
-      color: #a68191;
-      font-size: 11px;
-    }
-
     .app-view .list-card,
     .app-view .add-card,
-    .app-view .participants-card,
     .app-view .progress-card,
     .app-view .connection-card {
       padding: clamp(18px,2.2vw,24px);
@@ -2140,14 +1959,6 @@
       border-radius: 17px;
       box-shadow: 0 5px 15px rgba(137,82,108,.045);
     }
-
-    .app-view .participants-card {
-      background:
-        radial-gradient(ellipse at 100% 0%, rgba(255,226,237,.56), transparent 42%),
-        var(--cute-surface);
-    }
-
-    .app-view .participants-list { gap: 12px; }
 
     .app-view .participant {
       min-height: 76px;
@@ -2160,7 +1971,6 @@
 
     .app-view .participant-name { color: #58404e; font-size: 14px; }
     .app-view .participant-state { font-size: 11px; }
-    .app-view .participants-hint { color: #927d88; line-height: 1.6; }
 
     .app-view .progress-card {
       background:
@@ -2317,10 +2127,8 @@
       .page-heading > p:last-child { max-width: 46ch; font-size: 13px; }
 
       .app-view .panel { border-radius: 20px; }
-      .app-view .section-heading { margin-bottom: 14px; padding-bottom: 10px; }
       .app-view .list-card,
       .app-view .add-card,
-      .app-view .participants-card,
       .app-view .progress-card,
       .app-view .connection-card { padding: 16px; }
 
@@ -2337,10 +2145,6 @@
       .page-eyebrow { padding: 5px 8px; font-size: 8px; letter-spacing: 1px; }
       .page-heading h1 { font-size: clamp(27px,7vw,32px); }
       .page-heading > p:last-child { margin-top: 8px; font-size: 12px; }
-
-      .app-view .section-heading { gap: 8px; }
-      .app-view .section-heading h2 { font-size: 16px; }
-      .app-view .section-heading > .tiny-label { max-width: 46%; text-align: right; }
 
       .app-view .connection-help { padding: 12px; font-size: 12px; }
       .app-view .join-row {
@@ -2363,7 +2167,6 @@
     @media (max-width: 380px) {
       .app-content { padding-right: 10px; padding-left: 10px; }
       .page-heading { padding: 17px 14px; }
-      .app-view .participants-list { grid-template-columns: 1fr; }
       .app-view .participant { min-height: 62px; }
       .app-view .wish-input { padding-inline: 11px; }
       .app-view .add-button { padding-inline: 12px; }
@@ -2392,32 +2195,6 @@
 
 
     /* Compact add-wish action integrated into the wishlist heading. */
-    .section-heading .add-wish-disclosure {
-      display: contents;
-    }
-
-    .section-heading .add-wish-toggle {
-      display: inline-flex;
-      flex: 0 0 auto;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 40px;
-      padding: 3px 10px 3px 5px;
-      border: 1px solid rgba(224,174,194,.42);
-      border-radius: 999px;
-      color: #a45d7a;
-      background: linear-gradient(135deg,rgba(255,255,255,.98),rgba(255,243,248,.96));
-      box-shadow: 0 3px 10px rgba(137,82,108,.045), inset 0 1px 0 rgba(255,255,255,.9);
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-      cursor: pointer;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
-      list-style: none;
-    }
 
     .section-heading .add-wish-toggle::-webkit-details-marker { display: none; }
     .section-heading .add-wish-toggle::marker { content: ""; }
@@ -2447,13 +2224,6 @@
 
     .section-heading .add-wish-toggle:active { transform: scale(.98); }
 
-    .section-heading .add-wish-composer {
-      flex: 1 0 100%;
-      width: 100%;
-      margin: 4px 0 0;
-      padding: 15px;
-    }
-
     @media (hover: hover) and (pointer: fine) {
       .section-heading .add-wish-toggle:hover {
         background: #fff7fa;
@@ -2462,32 +2232,12 @@
     }
 
     @media (max-width: 430px) {
-      #wishlistSection .section-heading {
-        flex-wrap: nowrap;
-        align-items: center;
-        gap: 7px;
-      }
-
-      #wishlistSection .section-heading > h2 {
-        font-size: 15px;
-        white-space: nowrap;
-      }
-
-      .section-heading .add-wish-toggle {
-        min-height: 44px;
-        gap: 6px;
-        padding-right: 10px;
-        font-size: 10px;
-      }
 
       .add-wish-plus {
         flex-basis: 27px;
         width: 27px;
         height: 27px;
       }
-
-      .section-heading .add-wish-composer .add-form { flex-direction: column; }
-      .section-heading .add-wish-composer .add-button { min-height: 48px; }
     }
 
 
@@ -2520,15 +2270,10 @@
         margin: 0;
       }
 
-      #wishlistSection > .section-heading,
       #wishlistSection > .wish-progress,
       #wishlistSection > .wish-filters,
       #wishlistSection > .wish-list {
         grid-column: 1 / -1;
-      }
-
-      #wishlistSection > .section-heading {
-        margin: 0 2px 2px;
       }
 
       #wishlistSection > .wish-search {
@@ -2564,19 +2309,6 @@
       #wishlistSection > .wish-search,
       #wishlistSection > .wish-sort { min-width: 0; }
       #wishlistSection > .wish-list { gap: 9px; }
-    }
-
-    @media (max-width: 380px) {
-      #wishlistSection .section-heading > h2 {
-        font-size: 14px;
-        letter-spacing: -.3px;
-      }
-
-      #wishlistSection .section-heading .add-wish-toggle {
-        gap: 5px;
-        padding-inline: 5px 7px;
-        font-size: 9px;
-      }
     }
 
 
@@ -2637,14 +2369,6 @@
       box-shadow: none;
     }
 
-    .sidebar-brand-copy strong {
-      color: var(--ios-label);
-      font-size: 15px;
-      font-weight: 720;
-      letter-spacing: -.35px;
-    }
-
-    .sidebar-brand-copy small,
     .sidebar-label {
       color: var(--ios-secondary-label);
       letter-spacing: 1.15px;
@@ -2704,9 +2428,6 @@
       backdrop-filter: blur(22px) saturate(1.35);
       -webkit-backdrop-filter: blur(22px) saturate(1.35);
     }
-
-    .app-topbar-breadcrumb { color: var(--ios-secondary-label); }
-    .app-topbar-breadcrumb strong { color: var(--ios-label); font-weight: 700; }
     .app-topbar-breadcrumb > span:nth-child(2) { color: #c4b8bf; }
 
     .app-topbar-tag {
@@ -2770,19 +2491,10 @@
     }
 
     .app-view .progress-card,
-    .app-view .participants-card,
     .app-view .connection-card {
       background: var(--ios-surface);
     }
 
-    .app-view .section-heading h2 {
-      color: var(--ios-label);
-      font-size: 17px;
-      font-weight: 720;
-      letter-spacing: -.35px;
-    }
-
-    .app-view .section-heading > .tiny-label,
     .tiny-label {
       color: var(--ios-secondary-label);
       font-size: 11px;
@@ -3161,7 +2873,6 @@
 
       .app-view .list-card,
       .app-view .add-card,
-      .app-view .participants-card,
       .app-view .progress-card,
       .app-view .connection-card {
         padding: 15px;
@@ -3219,10 +2930,6 @@
       }
 
       .app-view .wish-list { padding-inline: 9px; }
-
-      .app-view .section-heading h2 {
-        font-size: 15px;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -3261,43 +2968,9 @@
       touch-action: manipulation;
     }
 
-    .section-heading .add-wish-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 7px 12px;
-      border: 1px solid rgba(201, 101, 134, .18);
-      border-radius: 14px;
-      color: #a64e70;
-      background: #fff;
-      font-size: 12px;
-      font-weight: 650;
-      line-height: 1.15;
-      white-space: nowrap;
-      box-shadow: 0 2px 8px rgba(47, 33, 41, .045);
-      cursor: pointer;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-
     .section-heading .add-wish-toggle:focus-visible {
       outline: 3px solid rgba(201, 101, 134, .25);
       outline-offset: 2px;
-    }
-
-    .section-heading .add-wish-plus {
-      display: grid;
-      flex: 0 0 24px;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 9px;
-      color: #fff;
-      background: var(--ios-accent);
-      font-size: 16px;
-      line-height: 1;
     }
 
     .add-wish-composer {
@@ -3316,8 +2989,6 @@
       color: var(--ios-label);
       background: var(--ios-secondary-surface);
     }
-
-    .app-view .participants-list { gap: 10px; }
 
     .app-view .participant {
       min-height: 70px;
@@ -3341,52 +3012,10 @@
         box-shadow: 0 6px 20px rgba(47, 33, 41, .04);
       }
 
-      #wishlistSection > .section-heading {
-        align-items: center;
-        flex-wrap: nowrap;
-        gap: 8px;
-      }
-
-      #wishlistSection > .section-heading > h2 {
-        flex: 1 1 auto;
-        min-width: 0;
-        white-space: nowrap;
-      }
-
-      #wishlistSection > .section-heading > .add-wish-disclosure {
-        flex: 0 0 auto;
-        max-width: 52%;
-        margin-left: auto;
-      }
-
-      #wishlistSection .section-heading .add-wish-toggle {
-        width: 100%;
-        min-height: 44px;
-        gap: 7px;
-        padding: 7px 10px;
-        font-size: 11px;
-      }
-
       .app-view .connection-card .join-row { align-items: stretch; }
     }
 
     @media (max-width: 430px) {
-      #wishlistSection > .section-heading > h2 {
-        font-size: clamp(14px, 3.65vw, 15px);
-        letter-spacing: -.3px;
-      }
-
-      #wishlistSection .section-heading .add-wish-toggle {
-        gap: 6px;
-        padding-inline: 8px;
-        font-size: 10.5px;
-      }
-
-      #wishlistSection .section-heading .add-wish-plus {
-        flex-basis: 22px;
-        width: 22px;
-        height: 22px;
-      }
 
       .app-view .wish-list {
         padding-right: 10px;
@@ -3400,71 +3029,13 @@
       }
     }
 
-    @media (max-width: 350px) {
-      #wishlistSection > .section-heading > h2 { font-size: 13px; }
-      #wishlistSection .section-heading .add-wish-toggle {
-        gap: 5px;
-        padding-inline: 6px;
-        font-size: 9.5px;
-      }
-    }
-
     @media (prefers-reduced-motion: reduce) {
-      .section-heading .add-wish-toggle,
       .app-view .wish-more-button,
       .app-view .check-button { transition: none !important; }
     }
 
 
     /* Mobile correction: keep the add-wish disclosure as a compact heading action. */
-    #wishlistSection .section-heading .add-wish-disclosure {
-      display: contents;
-    }
-
-    #wishlistSection .section-heading .add-wish-toggle {
-      display: inline-flex;
-      flex: 0 0 auto;
-      width: auto;
-      max-width: max-content;
-      min-width: 0;
-      min-height: 44px;
-      padding: 6px 12px 6px 7px;
-      gap: 7px;
-      white-space: nowrap;
-    }
-
-    #wishlistSection .section-heading .add-wish-plus {
-      flex: 0 0 25px;
-      width: 25px;
-      height: 25px;
-    }
-
-    @media (max-width: 760px) {
-      #wishlistSection > .section-heading > .add-wish-disclosure {
-        flex: 0 0 auto;
-        width: auto;
-        max-width: max-content;
-        margin-left: auto;
-      }
-
-      #wishlistSection .section-heading .add-wish-toggle {
-        width: auto;
-        max-width: max-content;
-        min-height: 44px;
-        padding: 6px 11px 6px 7px;
-        font-size: 11px;
-      }
-    }
-
-    @media (max-width: 430px) {
-      #wishlistSection .section-heading .add-wish-toggle {
-        width: auto;
-        max-width: max-content;
-        gap: 6px;
-        padding: 6px 9px 6px 6px;
-        font-size: 10px;
-      }
-    }
 
 
     /* Wish action menu visibility — prevent clipping and keep popovers inside the visible viewport. */
@@ -3491,8 +3062,6 @@
 
 
     /* Secondary screens — complete iOS treatment for participants, sharing and app states. */
-    #viewParticipants .participants-card,
-    #viewParticipants .participants-card,
     #viewConnection .connection-card {
       width: 100%;
       margin-inline: auto;
@@ -3502,127 +3071,6 @@
       max-width: 980px;
       border-color: var(--ios-separator);
       box-shadow: 0 10px 30px rgba(47, 33, 41, .045);
-    }
-
-    #viewParticipants .participants-card .section-heading,
-    #viewConnection .connection-card .section-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      min-width: 0;
-      margin-bottom: 18px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--ios-separator);
-    }
-
-    #viewParticipants .participants-card .section-heading h2,
-    #viewConnection .connection-card .section-heading h2 {
-      min-width: 0;
-      margin: 0;
-      color: var(--ios-label);
-      font-size: 17px;
-      font-weight: 680;
-      letter-spacing: -.3px;
-      line-height: 1.3;
-    }
-
-    #viewParticipants .participants-card .tiny-label {
-      flex: 0 0 auto;
-      padding: 6px 10px;
-      border: 1px solid var(--ios-separator);
-      border-radius: 999px;
-      color: var(--ios-secondary-label);
-      background: var(--ios-secondary-surface);
-      font-size: 11px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-    }
-
-    #viewParticipants .participants-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      min-width: 0;
-    }
-
-    #viewParticipants .participant {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      min-width: 0;
-      min-height: 82px;
-      padding: 14px;
-      border: 1px solid var(--ios-separator);
-      border-radius: 17px;
-      background: #fff;
-      box-shadow: 0 2px 8px rgba(47, 33, 41, .025);
-      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
-    }
-
-    #viewParticipants .participant-avatar {
-      flex: 0 0 48px;
-      width: 48px;
-      height: 48px;
-      border: 1px solid rgba(215, 125, 157, .14);
-      border-radius: 16px;
-      color: #a64e70;
-      background: linear-gradient(145deg, #fff0f5, #f8f2f6);
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    #viewParticipants .participant-info {
-      display: grid;
-      gap: 5px;
-      min-width: 0;
-    }
-
-    #viewParticipants .participant-name {
-      color: var(--ios-label);
-      font-size: 14px;
-      font-weight: 680;
-      letter-spacing: -.15px;
-    }
-
-    #viewParticipants .participant-state {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 0;
-      color: var(--ios-secondary-label);
-      font-size: 11px;
-      line-height: 1.35;
-    }
-
-    #viewParticipants .participant-state.online {
-      color: #328363;
-      font-weight: 620;
-      animation: none;
-    }
-
-    #viewParticipants .participants-list > .participants-hint {
-      display: grid;
-      grid-column: 1 / -1;
-      place-items: center;
-      min-height: 104px;
-      margin: 0;
-      padding: 20px;
-      border: 1px dashed rgba(201, 101, 134, .24);
-      border-radius: 16px;
-      color: var(--ios-secondary-label);
-      background: linear-gradient(145deg, #fffafd, #faf7f9);
-      font-size: 12px;
-      line-height: 1.6;
-      text-align: center;
-    }
-
-    #viewParticipants .participants-card > .participants-hint {
-      margin: 15px 2px 0;
-      color: var(--ios-secondary-label);
-      font-size: 11px;
-      line-height: 1.5;
     }
 
     #viewParticipants .participants-card > .participants-hint::before {
@@ -3642,7 +3090,6 @@
       padding: clamp(20px, 2.6vw, 30px);
     }
 
-    #viewConnection .connection-card > .section-heading,
     #viewConnection .connection-card > .invite-code-wrap {
       grid-column: 1 / -1;
     }
@@ -3652,10 +3099,6 @@
         grid-column: 1 / -1;
         min-height: auto;
       }
-    }
-
-    #viewConnection .connection-card > .section-heading {
-      margin-bottom: 0;
     }
 
     #viewConnection .connection-status {
@@ -3926,20 +3369,9 @@
     }
 
     @media (max-width: 760px) {
-      #viewParticipants .participants-card,
       #viewConnection .connection-card {
         max-width: none;
         padding: 16px;
-      }
-
-      #viewParticipants .participants-list {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 10px;
-      }
-
-      #viewParticipants .participant {
-        min-height: 76px;
-        padding: 12px;
       }
 
       #viewConnection .connection-card {
@@ -3947,7 +3379,6 @@
         gap: 14px;
       }
 
-      #viewConnection .connection-card > .section-heading,
       #viewConnection .connection-card > .invite-code-wrap,
       #viewConnection .connection-help,
       #viewConnection .connection-actions {
@@ -3986,18 +3417,7 @@
     }
 
     @media (max-width: 430px) {
-      #viewParticipants .participants-card .section-heading,
-      #viewConnection .connection-card .section-heading {
-        align-items: flex-start;
-        gap: 8px;
-      }
 
-      #viewParticipants .participants-card .section-heading h2,
-      #viewConnection .connection-card .section-heading h2 {
-        font-size: 15px;
-      }
-
-      #viewParticipants .participants-card .tiny-label,
       #viewConnection .connection-status {
         max-width: 48%;
         padding: 6px 8px;
@@ -4024,15 +3444,9 @@
       #viewConnection .invite-actions {
         grid-template-columns: minmax(0, 1fr);
       }
-
-      #viewParticipants .participants-card .section-heading,
-      #viewConnection .connection-card .section-heading {
-        flex-wrap: wrap;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #viewParticipants .participant,
       #viewConnection .connection-button,
       #viewConnection .connection-status {
         animation: none !important;
@@ -4334,21 +3748,6 @@
       font-size: 19px;
     }
 
-    .sidebar-brand-copy {
-      gap: 4px;
-    }
-
-    .sidebar-brand-copy strong {
-      font-size: 15px;
-      font-weight: 720;
-      letter-spacing: -.4px;
-    }
-
-    .sidebar-brand-copy small {
-      font-size: 8px;
-      letter-spacing: 1.05px;
-    }
-
     .sidebar-label {
       margin: 0 10px -10px;
       color: #968892;
@@ -4419,22 +3818,6 @@
       padding-inline: clamp(20px, 3vw, 42px);
       border-bottom-color: var(--ios-separator);
       background: rgba(250, 249, 250, .88);
-    }
-
-    .app-topbar-breadcrumb {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      gap: 9px;
-      color: var(--ios-secondary-label);
-      font-size: 12px;
-    }
-
-    .app-topbar-breadcrumb strong {
-      flex: 0 0 auto;
-      color: var(--ios-label);
-      font-weight: 700;
-      white-space: nowrap;
     }
 
     .app-topbar-breadcrumb > span:nth-child(2) {
@@ -4526,13 +3909,6 @@
         height: 42px;
       }
 
-      .sidebar-brand-copy strong { font-size: 14px; }
-
-      .sidebar-brand-copy small {
-        font-size: 7.5px;
-        letter-spacing: .9px;
-      }
-
       .sidebar-close {
         display: grid;
         flex-basis: 44px;
@@ -4593,14 +3969,6 @@
         backdrop-filter: blur(22px) saturate(1.35);
       }
 
-      .app-topbar-breadcrumb {
-        flex: 1 1 auto;
-        width: 0;
-        min-width: 0;
-        gap: 7px;
-        font-size: 11px;
-      }
-
       .app-topbar-tag {
         flex: 0 0 auto;
         padding: 5px 8px;
@@ -4634,8 +4002,6 @@
         min-height: calc(58px + env(safe-area-inset-top, 0px));
         gap: 9px;
       }
-
-      .app-topbar-breadcrumb { font-size: 10.5px; }
       .app-content { padding-top: 18px; }
 
       .app-sidebar {
@@ -4649,9 +4015,6 @@
         padding-right: max(10px, env(safe-area-inset-right, 0px));
         padding-left: max(10px, env(safe-area-inset-left, 0px));
       }
-
-      .app-topbar-breadcrumb { gap: 5px; }
-      .app-topbar-breadcrumb strong { font-size: 10px; }
       .app-topbar-breadcrumb > span:last-child { font-size: 10px; }
 
       .app-content {
@@ -4709,14 +4072,7 @@
       background: #3a2734 !important;
     }
 
-    .sidebar-brand-copy strong,
-    .app-topbar-breadcrumb strong {
-      color: #f7eff6 !important;
-    }
-
-    .sidebar-brand-copy small,
     .sidebar-label,
-    .app-topbar-breadcrumb,
     .app-topbar-breadcrumb > span:last-child {
       color: #b9acba !important;
     }
@@ -4822,24 +4178,18 @@
     }
 
     .app-view .progress-card,
-    .app-view .participants-card,
     .app-view .connection-card,
     .app-view .list-card,
     .app-view .add-card {
       background: var(--ios-surface) !important;
     }
 
-    .app-view .section-heading h2,
-    .app-view .add-card h2,
-    #viewParticipants .participants-card .section-heading h2,
-    #viewConnection .connection-card .section-heading h2 {
+    .app-view .add-card h2 {
       color: #f5edf5 !important;
     }
 
-    .app-view .section-heading > .tiny-label,
     .app-view .tiny-label,
-    .app-view .progress-note,
-    #viewParticipants .participants-card > .participants-hint {
+    .app-view .progress-note {
       color: #b8aab9 !important;
     }
 
@@ -5012,8 +4362,7 @@
       background: #604052 !important;
     }
 
-    .app-view .add-wish-toggle,
-    .section-heading .add-wish-toggle {
+    .app-view .add-wish-toggle {
       border-color: rgba(224, 139, 170, .28) !important;
       color: #ffdce9 !important;
       background: #3b2937 !important;
@@ -5024,8 +4373,7 @@
       background: #493043 !important;
     }
 
-    .add-wish-plus,
-    .section-heading .add-wish-plus {
+    .add-wish-plus {
       color: #fff !important;
       background: #d8789b !important;
     }
@@ -5099,34 +4447,29 @@
       background: #372b3b !important;
     }
 
-    .app-view .participant,
-    #viewParticipants .participant {
+    .app-view .participant {
       border-color: var(--ios-separator) !important;
       color: #f5edf5 !important;
       background: #2a2330 !important;
       box-shadow: 0 3px 12px rgba(0, 0, 0, .14) !important;
     }
 
-    .participant-avatar,
-    #viewParticipants .participant-avatar {
+    .participant-avatar {
       border-color: rgba(224, 139, 170, .2) !important;
       color: #ffdce9 !important;
       background: linear-gradient(145deg, #563447, #3b2d40) !important;
       box-shadow: none !important;
     }
 
-    .participant-name,
-    #viewParticipants .participant-name {
+    .participant-name {
       color: #f4eaf3 !important;
     }
 
-    .participant-state,
-    #viewParticipants .participant-state {
+    .participant-state {
       color: #b8aab9 !important;
     }
 
-    .participant-state.online,
-    #viewParticipants .participant-state.online {
+    .participant-state.online {
       color: #8edbb2 !important;
     }
 
@@ -5134,12 +4477,6 @@
     #viewParticipants .participant-state.online::before {
       background: #77d6a2 !important;
       box-shadow: 0 0 0 3px rgba(119, 214, 162, .16) !important;
-    }
-
-    #viewParticipants .participants-list > .participants-hint {
-      border-color: rgba(224, 139, 170, .3) !important;
-      color: #bbaeba !important;
-      background: #2a2330 !important;
     }
 
     #viewParticipants .participants-card > .participants-hint::before {
@@ -5170,8 +4507,7 @@
       background: #482733 !important;
     }
 
-    .app-view .empty,
-    #viewParticipants .participants-list > .participants-hint {
+    .app-view .empty {
       border-color: rgba(224, 139, 170, .24) !important;
       color: #b8aab9 !important;
       background: linear-gradient(145deg, #2b2430, #241e29) !important;
@@ -5324,14 +4660,7 @@
       background: #fff0f5 !important;
     }
 
-    html[data-theme="light"] .sidebar-brand-copy strong,
-    html[data-theme="light"] .app-topbar-breadcrumb strong {
-      color: var(--ios-label) !important;
-    }
-
-    html[data-theme="light"] .sidebar-brand-copy small,
     html[data-theme="light"] .sidebar-label,
-    html[data-theme="light"] .app-topbar-breadcrumb,
     html[data-theme="light"] .app-topbar-breadcrumb > span:last-child {
       color: #6f636e !important;
     }
@@ -5433,24 +4762,18 @@
     }
 
     html[data-theme="light"] .app-view .progress-card,
-    html[data-theme="light"] .app-view .participants-card,
     html[data-theme="light"] .app-view .connection-card,
     html[data-theme="light"] .app-view .list-card,
     html[data-theme="light"] .app-view .add-card {
       background: #ffffff !important;
     }
 
-    html[data-theme="light"] .app-view .section-heading h2,
-    html[data-theme="light"] .app-view .add-card h2,
-    html[data-theme="light"] #viewParticipants .participants-card .section-heading h2,
-    html[data-theme="light"] #viewConnection .connection-card .section-heading h2 {
+    html[data-theme="light"] .app-view .add-card h2 {
       color: var(--ios-label) !important;
     }
 
-    html[data-theme="light"] .app-view .section-heading > .tiny-label,
     html[data-theme="light"] .app-view .tiny-label,
-    html[data-theme="light"] .app-view .progress-note,
-    html[data-theme="light"] #viewParticipants .participants-card > .participants-hint {
+    html[data-theme="light"] .app-view .progress-note {
       color: #6f636e !important;
     }
 
@@ -5631,8 +4954,7 @@
       background: #fff0f5 !important;
     }
 
-    html[data-theme="light"] .app-view .add-wish-toggle,
-    html[data-theme="light"] .section-heading .add-wish-toggle {
+    html[data-theme="light"] .app-view .add-wish-toggle {
       border-color: rgba(201, 101, 134, .2) !important;
       color: #a64e70 !important;
       background: #ffffff !important;
@@ -5643,8 +4965,7 @@
       background: #fff5f8 !important;
     }
 
-    html[data-theme="light"] .add-wish-plus,
-    html[data-theme="light"] .section-heading .add-wish-plus {
+    html[data-theme="light"] .add-wish-plus {
       color: #ffffff !important;
       background: #d77d9d !important;
     }
@@ -5723,34 +5044,29 @@
       background: #ffffff !important;
     }
 
-    html[data-theme="light"] .app-view .participant,
-    html[data-theme="light"] #viewParticipants .participant {
+    html[data-theme="light"] .app-view .participant {
       border-color: rgba(61, 43, 54, .12) !important;
       color: var(--ios-label) !important;
       background: #ffffff !important;
       box-shadow: 0 2px 8px rgba(47, 33, 41, .045) !important;
     }
 
-    html[data-theme="light"] .participant-avatar,
-    html[data-theme="light"] #viewParticipants .participant-avatar {
+    html[data-theme="light"] .participant-avatar {
       border-color: rgba(201, 101, 134, .16) !important;
       color: #a64e70 !important;
       background: linear-gradient(145deg, #fff0f5, #f8f2f6) !important;
       box-shadow: none !important;
     }
 
-    html[data-theme="light"] .participant-name,
-    html[data-theme="light"] #viewParticipants .participant-name {
+    html[data-theme="light"] .participant-name {
       color: var(--ios-label) !important;
     }
 
-    html[data-theme="light"] .participant-state,
-    html[data-theme="light"] #viewParticipants .participant-state {
+    html[data-theme="light"] .participant-state {
       color: #887b87 !important;
     }
 
-    html[data-theme="light"] .participant-state.online,
-    html[data-theme="light"] #viewParticipants .participant-state.online {
+    html[data-theme="light"] .participant-state.online {
       color: #328363 !important;
     }
 
@@ -5758,12 +5074,6 @@
     html[data-theme="light"] #viewParticipants .participant-state.online::before {
       background: #69b58d !important;
       box-shadow: 0 0 0 3px rgba(105, 181, 141, .13) !important;
-    }
-
-    html[data-theme="light"] #viewParticipants .participants-list > .participants-hint {
-      border-color: rgba(201, 101, 134, .24) !important;
-      color: #887b87 !important;
-      background: linear-gradient(145deg, #fffafd, #faf7f9) !important;
     }
 
     html[data-theme="light"] #viewParticipants .participants-card > .participants-hint::before {
@@ -5794,8 +5104,7 @@
       background: #fff1f3 !important;
     }
 
-    html[data-theme="light"] .app-view .empty,
-    html[data-theme="light"] #viewParticipants .participants-list > .participants-hint {
+    html[data-theme="light"] .app-view .empty {
       border-color: rgba(201, 101, 134, .22) !important;
       color: #887b87 !important;
       background: linear-gradient(145deg, #fffafd, #faf7f9) !important;
@@ -6031,28 +5340,6 @@
 
 
     /* Compact expanded wish composer: heading above, controls in one row. */
-    #wishlistSection .section-heading.is-composing {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr);
-      align-items: stretch;
-      justify-content: initial;
-      gap: 8px;
-    }
-
-    #wishlistSection .section-heading.is-composing > h2 {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.25;
-    }
-
-    #wishlistSection .section-heading.is-composing .add-wish-composer {
-      box-sizing: border-box;
-      width: 100%;
-      min-width: 0;
-      margin: 0;
-      padding: 10px 12px;
-      border-radius: 15px;
-    }
 
     #viewWishes .add-wish-composer-heading {
       gap: 8px;
@@ -6100,14 +5387,6 @@
     }
 
     @media (max-width: 430px) {
-      #wishlistSection .section-heading.is-composing {
-        flex-wrap: initial;
-        gap: 8px;
-      }
-
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        padding: 9px 10px;
-      }
 
       #viewWishes .add-wish-composer .add-form {
         grid-template-columns: minmax(0, 1fr) auto;
@@ -6177,14 +5456,6 @@
           max(12px, env(safe-area-inset-left, 0px));
       }
 
-      .app-topbar-breadcrumb {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-      }
-
-      .app-topbar-breadcrumb strong,
       .app-topbar-breadcrumb > span:last-child {
         overflow: hidden;
         text-overflow: ellipsis;
@@ -6222,7 +5493,6 @@
 
       .app-view .list-card,
       .app-view .add-card,
-      .app-view .participants-card,
       .app-view .progress-card,
       .app-view .connection-card {
         min-width: 0;
@@ -6285,8 +5555,6 @@
         min-width: 0;
         padding: 12px;
       }
-
-      .app-view .participants-list { grid-template-columns: minmax(0, 1fr); }
       .app-view .connection-card { grid-template-columns: minmax(0, 1fr); }
       .app-view .connection-actions { min-width: 0; }
       .app-view .join-row { min-width: 0; }
@@ -6301,7 +5569,6 @@
 
       .app-view .list-card,
       .app-view .progress-card,
-      .app-view .participants-card,
       .app-view .connection-card { padding: 12px; }
 
       .app-view .wish { gap: 6px; padding: 7px; }
@@ -6543,7 +5810,6 @@
         max-width: 100%;
       }
 
-      #wishlistSection > .section-heading,
       #wishlistSection > .wish-progress,
       #wishlistSection > .wish-search,
       #wishlistSection > .wish-sort,
@@ -6586,12 +5852,6 @@
 
 
     /* Smaller expanded wish composer — compact dimensions without collapsing its controls. */
-    #wishlistSection .section-heading.is-composing .add-wish-composer {
-      width: min(100%, 360px);
-      max-width: 360px;
-      padding: 8px 9px;
-      justify-self: start;
-    }
 
     #viewWishes .add-wish-composer-heading {
       gap: 6px;
@@ -6624,12 +5884,6 @@
     }
 
     @media (max-width: 760px) {
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        width: min(100%, 290px);
-        max-width: 290px;
-        padding: 8px 9px;
-        justify-self: center;
-      }
 
       #viewWishes .add-wish-composer .wish-input,
       #viewWishes .add-wish-composer .add-button {
@@ -6638,10 +5892,6 @@
     }
 
     @media (max-width: 350px) {
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        width: 100%;
-        max-width: 100%;
-      }
 
       #viewWishes .add-wish-composer .wish-input {
         padding-inline: 8px;
@@ -6656,13 +5906,6 @@
 
 
     /* Strongly compact wish composer: visibly smaller card and controls. */
-    #wishlistSection .section-heading.is-composing .add-wish-composer {
-      width: min(100%, 300px);
-      max-width: 300px;
-      padding: 7px 8px;
-      justify-self: center;
-      border-radius: 12px;
-    }
 
     #viewWishes .add-wish-composer-heading {
       gap: 5px;
@@ -6706,35 +5949,15 @@
     }
 
     @media (max-width: 760px) {
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        width: min(100%, 250px);
-        max-width: 250px;
-        padding: 7px 8px;
-      }
 
       #viewWishes .add-wish-composer .wish-input {
         font-size: 16px;
       }
     }
 
-    @media (max-width: 350px) {
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        width: min(100%, 250px);
-        max-width: 250px;
-      }
-    }
-
 
 
     /* Ultra-compact one-row wish composer. */
-    #wishlistSection .section-heading.is-composing .add-wish-composer {
-      display: block;
-      width: min(100%, 260px);
-      max-width: 260px;
-      padding: 7px 8px;
-      justify-self: center;
-      border-radius: 12px;
-    }
 
     #viewWishes .add-wish-composer .add-form {
       display: grid;
@@ -6779,11 +6002,6 @@
     }
 
     @media (max-width: 760px) {
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        width: min(100%, 236px);
-        max-width: 236px;
-        padding: 7px 8px;
-      }
 
       #viewWishes .add-wish-composer .wish-input {
         font-size: 16px;
@@ -6791,10 +6009,6 @@
     }
 
     @media (max-width: 350px) {
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
-        width: min(100%, 236px);
-        max-width: 236px;
-      }
 
       #viewWishes .add-wish-composer .add-form {
         grid-template-columns: minmax(0, 1fr) 62px 28px;
@@ -6863,16 +6077,6 @@
 
 
     /* Full-width wishlist composer: no section title, input fills the row, checkmark submits. */
-    #wishlistSection > .section-heading {
-      display: block !important;
-      width: 100%;
-      min-width: 0;
-      margin: 0 0 12px;
-    }
-
-    #wishlistSection > .section-heading > h2 {
-      display: none !important;
-    }
 
     #wishlistSection .add-wish-disclosure {
       display: block;
@@ -6890,24 +6094,6 @@
       min-height: 44px;
       justify-content: center;
       border-radius: 13px;
-    }
-
-    #wishlistSection .section-heading.is-composing {
-      display: block !important;
-      width: 100%;
-      gap: 0;
-      margin-bottom: 12px;
-    }
-
-    #wishlistSection .section-heading.is-composing .add-wish-composer {
-      display: block;
-      box-sizing: border-box;
-      width: 100% !important;
-      max-width: none !important;
-      min-width: 0;
-      margin: 0;
-      padding: 8px;
-      border-radius: 14px;
     }
 
     #viewWishes .add-wish-composer .add-form {
@@ -6968,9 +6154,7 @@
     }
 
     @media (max-width: 760px) {
-      #wishlistSection > .section-heading,
-      #wishlistSection .add-wish-disclosure,
-      #wishlistSection .section-heading.is-composing .add-wish-composer {
+      #wishlistSection .add-wish-disclosure {
         width: 100%;
         max-width: 100%;
       }
@@ -7576,8 +6760,6 @@
 
     /* Shared space and participant panel */
     .connection-card { padding: clamp(18px,3vw,28px); border-radius: 22px; background: rgba(255,255,255,.92); }
-    .connection-card .section-heading { align-items:center; gap:14px; margin-bottom:12px; }
-    .connection-card .section-heading h2 { color:#453540; font:700 24px Georgia,"Times New Roman",serif; letter-spacing:-.4px; }
     .connection-status { min-height:30px; display:inline-flex; align-items:center; padding:5px 11px; border-radius:99px; font-size:10px; font-weight:700; white-space:nowrap; }
     .connection-status[data-state="connected"] { color:#397c5b; background:#e9f6ef; }
     .connection-status[data-state="loading"] { color:#a66a2b; background:#fff3df; }
@@ -7612,7 +6794,6 @@
     .connection-exit-confirm-actions { display:flex; gap:8px; }
     @media (max-width:760px) {
       .connection-card { padding:16px; }
-      .connection-card .section-heading { align-items:flex-start; flex-direction:column; }
       .connection-members { padding:13px; }
       .connection-member-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
       .connection-member-list .home-participant { min-width:0; min-height:58px; gap:7px; padding:8px; }
@@ -7688,27 +6869,6 @@
     html[data-theme="dark"] #viewConnection .connection-member-list .home-participant-state { color: #b9a8b3; }
     html[data-theme="dark"] #viewConnection .connection-member-list .home-participant-state.online { color: #8bd1aa; }
     html[data-theme="dark"] #viewConnection .connection-member-list .home-presence-empty { color: #b9a8b3; }
-    html[data-theme="dark"] #viewParticipants .participant {
-      border-color: rgba(235, 190, 211, .14) !important;
-      color: #f3eaf0 !important;
-      background: #3a303b !important;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, .13) !important;
-    }
-    html[data-theme="dark"] #viewParticipants .participant-avatar {
-      border-color: rgba(232, 166, 194, .2) !important;
-      color: #efb4cb !important;
-      background: linear-gradient(145deg, #594052, #403341) !important;
-      box-shadow: none !important;
-    }
-    html[data-theme="dark"] #viewParticipants .participant-name { color: #f3eaf0 !important; }
-    html[data-theme="dark"] #viewParticipants .participant-state { color: #b9a8b3 !important; }
-    html[data-theme="dark"] #viewParticipants .participant-state.online { color: #8bd1aa !important; }
-    html[data-theme="dark"] #viewParticipants .participants-list > .participants-hint,
-    html[data-theme="dark"] #viewParticipants .participants-card > .participants-hint {
-      border-color: rgba(235, 190, 211, .14) !important;
-      color: #b9a8b3 !important;
-      background: #332a35 !important;
-    }
 
 
     /* Softer, connected surfaces: remove the bright white seams between blocks. */
@@ -7956,14 +7116,10 @@
 .sidebar-brand-mark{border-color:rgba(255,255,255,.72);background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(255,226,238,.64));box-shadow:0 8px 22px rgba(173,104,132,.13),inset 0 1px 0 rgba(255,255,255,.9);font-size:21px}
 .sidebar-section-heading{display:flex;align-items:center;gap:10px;margin:0 8px -15px}
 .sidebar-section-heading .sidebar-label{margin:0}
-.sidebar-section-line{height:1px;flex:1;background:linear-gradient(90deg,rgba(208,169,185,.32),transparent)}
 .sidebar-nav{gap:8px}
 .sidebar-link{position:relative;gap:12px;min-height:61px;padding:9px 11px;border:1px solid rgba(220,190,204,.16);border-radius:17px;color:#8d7884;background:rgba(255,255,255,.25);transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
 .sidebar-link:active{transform:scale(.985)}
 .sidebar-icon{flex-basis:37px;width:37px;height:37px;border-radius:13px;color:#b96f8c;background:rgba(255,239,245,.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
-.sidebar-link-copy{display:grid;min-width:0;gap:4px}
-.sidebar-link-copy strong{color:inherit;font-size:12px;font-weight:750}
-.sidebar-link-copy small{color:#b09aa5;font-size:9px;font-weight:550;line-height:1.25}
 .sidebar-link-arrow{margin-left:auto;color:#c39aaa;font-size:16px}
 .sidebar-badge{min-width:23px;height:23px;background:rgba(250,232,239,.86)}
 .sidebar-link.is-active{border-color:rgba(222,157,181,.40);color:#98516f;background:linear-gradient(110deg,rgba(255,237,244,.88),rgba(255,255,255,.54));box-shadow:0 7px 20px rgba(177,111,139,.09),inset 0 1px 0 rgba(255,255,255,.88)}
@@ -7971,20 +7127,14 @@
 .sidebar-link.is-active .sidebar-icon{background:rgba(255,255,255,.78)}
 .sidebar-bottom{position:relative;overflow:hidden;align-items:flex-start;gap:12px;padding:15px 12px;border-color:rgba(222,185,200,.32);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,237,244,.48));box-shadow:0 9px 25px rgba(120,76,96,.045),inset 0 1px 0 rgba(255,255,255,.8)}
 .sidebar-bottom:after{content:"";position:absolute;width:96px;height:96px;right:-42px;bottom:-54px;border:1px solid rgba(207,133,160,.20);border-radius:50%;box-shadow:0 0 0 9px rgba(207,133,160,.045),0 0 0 19px rgba(207,133,160,.035);pointer-events:none}
-.sidebar-bottom-art{position:relative;display:grid;flex:0 0 43px;place-items:center;width:43px;height:43px;border:1px solid rgba(255,255,255,.72);border-radius:15px;color:#c47796;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,224,237,.68));box-shadow:0 5px 15px rgba(173,104,132,.10)}
-.sidebar-bottom-art i{font-style:normal;font-size:22px}
-.sidebar-bottom-art b{position:absolute;right:5px;bottom:3px;font-size:11px;font-weight:500}
-.sidebar-bottom-art em{position:absolute;top:3px;right:5px;font-size:9px;font-style:normal}
 .sidebar-bottom-copy{display:grid;gap:5px;min-width:0}
 .sidebar-bottom-copy small{color:#bd8da1;font-size:8px;font-weight:800;letter-spacing:1.15px}
 .sidebar-bottom-copy strong{color:#805d70;font-size:11px;line-height:1.25}
 .sidebar-bottom-copy>span{max-width:145px;color:#a58f9a;font-size:9px;line-height:1.45}
 html[data-theme="dark"] .app-sidebar{border-right-color:rgba(235,190,211,.13);background:radial-gradient(ellipse at 12% 8%,rgba(137,82,111,.15),transparent 40%),linear-gradient(160deg,rgba(43,34,45,.78),rgba(31,25,34,.72));box-shadow:10px 0 38px rgba(0,0,0,.14)}
 html[data-theme="dark"] .sidebar-brand{border-bottom-color:rgba(235,190,211,.12)}
-html[data-theme="dark"] .sidebar-brand-mark,html[data-theme="dark"] .sidebar-bottom-art{border-color:rgba(235,190,211,.13);color:#e0a1bc;background:linear-gradient(145deg,rgba(83,57,72,.72),rgba(57,41,57,.72))}
-html[data-theme="dark"] .sidebar-section-line{background:linear-gradient(90deg,rgba(235,190,211,.2),transparent)}
+html[data-theme="dark"] .sidebar-brand-mark{border-color:rgba(235,190,211,.13);color:#e0a1bc;background:linear-gradient(145deg,rgba(83,57,72,.72),rgba(57,41,57,.72))}
 html[data-theme="dark"] .sidebar-link{color:#c4aebb;border-color:rgba(235,190,211,.07);background:rgba(255,255,255,.025)}
-html[data-theme="dark"] .sidebar-link-copy small{color:#9e8997}
 html[data-theme="dark"] .sidebar-link-arrow{color:#b58a9f}
 html[data-theme="dark"] .sidebar-icon{color:#d69ab2;background:rgba(109,68,88,.28)}
 html[data-theme="dark"] .sidebar-link.is-active{color:#f0c2d3;border-color:rgba(218,151,179,.25);background:linear-gradient(110deg,rgba(111,65,88,.38),rgba(72,49,66,.28))}

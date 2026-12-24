@@ -2,9 +2,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
 import { dashboardActions, useDashboard, type WishPreview } from "../dashboard";
 
-import { categories, normalizeCategory, type CategoryId } from "../wish-categories";
+import { categories, normalizeCategory } from "../wish-categories";
 import { formatDay, isPlanDay } from "../wish-plans";
-import { WishCover } from "./WishCover";
 import { DuetIcon } from "./DuetIcon";
 import { useHomeRoomPhase } from "../room-ui";
 import { HomeParticipants } from "./Participants";
@@ -30,52 +29,36 @@ function useProgressMotion(total: number, completed: number) {
   return ref;
 }
 
-// Two illustrated category covers from the chosen postcard design, not personal photos.
-function PostcardCover({ category }: { category: CategoryId | null }) {
-  if (category !== "outdoors" && category !== "travel")
-    return <WishCover category={category} done={false} priority={3} />;
-  const sea = category === "travel";
-  return <span aria-hidden="true" className="duet-cover duet-landscape">
-    <svg viewBox="0 0 168 120" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <path fill={sea ? "#bac9ce" : "#cfc2ae"} d="M0 0h168v120H0z"/>
-      <circle cx={sea ? 18 : 143} cy="28" r="13" fill="#f3dfbd"/>
-      <path d="M0 48Q40 65 88 47T168 37V78H0Z" fill={sea ? "#8d9b96" : "#939b86"}/>
-      <path d="M0 53Q49 67 92 57T168 52V81H0Z" fill="#687b6e"/>
-      <path d="M0 70h168v50H0z" fill={sea ? "#839fa7" : "#91a59a"}/>
-      <path d="M1 82h31m29-6h23m24 13h35m-133 19h23m30-13h26m28 12h24" stroke="#d7ddcb" fill="none" strokeLinecap="round"/>
-      {sea ? <><path d="M72 84V40" stroke="#4b6269" strokeWidth="2"/><path d="m75 41 16 39H75z" fill="#f0e2c9"/><path d="M56 83h44l-9 7H66z" fill="#4b6269"/></> :
-        <><path d="m31 112 57-28h29l-70 30z" fill="#8a7c61"/><path d="M53 109v6m38-23v5" stroke="#615943" strokeWidth="2"/><path d="m12 60 4-18 5 18zm7 3 4-15 4 15z" fill="#475f54"/><path d="M44 21q2-3 5-1m1 0q1-3 4-3" stroke="#748077" fill="none"/></>}
-    </svg>
-  </span>;
-}
-
-function PreviewRow({ wish, postcard = false, first = false }: { wish: WishPreview; postcard?: boolean; first?: boolean }) {
+// A priority preview and a recent wish share a real, full-width tap target.
+// Only actual metadata occupies a second line; no illustrated stand-in for a photo.
+function PreviewRow({ wish, featured = false, first = false }: { wish: WishPreview; featured?: boolean; first?: boolean }) {
   const statusId = useId();
   const status = wish.done ? "Исполнено" : wish.priority === 3 ? "Очень хочется" : wish.priority === 1 ? "Когда-нибудь" : "В планах";
   const category = normalizeCategory(wish.category_id);
   const date = isPlanDay(wish.planned_for) ? formatDay(wish.planned_for) : null;
-  const meta = [postcard ? date : status, category && categories[category]].filter(Boolean).join(" · ");
-  return <div className={postcard ? "duet-preview-row" : "duet-recent-row"} data-tone={category ?? "heart"}>
-    <button id={first ? "homePriorityWish" : undefined} type="button" data-wish-id={wish.id} aria-label={wish.text} aria-describedby={meta ? statusId : undefined} onClick={() => dashboardActions.openWish(wish)}>
-      {postcard ? <><PostcardCover category={category} /><span className="duet-preview-title">{wish.text}</span></> : <>
-        <span className="duet-recent-copy">
-          <span className="duet-preview-title">{wish.text}</span>
-          {meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
-        </span>
-        <DuetIcon name="chevron" size={16} />
-      </>}
+  const meta = [featured ? date : status, category && categories[category]].filter(Boolean).join(" · ");
+  return <div className={featured ? "duet-preview-row" : "duet-recent-row"}>
+    <button id={first ? "homePriorityWish" : undefined} type="button" data-wish-id={wish.id} aria-label={wish.text}
+      aria-describedby={meta ? statusId : undefined} onClick={() => dashboardActions.openWish(wish)}>
+      {featured && <DuetIcon name="heart" size={19} />}
+      <span className="duet-preview-copy">
+        <span className="duet-preview-title">{wish.text}</span>
+        {meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
+      </span>
+      <DuetIcon name="chevron" size={16} />
     </button>
-    {postcard && meta && <span id={statusId} className="duet-preview-meta">{meta}</span>}
   </div>;
 }
 
-// Tabbing is native; left/right keys move across this horizontal group without moving the page.
-function moveAlongShelf(event: KeyboardEvent<HTMLDivElement>) {
-  if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const cards = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-wish-id]"));
-  const at = cards.indexOf(event.target as HTMLButtonElement);
+// The group is vertical. Keep the existing horizontal arrow shortcuts too.
+function moveBetweenPriorities(event: KeyboardEvent<HTMLDivElement>) {
+  const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1
+    : event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 0;
+  if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-wish-id]"));
+  const at = buttons.indexOf(event.target as HTMLButtonElement);
   if (at < 0) return;
-  const next = cards[at + (event.key === "ArrowRight" ? 1 : -1)];
+  const next = buttons[at + step];
   if (next) { event.preventDefault(); next.focus(); }
 }
 
@@ -111,8 +94,8 @@ export function Dashboard() {
       <h2>{featured.length ? "Очень хочется" : "Недавние"}</h2>
     </div>}
     <div id="homeHighlights" className="duet-previews" hidden={!total}>
-      <div id="homePriorityGroup" role="group" aria-label="Приоритетные желания" hidden={!featured.length} onKeyDown={moveAlongShelf}>
-        {featured.map((wish, index) => <PreviewRow key={wish.id} wish={wish} postcard first={!index} />)}
+      <div id="homePriorityGroup" role="group" aria-label="Приоритетные желания" hidden={!featured.length} onKeyDown={moveBetweenPriorities}>
+        {featured.map((wish, index) => <PreviewRow key={wish.id} wish={wish} featured first={!index} />)}
       </div>
       {featured.length > 0 && recent.length > 0 && <h2 className="duet-recent-head">Недавние</h2>}
       <div id="homeRecentList" role="group" aria-label="Недавние желания" hidden={!recent.length}>

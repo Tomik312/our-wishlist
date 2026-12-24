@@ -59,16 +59,6 @@ html[data-theme] #wishProgress #homeParticipantList .home-participant-state.onli
 .duet-preview-head h2,#wishlistSection .duet-full-head h2 { margin:0; color:var(--duet-fg); font:var(--duet-type-section); letter-spacing:-.025em; }
 .duet-home .duet-all { display:inline-flex; align-items:center; gap:7px; padding:3px 0 3px 10px; min-height:44px; color:var(--duet-sub); font-size:14px; }
 .duet-previews[hidden] { display:none !important; }
-.duet-preview-row { --card-paper:#e6d4d7; --card-print:#96576c; }
-.duet-preview-row:is([data-tone="outdoors"],[data-tone="done"]) { --card-paper:#dce1d7; --card-print:#536d61; }
-.duet-preview-row:is([data-tone="food"],[data-tone="things"]) { --card-paper:#e8dcca; --card-print:#826646; }
-.duet-preview-row:is([data-tone="travel"],[data-tone="culture"]) { --card-paper:#d8dfe3; --card-print:#526b79; }
-[data-theme="dark"] .duet-preview-row { --card-paper:#4d3940; --card-print:#e6adba; }
-[data-theme="dark"] .duet-preview-row:is([data-tone="outdoors"],[data-tone="done"]) { --card-paper:#333f39; --card-print:#afc5b6; }
-[data-theme="dark"] .duet-preview-row:is([data-tone="food"],[data-tone="things"]) { --card-paper:#463c31; --card-print:#d9bd98; }
-[data-theme="dark"] .duet-preview-row:is([data-tone="travel"],[data-tone="culture"]) { --card-paper:#354047; --card-print:#b4cad6; }
-.duet-cover { display:grid; place-items:center; background:var(--card-paper); color:var(--card-print); overflow:hidden; }
-.duet-cover svg { display:block; height:100%; width:auto; max-width:100%; }
 
 html[data-theme] #viewWishes #wishlistSection { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0; width:100%; padding:0 !important; margin:0; background:none !important; border:0 !important; box-shadow:none !important; border-radius:0; overflow:visible; }
 #viewWishes #wishlistSection::before,#viewWishes #wishlistSection::after { display:none; }
@@ -100,7 +90,8 @@ html[data-theme] #viewWishes #wishlistSection { display:grid; grid-template-colu
   #appShell #addWishToggle:active { transform:scale(.97); filter:none; }
 }
 @keyframes duet-add-enter {
-  from { opacity:.45; transform:translateY(4px); }
+  from { opacity:.45; transform:translateY(5px) scale(.96); }
+  72% { opacity:1; transform:translateY(-1px) scale(1.015); }
   to { opacity:1; transform:none; }
 }
 @media (prefers-reduced-motion:reduce) {
