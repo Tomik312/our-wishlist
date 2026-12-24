@@ -22,6 +22,9 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
             const actualSurface = `rgb(${surface.slice(1).match(/../g).map(c=>parseInt(c,16)).join(", ")})`;
             const track = rail.querySelector(".sidebar-theme-track");
             return {
+              // Reduced motion must suppress even the legacy global .01ms transition.
+              transitionProperties: [rail, ...rail.querySelectorAll(".sidebar-row-group, button, .sidebar-theme-track")].map(node => getComputedStyle(node).transitionProperty),
+              thumbTransitionProperty: getComputedStyle(track, "::after").transitionProperty,
               groups: [...rail.querySelectorAll(".sidebar-row-group")].map(group => ({
                 rows: group.children.length,
                 radius: getComputedStyle(group).borderTopLeftRadius,
@@ -49,6 +52,8 @@ export function runNavigationScenarios({ test, expect, installSafeAppMocks, noHo
               borderContrast: contrast(getComputedStyle(track).borderTopColor,actualSurface),
             };
           });
+          expect(layout.transitionProperties.every(property => property === "none")).toBe(true);
+          expect(layout.thumbTransitionProperty).toBe("none");
           expect(layout.groups.map(group => group.rows)).toEqual([3,2,1]);
           for (const group of layout.groups) {
             expect(group.radius).toBe("12px");

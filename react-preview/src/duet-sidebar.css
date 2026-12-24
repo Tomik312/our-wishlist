@@ -161,5 +161,7 @@
   #appSidebar { height: calc(var(--tg-viewport-stable-height, 100dvh) - max(20px, var(--our-safe-area-top)) - max(20px, var(--our-safe-area-bottom))); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #appSidebar button, #appSidebar .sidebar-theme-track, #appSidebar .sidebar-theme-track::after { transition: none; }
+  /* Legacy reduced-motion rules set a nonzero duration on every element.
+     Disable the property itself so WebKit cannot show a stale theme frame. */
+  #appSidebar, #appSidebar *, #appSidebar *::before, #appSidebar *::after { transition-property: none !important; }
 }
