@@ -32,7 +32,7 @@ test('returns only signed positive integer profile id, subject digest, and bound
  assert.deepEqual(actual,{telegramUserId:claims.id,subjectDigest:createHash('sha256').update(claims.sub).digest('hex'),expiresAt:NOW+170});
 });
 test('rejects openid-only token, even when sub is numeric',()=>denied(run(jwt({...claims,id:undefined,sub:'987654321'}))));
-for(const id of ['987654321',0,-2,1.5,9007199254740992,null,true,{}])test('rejects invalid numeric id '+JSON.stringify(id),()=>denied(run(jwt({...claims,id}))));
+for(const id of [0,-2,1.5,9007199254740992,null,true,{},[1]])test('rejects invalid numeric id '+JSON.stringify(id),()=>denied(run(jwt({...claims,id}))));
 test('rejects rounded noninteger id spelling',()=>denied(run(jwt(JSON.stringify(claims).replace('"id":987654321','"id":987654321.00000000001')))));
 for(const p of [
  {iss:'https://example.invalid'},{aud:['123456789']},{aud:123456789},{aud:'234567890'},
@@ -97,7 +97,7 @@ test('diagnostic reasons for signed claims, never values',async()=>{
  for(const [changes,expected] of [
   [{iss:'https://wrong.invalid'},'issuer'],[{aud:'234567890'},'audience'],[{azp:'other'},'audience'],
   [{nonce:'wrong'},'nonce'],[{exp:NOW},'time'],[{iat:NOW+6},'time'],[{sub:'bad subject'},'subject'],
-  [{id:undefined},'id_missing'],[{id:'987654321'},'id_type'],[{id:null},'id_type'],[{id:0},'id_invalid'],
+  [{id:undefined},'id_missing'],[{id:' 987654321'},'id_invalid'],[{id:null},'id_type'],[{id:0},'id_invalid'],
   [{id:-1},'id_invalid'],[{id:9007199254740992},'id_invalid']
  ])await reason(run(jwt({...claims,...changes})),expected);
 });
@@ -114,3 +114,17 @@ test('diagnostic reasons distinguish format, header, key and transport without r
  assert.equal(profileProofFailureReason(new Error('external secret')),'internal_error');
  assert.equal(profileProofFailureReason({reason:'id_missing'}),'internal_error');
 });
+
+test('accepts only canonical signed ASCII decimal id strings and returns number',async()=>{
+ for(const id of ['987654321','1','9007199254740991']){
+  assert.equal((await run(jwt({...claims,id}))).telegramUserId,Number(id));
+ }
+ assert.equal((await run(jwt({...claims,id:Number.MAX_SAFE_INTEGER}))).telegramUserId,Number.MAX_SAFE_INTEGER);
+});
+test('rejects malformed, noncanonical and overflowing decimal id strings',async()=>{
+ for(const id of ['','0','00','01','+1','-1',' 1','1 ','1\n','1.0','1e2','９','١','9007199254740992','99999999999999999999','NaN','1/0','1\u0000'])
+  await reason(run(jwt({...claims,id})),'id_invalid');
+ const escaped=JSON.stringify({...claims,id:'1'}).replace('"id":"1"','"id":"\\u0031"');
+ await reason(run(jwt(escaped)),'id_invalid');
+});
+test('a forged token with a canonical string id cannot pass verification',()=>reason(run(jwt({...claims,id:'987654321'},header,other.privateKey)),'signature'));

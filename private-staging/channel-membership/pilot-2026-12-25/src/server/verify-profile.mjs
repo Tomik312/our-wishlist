@@ -141,9 +141,17 @@ export async function verifyTelegramProfile(token, clientId, challenge, {fetchIm
   phase='subject';
   if(typeof p.sub!=='string'||!p.sub.length||Buffer.byteLength(p.sub)>255||Buffer.from(p.sub,'utf8').toString('utf8')!==p.sub||/[\u0000-\u0020\u007f]/u.test(p.sub))deny();
   phase='id_missing';if(!own(p,'id'))deny();
-  phase='id_type';if(typeof p.id!=='number')deny();
-  phase='id_invalid';if(!epoch(p.id)||lexemes.get('id')!==String(p.id))deny();
+  phase='id_type';if(typeof p.id!=='number'&&typeof p.id!=='string')deny();
+  phase='id_invalid';
+  let telegramUserId=p.id;
+  // Telegram may serialize its explicitly signed profile.id as a decimal
+  // string. Normalize only the exact ASCII wire spelling, never the subject.
+  if(typeof p.id==='string'){
+   if(!/^[1-9][0-9]{0,15}$/.test(p.id)||lexemes.get('id')!==JSON.stringify(p.id))deny();
+   telegramUserId=Number(p.id);
+   if(!epoch(telegramUserId)||String(telegramUserId)!==p.id)deny();
+  }else if(!epoch(telegramUserId)||lexemes.get('id')!==String(telegramUserId))deny();
   phase='internal_error';
-  return {telegramUserId:p.id,subjectDigest:hash(p.sub),expiresAt:Math.min(p.exp,challenge.expiresAt)};
+  return {telegramUserId,subjectDigest:hash(p.sub),expiresAt:Math.min(p.exp,challenge.expiresAt)};
  }catch{classifiedDeny(phase)}
 }

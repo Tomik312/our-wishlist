@@ -12,3 +12,6 @@ Local host: `node --test pilot.test.mjs tests/verify-profile.test.mjs tests/memb
 
 ## 11:08 MSK live diagnostic update
 Both real test slots reached complete, returned `identity_denied` and remained unbound. The server never queried either user's channel membership. Cause not proven. The v2 verifier emits only a fixed safe reason after signature validation (claim-specific reasons require an authentic signature); raw token, raw claims, names and numeric IDs are never emitted. No authorization relaxation, numeric strings still rejected; no database or capability changes. 58 integrated tests passed. Request one refreshed consenting attempt to identify the actual problem, then stop rather than repeatedly guessing.
+
+## 11:13 MSK live profile-format correction
+The server log confirmed a valid signed profile assertion failed at `id_type` (non-number). Accept only explicit, signed `profile.id` integer or literal canonical positive ASCII decimal string (1–16 digits, no leading zeros, escapes, signs, whitespace or exponent, safe integer and round-trip match). The numeric result is used only after signature/issuer/audience/nonce/time verification; never infer from `sub`. No permission relaxation or database changes. 61 integrated tests pass, including forged signed-field attempts and noncanonical/overflowing strings. Actual membership result must still be verified.
