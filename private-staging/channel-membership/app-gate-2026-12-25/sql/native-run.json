@@ -1,0 +1,15 @@
+{
+  "engine": "postgres (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)",
+  "checks": [
+    "ordinary and anonymous private ACLs; REST RLS and create/join/three archive entrypoints deny before admission; no side effects",
+    "positive lease shared by A/A2 only, 300s cap, transient unchanged deadline, subscribed outsider still denied pair",
+    "authorized REST CRUD with check, create/join capacity by account, move/list/restore retain marker and receipt",
+    "negative/revoke and actual TTL expiry stop A/A2 together; stale response and changed binding/version denied",
+    "native separate-session in-flight request serialized before revoke, expiry during archive lock wait denies without side effects",
+    "generation/channel rotation denies every old lease and ticket; fresh verification restores same data"
+  ],
+  "transport": "SCRAM IPv4 loopback only",
+  "database": "disposable synthetic",
+  "actual_supabase_access": false,
+  "external_requests": 0
+}

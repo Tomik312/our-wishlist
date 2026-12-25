@@ -1,0 +1,17 @@
+✔ deny, offline, absent identity fail closed before any mount/reads (2.292925ms)
+✔ positive result opens only after check; invite draft preserved without auto-join (0.797154ms)
+✔ old check response cannot open changed identity; old invite lost (0.314913ms)
+✔ response principal mismatch and malformed/expired lifetime close (0.419137ms)
+✔ expiry and authoritative denial clear immediately and discard even non-abortable pending data (0.660602ms)
+✔ visibility suspend clears protected UI, requires independently reverified principal (0.384135ms)
+✔ disabled only server reply; policy cannot remain fresh indefinitely (0.280162ms)
+✔ transport transient during explicit retry never extends an old lease (0.305099ms)
+✔ monotonic grant is bounded from request start; missing server time fails closed (0.397124ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 159.276662

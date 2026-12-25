@@ -1,0 +1,24 @@
+<!doctype html><html lang="ru" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer">
+<title>OurWishlist · Доступ · Синтетический макет</title><link rel="stylesheet" href="./duet-foundations.css"><link rel="stylesheet" href="./gate.css"><script type="module" src="./fixture.mjs"></script></head><body>
+<div class="safe">
+<header class="fixture-header"><div class="brand"><svg aria-hidden="true" width="31" height="21" viewBox="0 0 31 21" fill="none"><circle cx="10" cy="10" r="8" fill="var(--duet-left)"/><circle cx="20" cy="10" r="8" fill="var(--duet-right)"/></svg>OurWishlist</div><span class="test-label">Staging · макет</span></header>
+<main id="gate">
+<section class="gate-content">
+<div class="gate-status" role="status" aria-atomic="true" aria-live="polite">
+<span class="status-mark" aria-hidden="true"></span>
+<h1 id="gate-title" tabindex="-1">Проверяем подписку…</h1>
+<p id="gate-copy">Пока проверка не завершена, вишлист не загружается.</p></div>
+<div class="update-channel" id="channel-row" hidden><div class="channel-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 10s-.9.4-.2.9l5.2 1.8 1.8 5.5c.3.8 1.1.8 1.5.2l2.5-2.8 4.7 3.4c.8.6 1.3.3 1.5-.6L22 4.1c.1-1-.3-1.2-1-1.1z"/><path d="M8 12.6L19 5.8"/></svg></div><div class="channel-text"><b>Канал обновлений</b><span>@dsad865</span></div></div>
+<p class="pending" id="pending" hidden>Приглашение сохранено для этого сеанса. Вернуться к нему можно после проверки.</p>
+<div class="gate-actions"><a id="open-channel" class="action primary" href="https://t.me/dsad865" target="_blank" rel="noopener noreferrer external" hidden>Открыть канал <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5l7-7m-5.3 0h5.3v5.3"/></svg><span class="sr"> (в новой вкладке)</span></a><button type="button" class="action secondary" id="retry" aria-disabled="true">Проверяем…</button></div>
+</section>
+</main>
+<main id="app" hidden inert aria-hidden="true"></main>
+<p class="proof-label">Тестовые ответы и демо-желания. Макет не проверяет реальную подписку, не подключает Telegram и не меняет доступ.</p>
+<details id="settings"><summary>Тестовые сценарии</summary><div class="controls">
+<label>Следующий ответ сервера<select id="status"><option value="not_member">Нет подписки</option><option value="member">Подтверждена</option><option value="unavailable">Ошибка сервиса</option><option value="expired">Ответ истёк</option><option value="disabled">Проверка отключена сервером</option></select></label>
+<label>Синтетический аккаунт<select id="account"><option value="A">А · с приглашением</option><option value="B">Б · без приглашения</option></select></label>
+<button id="preview-start" type="button" class="action secondary">Имитировать новый запуск</button>
+<label>Тема<select id="theme"><option value="light">Светлая</option><option value="dark">Графитовая</option></select></label></div></details>
+</div></body></html>

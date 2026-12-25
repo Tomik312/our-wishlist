@@ -1,0 +1,8 @@
+chromium 320x740 light : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+chromium 320x740 dark : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+chromium 1280x800 light : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+chromium 1280x800 dark : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+webkit 320x740 light : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+webkit 320x740 dark : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+webkit 1280x800 light : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
+webkit 1280x800 dark : gate / scrub / expiry / denied / disabled / no auto-join / stale read / keypad / reduced motion / no storage / no external requests OK
