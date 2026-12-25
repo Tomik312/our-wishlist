@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
-import {verifyTelegramProfile} from '../src/server/verify-profile.mjs';
+import * as profile from '../src/server/verify-profile.mjs';
+const {verifyTelegramProfile,profileProofFailureReason}=profile;
 
 const NOW=1800000000, CLIENT='123456789', NONCE='a'.repeat(64);
 const ISSUER='https://oauth.telegram.org', JWKS=ISSUER+'/.well-known/jwks.json';
@@ -83,4 +84,33 @@ test('rejects redirected or oversized JWKS response',async()=>{
  Object.defineProperty(redirected,'redirected',{value:true});
  const large=new Response(JSON.stringify({keys:[jwk]}),{headers:{'content-length':'65537'}});
  for(const response of [redirected,large])await denied(run(jwt(),challenge,{fetchImpl:async()=>response}));
+});
+
+const reason=async(p,expected)=>assert.rejects(p,e=>{
+ assert.equal(e.message,'profile proof denied');
+ assert.equal(profileProofFailureReason(e),expected);
+ assert.equal(e.reason,expected);
+ assert.equal(Object.keys(e).length,0);
+ return true;
+});
+test('diagnostic reasons for signed claims, never values',async()=>{
+ for(const [changes,expected] of [
+  [{iss:'https://wrong.invalid'},'issuer'],[{aud:'234567890'},'audience'],[{azp:'other'},'audience'],
+  [{nonce:'wrong'},'nonce'],[{exp:NOW},'time'],[{iat:NOW+6},'time'],[{sub:'bad subject'},'subject'],
+  [{id:undefined},'id_missing'],[{id:'987654321'},'id_type'],[{id:null},'id_type'],[{id:0},'id_invalid'],
+  [{id:-1},'id_invalid'],[{id:9007199254740992},'id_invalid']
+ ])await reason(run(jwt({...claims,...changes})),expected);
+});
+test('claim-specific failure reason requires valid signature',async()=>{
+ for(const changes of [{id:undefined},{id:'123'},{iss:'https://fake.invalid'},{nonce:'wrong'},{sub:''}])
+  await reason(run(jwt({...claims,...changes},header,other.privateKey)),'signature');
+});
+test('diagnostic reasons distinguish format, header, key and transport without raw errors',async()=>{
+ await reason(run('x.y'),'token_format');
+ await reason(run(jwt(claims,{...header,alg:'none'})),'header');
+ await reason(run(jwt(claims,{...header,kid:'unknown'})),'jwks_key');
+ await reason(run(jwt(),challenge,{fetchImpl:async()=>{throw new Error('confidential transport details')}}),'jwks_transport');
+ await reason(run(jwt(),challenge,{fetchImpl:fetchFixture('{"keys":oops}') }),'jwks_key');
+ assert.equal(profileProofFailureReason(new Error('external secret')),'internal_error');
+ assert.equal(profileProofFailureReason({reason:'id_missing'}),'internal_error');
 });

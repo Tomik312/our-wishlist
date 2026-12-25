@@ -1,7 +1,7 @@
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {checkTestBotChannel} from './bot-readiness.mjs';
 import {createStagingMemberObserver} from './member-observation.mjs';
-import {verifyTelegramProfile} from './verify-profile.mjs';
+import {verifyTelegramProfile,profileProofFailureReason} from './verify-profile.mjs';
 const origin='https://ourwishlist-private-staging.vercel.app',stage='https://sjdypwutolbovmjkmcas.supabase.co',project='prj_zE4w3PyeooyHupF81bMqxqhCf7Gl';
 const cookieName='__Host-owl-channel-pilot',prefix='/api/channel-pilot/', botName='testwishlistbot', channel='@dsad865',generation=1;
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
@@ -66,7 +66,7 @@ export function createPilotHandler(config,{fetcher=globalThis.fetch,now=epoch,re
  const c=Object.freeze({...config}),ready=configured(c),call=rpc??(ready?servicePort(c,fetcher):null);
  return async request=>{
   let op,slot;
-  const report=(http,status,extra={},cookie)=>{const data={status,...extra};try{log({op:['begin','complete'].includes(op)?op:'invalid',slot:slots(slot)?slot:undefined,status})}catch{}return reply(http,data,cookie)};
+  const report=(http,status,extra={},cookie)=>{const data={status,...extra};try{log({op:['begin','complete'].includes(op)?op:'invalid',slot:slots(slot)?slot:undefined,status,...(status==='identity_denied'&&extra.reason?{reason:extra.reason}:{})})}catch{}return reply(http,data,cookie)};
   try{
    const u=new URL(request.url);if(u.origin!==origin||u.search||u.hash||!u.pathname.startsWith(prefix))return report(404,'request_host');
    op=u.pathname.slice(prefix.length);if(!['begin','complete'].includes(op))return report(404,'request_host');
@@ -87,8 +87,8 @@ export function createPilotHandler(config,{fetcher=globalThis.fetch,now=epoch,re
    const a=await call('consume',{...pins,p_binder_sha256:sha(flow.binder)});
    if(!exact(a,['nonceHash','issuedAt','expiresAt','channel'])||!safeEqual(a.nonceHash,sha(p.nonce))||a.channel!==String(flow.channelId)||!int(a.issuedAt)||!int(a.expiresAt)||(a.expiresAt<=a.issuedAt||a.expiresAt-a.issuedAt>180)||a.issuedAt>now()+5||now()>=a.expiresAt)return report(403,'challenge_denied',{},'');
    let v;
-   try{v=await verify(p.token,c.clientId,{nonce:p.nonce,issuedAt:a.issuedAt,expiresAt:a.expiresAt},{fetchImpl:fetcher,now})}catch{return report(403,'identity_denied',{},'')}
-   if(!int(v?.telegramUserId)||v.telegramUserId<=0||!int(v.expiresAt)||now()>=Math.min(v.expiresAt,a.expiresAt))return report(403,'identity_denied',{},'');
+   try{v=await verify(p.token,c.clientId,{nonce:p.nonce,issuedAt:a.issuedAt,expiresAt:a.expiresAt},{fetchImpl:fetcher,now})}catch(error){return report(403,'identity_denied',{reason:profileProofFailureReason(error)},'')}
+   if(!int(v?.telegramUserId)||v.telegramUserId<=0||!int(v.expiresAt)||now()>=Math.min(v.expiresAt,a.expiresAt))return report(403,'identity_denied',{reason:'proof_metadata'},'');
    // Cross-slot exclusion and one-time claim must succeed before Telegram sees a user ID.
    const pilotKey=createHmac('sha256',c.token).update('owl-staging-member-pilot-key-v1').digest();
    const tag=createHmac('sha256',pilotKey).update(String(v.telegramUserId)).digest('hex');

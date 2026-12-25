@@ -51,3 +51,8 @@ test('arbitrary path and client input never become runtime log text',async()=>{
  await h(new Request(origin+'/api/channel-pilot/UNTRUSTED_PATH'));
  assert.deepEqual(log,[{op:'invalid',slot:undefined,status:'request_host'}]);
 });
+test('identity failure emits only fixed reason, not injected raw error/claims',async()=>{
+ const f=fixture({badProof:true}),a=await begin(f),r=await complete(f,a);
+ assert.deepEqual(await r.json(),{status:'identity_denied',reason:'internal_error'});
+ assert.ok(!f.evidence.includes('observe'));
+});

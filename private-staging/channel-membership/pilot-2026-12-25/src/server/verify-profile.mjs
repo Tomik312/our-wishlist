@@ -11,6 +11,17 @@ const own=(x,k)=>Object.hasOwn(x,k);
 const epoch=x=>Number.isSafeInteger(x)&&x>0;
 const hash=x=>createHash('sha256').update(x,'utf8').digest('hex');
 function deny(){throw new Error('profile proof denied')}
+// Only locally produced, fixed enum reasons can be used in Staging diagnostics.
+// Keep details non-enumerable and never attach upstream errors or raw claims.
+const failureReasons=new WeakMap();
+const reasonEnum=new Set(['internal_error','challenge','token_format','header','jwks_transport','jwks_key','signature','issuer','audience','nonce','time','subject','id_missing','id_type','id_invalid']);
+function classifiedDeny(phase){
+ const reason=reasonEnum.has(phase)?phase:'internal_error', error=new Error('profile proof denied');
+ Object.defineProperty(error,'reason',{value:reason});failureReasons.set(error,reason);throw error;
+}
+/** For internal diagnostic counters/logs only. Do not return diagnostic details to untrusted clients. */
+export function profileProofFailureReason(error){return failureReasons.get(error)??'internal_error'}
+
 function decoded(s){
  if(typeof s!=='string'||!/^[-\w]+$/.test(s))deny();
  const b=Buffer.from(s,'base64url');
@@ -62,7 +73,7 @@ function strictJSON(raw){
 }
 function signedJSON(s){return strictJSON(utf8(decoded(s)))}
 
-async function jwks(fetchImpl){
+async function jwksBytes(fetchImpl){
  const res=await fetchImpl(JWKS,{method:'GET',headers:{accept:'application/json'},redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(5000)});
  const len=res.headers.get('content-length');
  if(!res.ok||res.redirected||!res.body||(len!==null&&(!/^\d+$/.test(len)||Number(len)>MAX_JWKS))){
@@ -75,9 +86,7 @@ async function jwks(fetchImpl){
    if(size>MAX_JWKS){void reader.cancel().catch(()=>{});deny()}chunks.push(value);
   }
  }finally{reader.releaseLock()}
- const set=strictJSON(utf8(Buffer.concat(chunks,size))).value;
- if(!Array.isArray(set.keys)||set.keys.length>32)deny();
- return set.keys;
+ return Buffer.concat(chunks,size);
 }
 
 function checkChallenge(challenge,t){
@@ -104,23 +113,37 @@ function publicKey(keys,kid){
  * Return only the validated numeric Telegram Bot API ID and proof metadata.
  * Errors are deliberately generic; do not log the token, claims, or result ID. */
 export async function verifyTelegramProfile(token, clientId, challenge, {fetchImpl=globalThis.fetch,now=()=>Math.floor(Date.now()/1000)}={}){
+ let phase='internal_error';
  try{
   if(typeof clientId!=='string'||!(/^[1-9][0-9]{0,15}$/.test(clientId))||!epoch(Number(clientId))||String(Number(clientId))!==clientId)deny();
-  challenge=Object.freeze({...challenge});
-  checkChallenge(challenge,now());
+  phase='challenge';challenge=Object.freeze({...challenge});checkChallenge(challenge,now());
+  phase='token_format';
   if(typeof token!=='string'||token.length>MAX_TOKEN||!(/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token)))deny();
-  const [a,b,s]=token.split('.'),h=signedJSON(a).value,{value:p,lexemes}=signedJSON(b),sig=decoded(s);
+  const [a,b,s]=token.split('.'),payload=decoded(b),sig=decoded(s);
+  phase='header';const h=signedJSON(a).value;
   if(h.alg!=='RS256'||typeof h.kid!=='string'||!(/^[-.\w]{1,128}$/.test(h.kid))||
    (own(h,'typ')&&h.typ!=='JWT')||Object.keys(h).some(k=>!['alg','kid','typ'].includes(k)))deny();
-  if(p.iss!==ISSUER||p.aud!==clientId||(own(p,'azp')&&p.azp!==clientId)||p.nonce!==challenge.nonce||
-   typeof p.sub!=='string'||!p.sub.length||Buffer.byteLength(p.sub)>255||Buffer.from(p.sub,'utf8').toString('utf8')!==p.sub||/[\u0000-\u0020\u007f]/u.test(p.sub)||
-   !epoch(p.id)||lexemes.get('id')!==String(p.id)||!epoch(p.iat)||!epoch(p.exp)||
-   lexemes.get('iat')!==String(p.iat)||lexemes.get('exp')!==String(p.exp))deny();
-  const {key,bits}=publicKey(await jwks(fetchImpl),h.kid);
+  phase='jwks_transport';const keyBytes=await jwksBytes(fetchImpl);
+  phase='jwks_key';const set=strictJSON(utf8(keyBytes)).value;
+  if(!Array.isArray(set.keys)||set.keys.length>32)deny();
+  const {key,bits}=publicKey(set.keys,h.kid);
+  phase='signature';
   if(sig.length!==Math.ceil(bits/8)||!verify('RSA-SHA256',Buffer.from(a+'.'+b,'ascii'),{key,padding:constants.RSA_PKCS1_PADDING},sig))deny();
-  const t=now();checkChallenge(challenge,t);
-  if(p.exp<=t||p.exp<=p.iat||p.iat<challenge.issuedAt-SKEW||p.iat>t+SKEW||
+  // Never classify claims from an unsigned or unverified payload.
+  phase='token_format';const {value:p,lexemes}=strictJSON(utf8(payload));
+  phase='issuer';if(p.iss!==ISSUER)deny();
+  phase='audience';if(p.aud!==clientId||(own(p,'azp')&&p.azp!==clientId))deny();
+  phase='nonce';if(p.nonce!==challenge.nonce)deny();
+  phase='time';const t=now();checkChallenge(challenge,t);
+  if(!epoch(p.iat)||!epoch(p.exp)||lexemes.get('iat')!==String(p.iat)||lexemes.get('exp')!==String(p.exp)||
+   p.exp<=t||p.exp<=p.iat||p.iat<challenge.issuedAt-SKEW||p.iat>t+SKEW||
    (own(p,'nbf')&&(!epoch(p.nbf)||lexemes.get('nbf')!==String(p.nbf)||p.nbf>t)))deny();
+  phase='subject';
+  if(typeof p.sub!=='string'||!p.sub.length||Buffer.byteLength(p.sub)>255||Buffer.from(p.sub,'utf8').toString('utf8')!==p.sub||/[\u0000-\u0020\u007f]/u.test(p.sub))deny();
+  phase='id_missing';if(!own(p,'id'))deny();
+  phase='id_type';if(typeof p.id!=='number')deny();
+  phase='id_invalid';if(!epoch(p.id)||lexemes.get('id')!==String(p.id))deny();
+  phase='internal_error';
   return {telegramUserId:p.id,subjectDigest:hash(p.sub),expiresAt:Math.min(p.exp,challenge.expiresAt)};
- }catch{deny()}
+ }catch{classifiedDeny(phase)}
 }

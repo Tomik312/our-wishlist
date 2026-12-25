@@ -2,6 +2,7 @@ const canonical='https://ourwishlist-private-staging.vercel.app',sdkUrl='https:/
 const $=id=>document.getElementById(id);
 const ordinary=()=>location.origin===canonical&&window.top===window.self&&!window.TelegramWebviewProxy&&!window.TelegramWebviewProxyProto;
 const buttons=['subscribed','unsubscribed','open','cancel'];
+const proofReasons=new Set(['challenge','config','token_format','header','jwks_transport','jwks_key','signature','issuer','audience','nonce','time','subject','id_missing','id_type','id_invalid','internal_error','proof_metadata']);
 let phase='idle',current=null,seq=0,sdkPromise=null,clock=0;
 const safeMessages={
  not_configured:'Серверный стенд не настроен.',bot_unavailable:'Не удалось подтвердить права тестового бота.',
@@ -60,7 +61,7 @@ async function complete(mark,p,token){
    $('marker').hidden=false;$('marker').textContent='OWL-STAGING-ONLY';return;
   }
   if(result.status==='not_member'&&!Object.hasOwn(result,'canary')){idle('Подписки нет. Сервер отказал в доступе к тестовому ресурсу. [not_member]');return;}
-  idle((safeMessages[result.status]??'Сервер не подтвердил доступ.')+' ['+(Object.hasOwn(safeMessages,result.status)?result.status:'unknown')+']');
+  idle((safeMessages[result.status]??'Сервер не подтвердил доступ.')+' ['+(Object.hasOwn(safeMessages,result.status)?result.status:'unknown')+']'+(result.status==='identity_denied'&&proofReasons.has(result.reason)?' ['+result.reason+']':''));
  }catch{if(seq===mark)idle('Сбой браузера или сеанса закрытого Staging. [browser_error]');}
 }
 $('subscribed').addEventListener('click',()=>void prepare('subscribed'));
