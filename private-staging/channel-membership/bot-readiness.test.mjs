@@ -46,7 +46,9 @@ test('wrong channel or type never requests membership', async()=>{
 });
 test('non-admin and wrong member cannot pass', async()=>{
   for(const [m,want] of [[{...member,status:'member'},'not_admin'],[{...member,user:{...bot,id:3}},'unavailable']]){
-    assert.deepEqual(await checkTestBotChannel(opts,fake({getChatMember:m}).fetcher),{status:want});
+    const result=await checkTestBotChannel(opts,fake({getChatMember:m}).fetcher);
+    assert.equal(result.status,want);
+    if(want==='unavailable') assert.deepEqual(result,{status:'unavailable',phase:'rights',reason:'malformed'});
   }
 });
 test('all additional admin capabilities including unknown ones must be disabled',async()=>{
@@ -57,7 +59,8 @@ test('all additional admin capabilities including unknown ones must be disabled'
 test('Telegram errors never return response text or token',async()=>{
   for (const fetcher of [async()=>{throw new Error(token)},async()=>({status:429,json:async()=>({description:token})}),async()=>({status:200,json:async()=>({ok:false,description:token})})]){
     const result = await checkTestBotChannel(opts,fetcher);
-    assert.deepEqual(result,{status:'unavailable'});
+    assert.equal(result.status,'unavailable');
+    assert.equal(result.phase,'bot');
     assert.ok(!JSON.stringify(result).includes(token));
   }
 });
