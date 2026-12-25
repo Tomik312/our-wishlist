@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Подписка на канал · OurWishlist · Макет</title><link rel="stylesheet" href="./ui.css"><script type="module" src="./ui.mjs"></script>
+</head>
+<body><main>
+<header><div class="wordmark"><span class="duet" aria-hidden="true"><i></i><i></i></span> OurWishlist</div><span class="badge">Тестовый макет</span></header>
+<section class="content" aria-labelledby="heading">
+<p class="eyebrow">Канал обновлений</p>
+<h1 id="heading">Подписка на канал</h1>
+<p class="intro">Новости и изменения OurWishlist в Telegram.</p>
+<div class="channel"><b>OurWishlist</b><span>@dsad865</span></div>
+<div class="status" role="status" aria-live="polite" aria-atomic="true"><span class="dot" aria-hidden="true"></span><div><h2 id="status-title">Проверка недоступна</h2><p id="status-desc">Макет не получает данные из Telegram.</p></div></div>
+<div class="actions"><a hidden id="channel-link" class="primary" href="https://t.me/dsad865" target="_blank" rel="noopener noreferrer external">Открыть канал в Telegram<span class="sr"> (в новой вкладке)</span><span aria-hidden="true">↗</span></a><button type="button" class="secondary" id="retry" hidden>Проверить ещё раз</button></div>
+<p class="note">Здесь только тестовые данные. Макет не проверяет реальную подписку и не открывает вишлист.</p>
+</section>
+<details><summary>Настройки макета</summary><div class="settings">
+<label>Состояние экрана<select id="stage"><option value="not_member">Нет подписки</option><option value="checking">Идёт проверка</option><option value="member">Подписка найдена</option><option value="unavailable">Ошибка сервиса</option><option value="disabled">Проверка отключена</option><option value="expired">Ответ устарел</option></select></label>
+<label>Ответ на повторную проверку<select id="response"><option value="not_member">Нет подписки</option><option value="member">Подписка найдена</option><option value="unavailable">Ошибка сервиса</option></select></label>
+<label>Оформление<select id="theme"><option value="system">Как в системе</option><option value="light">Светлое</option><option value="dark">Графитовое</option></select></label>
+</div></details>
+<noscript>Для переключения демонстрационных состояний нужен JavaScript.</noscript>
+</main></body></html>
