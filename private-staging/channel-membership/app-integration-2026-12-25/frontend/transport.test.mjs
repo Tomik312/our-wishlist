@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {guardedFetch,inviteDraft,localAuthNamespace,postStageChannelCheck,readStageConfig,STAGE_URL,GATE_ENDPOINT} from './react-preview/src/strict-stage-transport.mjs';
+const config=readStageConfig({environment:'staging',supabaseUrl:STAGE_URL,gateEndpoint:GATE_ENDPOINT,publishableKey:'sb_publishable_SYNTHETIC'});
+test("exact isolated config, no unknown/legacy paths",()=>{assert(config);for(const candidate of [null,{...config,supabaseUrl:'https://another.supabase.co'},{...config,gateEndpoint:'https://elsewhere.test'},{...config,environment:'production'},{...config,publishableKey:'secret'}])assert.equal(readStageConfig(candidate),null);});
+test("signed invite draft parser does not join and only accepts expected shape",()=>{assert.equal(inviteDraft('start_param=invite_DEMOABC123'),'DEMOABC123');assert.equal(inviteDraft('start_param=0123456789'),'0123456789');assert.equal(inviteDraft('start_param=javascript%3Aalert'),null);});
+test("untrusted claim is only a local namespace; malformed launch cannot create an auth cache",()=>{
+ assert.equal(localAuthNamespace('user=%7B%22id%22%3A123%7D'),'ourwishlist-strict-stage-auth-v1-123');assert.equal(localAuthNamespace('user=%7B%22id%22%3A%22other%22%7D'),null);
+});
+test("strict SDK transport only allows Stage auth before admission; no path fallthrough",async()=>{const calls=[];let lease=null;const f=guardedFetch(async(...args)=>{calls.push(args);return {status:200};},()=>lease);
+ await assert.rejects(f('https://prod.invalid/rest/v1/wishes'));await assert.rejects(f(STAGE_URL+'/rest/v1/wishes'));await assert.rejects(f(STAGE_URL+'/functions/v1/ourwishlist-api'));assert.equal(calls.length,0);
+ await f(STAGE_URL+'/auth/v1/token');assert.equal(calls.length,1);
+ let allowed=true;const c=new AbortController();lease={signal:c.signal,isCurrent:()=>allowed,revoke:()=>{allowed=false;}};await f(STAGE_URL+'/rest/v1/wishes');assert.equal(calls.length,2);
+ allowed=false;await assert.rejects(f(STAGE_URL+'/rest/v1/wishes'));});
+test("old inflight result discarded after revoke",async()=>{let allowed=true,finish;const c=new AbortController(), lease={signal:c.signal,isCurrent:()=>allowed,revoke(){}};
+ const f=guardedFetch(()=>new Promise(r=>finish=r),()=>lease),p=f(STAGE_URL+'/rest/v1/wishes');allowed=false;c.abort();finish({status:200});await assert.rejects(p);});
+test("401/403 revoke; endpoint exact body and bearer, redirect forbidden",async()=>{let revoked=false;const c=new AbortController();const lease={signal:c.signal,isCurrent:()=>true,revoke:()=>{revoked=true;}};const f=guardedFetch(async()=>({status:403}),()=>lease);await assert.rejects(f(STAGE_URL+'/rest/v1/wishes'));assert(revoked);
+ let wire;const out=await postStageChannelCheck({config,initData:'SYNTHETIC_SIGNED_ONLY',session:{access_token:'synthetic-jwt'},signal:c.signal,fetcher:async(...a)=>{wire=a;return {ok:true,json:async()=>({status:'member'})};}});
+ assert.deepEqual(out,{status:'member'});assert.equal(wire[0],GATE_ENDPOINT);assert.deepEqual(JSON.parse(wire[1].body),{action:'channel_check',initData:'SYNTHETIC_SIGNED_ONLY'});assert.equal(wire[1].headers.Authorization,'Bearer synthetic-jwt');assert.equal(wire[1].redirect,'error');
+});

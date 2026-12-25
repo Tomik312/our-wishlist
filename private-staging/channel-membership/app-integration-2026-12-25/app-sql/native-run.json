@@ -1,0 +1,143 @@
+{
+  "engine": "postgres (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)",
+  "checks": [
+    "locked/fingerprint guards, exact hosted definition fingerprints, explicit ACLs, owner diagnostic Auth row unchanged",
+    "read-only GET-style snapshot distinguishes denied/allowed-empty; JWT uid RLS and separate subscribed outsider",
+    "real Stage REST CRUD, completion/CAS triggers, create/join, discussion mutation/read, archive + restored discussion",
+    "deny preserves all rows, actual expiry closes all paths, oversized snapshot fails without truncation",
+    "exact rollback source gate requires locked; separately restored prior app function bodies + ACLs, only 3 policies and new snapshot dropped, all data and private gate preserved"
+  ],
+  "fixture": "exact Stage catalog functions/columns/triggers, stub auth + lease only",
+  "transport": "private SCRAM IPv4 loopback",
+  "external_requests": 0,
+  "actual_hosted_changes": false,
+  "rollback_fingerprints": {
+    "policies": [
+      {
+        "name": "owl_strict_channel_rooms",
+        "digest": "0a60322bdd11874a14a5734ae5191aae",
+        "relation": "public.wishlist_rooms"
+      },
+      {
+        "name": "owl_strict_channel_members",
+        "digest": "0a60322bdd11874a14a5734ae5191aae",
+        "relation": "public.wishlist_members"
+      },
+      {
+        "name": "owl_strict_channel_items",
+        "digest": "0a60322bdd11874a14a5734ae5191aae",
+        "relation": "public.wishlist_items"
+      }
+    ],
+    "functions": [
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.wish_trash_available(uuid)",
+        "digest": "5cbd97bd7be73b81fb21fa8b4525f3cd",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.open_wish_discussion(uuid, uuid)",
+        "digest": "e352a426784dd67ee8142ce2042c0277",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.save_wish_comment(uuid, uuid, uuid, uuid, text, integer)",
+        "digest": "6ff4ab9a09ab4b841b77adf1fb73ca81",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.set_wish_reaction(uuid, uuid, uuid, text)",
+        "digest": "2f75294bbd1906c0fca7f656125cfe79",
+        "definer": false
+      },
+      {
+        "acl": "postgres=X/postgres",
+        "name": "owl_trash_private.finish_restore()",
+        "digest": "49de3622c545dd7caff85353af05424d",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "owl_trash_private.lock_entry(uuid, uuid)",
+        "digest": "ab47b0356b7a83e0dc35ab5d6a95102c",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "owl_trash_private.read_page(uuid, timestamp with time zone, uuid)",
+        "digest": "68ce751db634f445721a14398ada8844",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.list_wish_trash(uuid, timestamp with time zone, uuid)",
+        "digest": "328f7173631a96bcc957f38758bad0f4",
+        "definer": false
+      },
+      {
+        "acl": "postgres=X/postgres",
+        "name": "owl_trash_private.capture_move()",
+        "digest": "88c544092052e8ea4fae433363463f4d",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.restore_trashed_wish(uuid, uuid)",
+        "digest": "c10a73029b8ab2415c1bb63685122021",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.wish_discussion_page(uuid, uuid, timestamp with time zone, uuid)",
+        "digest": "bc139717710605890a41a6e91a28d36e",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.remove_wish_comment(uuid, uuid, uuid, uuid, integer)",
+        "digest": "3d99d007db3b987b4c60802599b6680b",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "owl_discussion_private.page(uuid, uuid, timestamp with time zone, uuid)",
+        "digest": "993330f8a48a67220b1a086cca314414",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "owl_discussion_private.mutate(uuid, uuid, uuid, text, uuid, text, integer)",
+        "digest": "83a52a1ba5d54801bf24060cc9968388",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.move_wish_to_trash(uuid, uuid, uuid, jsonb)",
+        "digest": "63efbff112928e3b6cfbdeb86ef76d3e",
+        "definer": false
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.create_wishlist_room()",
+        "digest": "225a1b52f72d334c30da1bc7ac4b5ce2",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.join_wishlist_room(text)",
+        "digest": "8c9cd8cd43d1c617657898ee9b46d425",
+        "definer": true
+      },
+      {
+        "acl": "authenticated=X/postgres|postgres=X/postgres",
+        "name": "public.owl_app_gate_snapshot(uuid)",
+        "digest": "e8e01811ccdf4a1827aca59f953a9c28",
+        "definer": false
+      }
+    ]
+  }
+}

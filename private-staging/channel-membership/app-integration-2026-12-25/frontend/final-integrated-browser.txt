@@ -1,0 +1,10 @@
+chromium 320x740 light actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+chromium integrated actual controller: member/manual invite/no auto-join, synthetic room snapshot and deny/account/expiry DOM scrub, authoritative disabled and auth change OK
+chromium 320x740 dark actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+chromium 1280x800 light actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+chromium 1280x800 dark actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+webkit 320x740 light actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+webkit integrated actual controller: member/manual invite/no auto-join, synthetic room snapshot and deny/account/expiry DOM scrub, authoritative disabled and auth change OK
+webkit 320x740 dark actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+webkit 1280x800 light actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK
+webkit 1280x800 dark actual strict route: hidden App, check wire, denial/error, invite context, identity change, bad config/no launch, no external traffic OK

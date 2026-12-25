@@ -1,0 +1,15 @@
+{
+  "engine": "postgres (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)",
+  "checks": [
+    "exact stage fingerprint rejects wrong target/baseline; exact guarded bind follow-up only locked/empty, rejects reapply; locked until app-policy/snapshot/no-publication guards; ACL isolation; owner untouched",
+    "signed receipt tuple immutable; replay/stale first proof denied; finite two-actor cap with same-UID concurrent conflicting bind denied before receipt/actor; independent same-actor sessions; no initial legacy metadata",
+    "native CAS scope/version/time, cross-device shared lease, 5min from begin, two-second cooldown, transient exact expiry, explicit account-wide revoke; positive-only matched legacy metadata and status exact config",
+    "actual time expiry, stricter upstream cap, future-clock lower bound, changed identity revokes current session, future ban denies and expired ban allows, timebox/JWT denied",
+    "native concurrent reserve exactly one ticket, revoked Auth session rejects outstanding positive, replaced sid cannot replay",
+    "policy generation/locked fence every existing lease/ticket; no diagnostic schema or wishlist room/member/item mutation; expected positive-only identity metadata"
+  ],
+  "database": "disposable synthetic",
+  "transport": "SCRAM loopback only",
+  "actual_supabase_access": false,
+  "external_requests": 0
+}

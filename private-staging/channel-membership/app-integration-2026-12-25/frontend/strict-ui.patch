@@ -1,0 +1,418 @@
+diff --git a/react-preview/strict-app/index.html b/react-preview/strict-app/index.html
+new file mode 100644
+index 0000000..9ec206d
+--- /dev/null
++++ b/react-preview/strict-app/index.html
+@@ -0,0 +1,9 @@
++<!doctype html>
++<html lang="ru" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f7f3ee"><meta name="referrer" content="no-referrer">
++<title>OurWishlist · Staging</title>
++<script>window.__OWL_STRICT_STAGE__ = null;</script>
++<script src="./strict-config.js"></script>
++<script id="themePreferenceBootstrap">(()=>{try{const theme=localStorage.getItem('our-wishlist-theme-v1')==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.querySelector('meta[name=theme-color]').content=theme==='dark'?'#202122':'#f7f3ee'}catch(_){}})()</script>
++<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
++<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
++</head><body><div id="react-root"><main class="startup-state"><strong>OurWishlist · Staging</strong><span role="status">Проверяем доступ…</span></main></div><script type="module" src="../src/strict-main.tsx"></script></body></html>
+diff --git a/react-preview/strict-app/strict-config.example.js b/react-preview/strict-app/strict-config.example.js
+new file mode 100644
+index 0000000..c73288e
+--- /dev/null
++++ b/react-preview/strict-app/strict-config.example.js
+@@ -0,0 +1,8 @@
++// Copy to strict-config.js in the protected isolated Stage route only, supply
++// the approved Stage publishable key. Never a service role or bot token.
++window.__OWL_STRICT_STAGE__=Object.freeze({
++  environment:"staging",
++  supabaseUrl:"https://sjdypwutolbovmjkmcas.supabase.co",
++  publishableKey:"REPLACE_WITH_APPROVED_STAGE_PUBLISHABLE_KEY",
++  gateEndpoint:"/api/strict-app/channel"
++});
+diff --git a/react-preview/vite.strict.config.ts b/react-preview/vite.strict.config.ts
+new file mode 100644
+index 0000000..c1da031
+--- /dev/null
++++ b/react-preview/vite.strict.config.ts
+@@ -0,0 +1,7 @@
++import {fileURLToPath} from "node:url";
++import {defineConfig} from "vite";
++export default defineConfig({
++  root:fileURLToPath(new URL("./strict-app/",import.meta.url)),base:"./",
++  esbuild:{jsx:"automatic"},
++  build:{target:["chrome90","firefox91","safari15.4"],outDir:"../dist-strict",assetsDir:"react-assets",emptyOutDir:true},
++});
+diff --git a/react-preview/src/strict-main.tsx b/react-preview/src/strict-main.tsx
+new file mode 100644
+index 0000000..18d0244
+--- /dev/null
++++ b/react-preview/src/strict-main.tsx
+@@ -0,0 +1,149 @@
++import {flushSync} from "react-dom";
++import {createRoot} from "react-dom/client";
++import {App} from "./App";
++import {StrictChannelGate} from "./StrictChannelGate";
++import {createGate,toGateReply} from "./strict-channel-gate.mjs";
++import {readStageConfig,guardedFetch,postStageChannelCheck,inviteDraft,localAuthNamespace} from "./strict-stage-transport.mjs";
++import "./app.css";
++import "./duet.css";
++import "./duet-sidebar.css";
++import "./duet-connection.css";
++import "./duet-support.css";
++import "./duet-wishes.css";
++import "./duet-home-editorial.css";
++import "./components/wish-entry.css";
++import "./duet-guidance.css";
++import "./completion-feedback.css";
++import "./strict-channel.css";
++
++type Status="checking"|"not_member"|"unavailable"|"expired"|"member"|"disabled";
++type Session={access_token:string,user:{id:string}};
++type Lease={principal:string,signal:AbortSignal,isCurrent:()=>boolean,inviteDraft:string|null,run:<T>(task:(s:AbortSignal)=>Promise<T>)=>Promise<T|undefined>,revoke:(s:string)=>void};
++type SDKClient={auth:{getSession:()=>Promise<{data:{session:Session|null},error?:unknown}>,signInAnonymously:()=>Promise<{data:{session:Session|null},error?:unknown}>,onAuthStateChange:(callback:(event:string,session:Session|null)=>void)=>{data:{subscription:{unsubscribe:()=>void}}}}};
++type InitTelegram={initData?:string,ready?:()=>void,expand?:()=>void};
++type StageWindow=Window & {__OWL_STRICT_STAGE__?:unknown,supabase?:{createClient:(url:string,key:string,options:unknown)=>SDKClient}};
++const w=window as StageWindow;
++const host=document.getElementById("react-root");
++if(!host)throw new Error("Missing UI host");
++const root=createRoot(host);
++const stageOrigin="https://ourwishlist-private-staging.vercel.app";
++const config=location.origin===stageOrigin?readStageConfig(w.__OWL_STRICT_STAGE__):null;
++const sdk=w.supabase;
++let currentLease:Lease|null=null, dispose:(()=>void)|null=null, hadMounted=false;
++let launchSeq=0, pendingAuth=false, observedRaw="", binding:{principal:string,raw:string,session:Session}|null=null;
++let client:SDKClient|null=null, lastStatus:Status="checking";
++const telegram=()=>window.Telegram?.WebApp as InitTelegram|undefined;
++const rawLaunch=()=>{const raw=telegram()?.initData;return typeof raw==="string"&&raw.length>0&&raw.length<=16384?raw:"";};
++const authNamespace=localAuthNamespace(rawLaunch());
++const sameSession=(a:Session|null|undefined,b:Session)=>a?.access_token===b.access_token&&a?.user?.id===b.user.id;
++function show({status,invitePending}:{status:Status,invitePending:boolean}){
++  lastStatus=status;
++  flushSync(()=>root.render(<StrictChannelGate status={status} invitePending={invitePending} retry={retry} focusHeading={hadMounted}/>));
++}
++function clear(){
++  currentLease=null;
++  const previous=dispose;dispose=null;
++  try{previous?.();}catch{/* teardown failure remains fail-closed */}finally{if(hadMounted)flushSync(()=>root.render(null));}
++}
++const gate=createGate({
++  check:async({principal,signal}:{principal:string,signal:AbortSignal})=>{
++    const verifiedRequest=binding;
++    if(!config||!client||!verifiedRequest||verifiedRequest.principal!==principal||rawLaunch()!==verifiedRequest.raw)return null;
++    const body=await postStageChannelCheck({config,initData:verifiedRequest.raw,session:verifiedRequest.session,signal});
++    // Bind this answer to precisely the currently observed launch and auth token;
++    // server validated signed launch and auth binding, not initDataUnsafe.
++    if(signal.aborted||binding!==verifiedRequest||rawLaunch()!==verifiedRequest.raw)return null;
++    const result=await client.auth.getSession();
++    if(result.error||signal.aborted||binding!==verifiedRequest||rawLaunch()!==verifiedRequest.raw||!sameSession(result.data.session,verifiedRequest.session))return null;
++    return toGateReply({principal,body,serverTimeMs:body?.serverTimeMs,uncertaintyMs:1000});
++  },
++  clear,
++  show,
++  mount:(lease:Lease)=>{
++    if(hadMounted||!lease.isCurrent()||!binding||!client||!config){lease.revoke("unavailable");return;}
++    const snapshot=binding;
++    const current=()=>{
++      if(binding!==snapshot||rawLaunch()!==snapshot.raw){lease.revoke("unavailable");return false;}
++      return lease.isCurrent();
++    };
++    const scoped:Lease=Object.freeze({
++      principal:lease.principal,signal:lease.signal,isCurrent:current,
++      get inviteDraft(){return current()?lease.inviteDraft:null;},
++      run:async <T,>(task:(s:AbortSignal)=>Promise<T>)=>{
++        if(!current())return undefined;
++        const result=await lease.run(task);return current()?result:undefined;
++      },
++      revoke:(reason:string)=>lease.revoke(reason),
++    });
++    currentLease=scoped;
++    void import("./app-controller.js").then(mod=>{
++      if(!scoped.isCurrent()||currentLease!==scoped)return;
++      // Controller module is explicitly started; strict route cannot execute legacy IIFE.
++      const start=(mod as unknown as {startProtectedController?:((ctx:unknown)=>{dispose:()=>void,ready:Promise<unknown>})}).startProtectedController;
++      if(typeof start!=="function"){scoped.revoke("unavailable");return;}
++      hadMounted=true;
++      flushSync(()=>root.render(<App/>));
++      const controller=start({lease:scoped,supabaseClient:client,telegram:telegram(),session:snapshot.session,stageUrl:config.supabaseUrl,onAccessLost:(reason:string)=>scoped.revoke(reason)});
++      if(!scoped.isCurrent()){controller.dispose();return;}
++      dispose=controller.dispose;
++      void controller.ready.catch(()=>scoped.revoke("unavailable"));
++    }).catch(()=>scoped.revoke("unavailable"));
++  },
++});
++function close(){
++  ++launchSeq;binding=null;pendingAuth=false;gate.stop();
++}
++async function acquire(){
++  if(hadMounted){close();return;}
++  if(pendingAuth)return;
++  const raw=rawLaunch();observedRaw=raw;
++  const mySeq=++launchSeq;binding=null;
++  // Do not let a previous check survive a changed launch.
++  gate.stop();
++  if(!config||!client||!raw||!authNamespace||localAuthNamespace(raw)!==authNamespace){return;}
++  pendingAuth=true;
++  show({status:"checking",invitePending:!!inviteDraft(raw)});
++  try{
++    let result=await client.auth.getSession();
++    if(result.error)throw new Error("Auth unavailable");
++    if(!result.data.session)result=await client.auth.signInAnonymously();
++    if(result.error||!result.data.session?.access_token||!result.data.session.user?.id)throw new Error("Auth unavailable");
++    if(mySeq!==launchSeq||raw!==rawLaunch()||document.hidden)return;
++    const session=result.data.session;
++    const principal="verified-request-"+mySeq+"-"+crypto.randomUUID();
++    binding={principal,raw,session};pendingAuth=false;
++    await gate.start({principal,invite:inviteDraft(raw)});
++  }catch{if(mySeq===launchSeq)close();}
++  finally{if(mySeq===launchSeq)pendingAuth=false;}
++}
++function retry(){if(hadMounted||localAuthNamespace(rawLaunch())!==authNamespace||!client){location.reload();return;}if(binding&&rawLaunch()===binding.raw)void gate.recheck();else void acquire();}
++function localIdentityChanged(){
++  if(rawLaunch()!==observedRaw){close();observedRaw=rawLaunch();if(!hadMounted&&!document.hidden&&localAuthNamespace(observedRaw)===authNamespace)void acquire();}
++}
++show({status:"checking",invitePending:false});
++if(config&&sdk?.createClient&&authNamespace){
++  try{
++    // Stage-only auth key, separate from legacy. Every protected SDK fetch is
++    // checked against the live, in-memory lease; no prod fallback.
++    client=sdk.createClient(config.supabaseUrl,config.publishableKey,{
++      auth:{storageKey:authNamespace,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},
++      global:{fetch:guardedFetch(window.fetch.bind(window),()=>currentLease)},
++      realtime:{params:{eventsPerSecond:2}},
++    });
++    try{telegram()?.ready?.();telegram()?.expand?.();}catch{/* optional chrome only */}
++    const authSub=client.auth.onAuthStateChange((event,session)=>{
++      if(event==="INITIAL_SESSION")return;
++      if(binding&&!sameSession(session,binding.session)){close();if(!hadMounted&&!document.hidden)queueMicrotask(()=>void acquire());}
++    }).data.subscription;
++    window.addEventListener("pagehide",()=>{close();authSub.unsubscribe();});
++    window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
++    window.addEventListener("focus",localIdentityChanged);
++    document.addEventListener("visibilitychange",()=>{
++      if(document.hidden){close();return;}
++      if(hadMounted){show({status:"expired",invitePending:false});return;}
++      void acquire();
++    });
++    window.setInterval(()=>{if(!document.hidden){localIdentityChanged();gate.tick();}},1000);
++    void acquire();
++  }catch{close();}
++}else{close();}
+diff --git a/react-preview/src/StrictChannelGate.tsx b/react-preview/src/StrictChannelGate.tsx
+new file mode 100644
+index 0000000..519b20c
+--- /dev/null
++++ b/react-preview/src/StrictChannelGate.tsx
+@@ -0,0 +1,34 @@
++import {useEffect,useRef} from "react";
++type Status = "checking"|"not_member"|"unavailable"|"expired"|"member"|"disabled";
++const content:Record<Status,[string,string]> = {
++  checking:["Проверяем подписку…","Пока проверка не завершена, вишлист не загружается."],
++  not_member:["Подпишись на канал","Подпишись на канал обновлений OurWishlist и вернись сюда. Повтори проверку после подписки."],
++  unavailable:["Не удалось проверить","Проверка сейчас недоступна. Это не означает, что подписки нет. Попробуй ещё раз из Telegram."],
++  expired:["Нужно проверить подписку","Предыдущая проверка устарела. Чтобы продолжить, проверь подписку ещё раз."],
++  member:["Открываем вишлист…","Доступ подтверждён, загружаем приложение."],
++  disabled:["Открываем вишлист…","Проверка отключена на сервере."],
++};
++export function StrictChannelGate({status,invitePending,retry,focusHeading=false}:{status:Status,invitePending:boolean,retry:()=>void,focusHeading?:boolean}){
++  const [title,copy]=content[status]??content.unavailable;
++  const waiting=status==="checking"||status==="member"||status==="disabled";
++  const heading=useRef<HTMLHeadingElement>(null);
++  useEffect(()=>{if(focusHeading&&!waiting&&document.activeElement===document.body)heading.current?.focus();},[status,waiting,focusHeading]);
++  return <main className="owl-channel-gate" data-status={status}>
++    <header className="owl-channel-header"><strong className="owl-channel-brand"><svg aria-hidden="true" width="31" height="21" viewBox="0 0 31 21" fill="none"><circle cx="10" cy="10" r="8" fill="var(--duet-left)"/><circle cx="20" cy="10" r="8" fill="var(--duet-right)"/></svg>OurWishlist</strong><span>Staging</span></header>
++    <section className="owl-channel-content">
++      <div role="status" aria-live="polite" aria-atomic="true" className="owl-channel-status"><span aria-hidden="true" className="owl-channel-indicator"/><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{copy}</p></div>
++      {status==="not_member"&&<div className="owl-channel-row"><span aria-hidden="true" className="owl-channel-logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 3L3 10s-.9.4-.2.9l5.2 1.8 1.8 5.5c.3.8 1.1.8 1.5.2l2.5-2.8 4.7 3.4c.8.6 1.3.3 1.5-.6L22 4.1c.1-1-.3-1.2-1-1.1z"/><path d="M8 12.6L19 5.8"/></svg></span><div><b>Канал обновлений</b><span>@dsad865</span></div></div>}
++      {invitePending&&<p className="owl-channel-note">Приглашение сохранено для этого запуска. Вернуться к нему можно после проверки.</p>}
++      <div className="owl-channel-actions">
++        {status==="not_member"&&<a className="owl-channel-action owl-channel-primary" href="https://t.me/dsad865" target="_blank" rel="noopener noreferrer external" onClick={event=>{
++          const tg=window.Telegram?.WebApp as {openTelegramLink?:(url:string)=>void}|undefined;
++          if(typeof tg?.openTelegramLink==="function"){
++            try{tg.openTelegramLink("https://t.me/dsad865");event.preventDefault();}catch{/* use safe fixed href */}
++          }
++        }}>Открыть канал <svg aria-hidden="true" width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 11.5l7-7m-5.3 0h5.3v5.3"/></svg></a>}
++        <button type="button" className="owl-channel-action owl-channel-secondary" aria-disabled={waiting} onClick={()=>{if(!waiting)retry();}}>{waiting?"Проверяем…":status==="unavailable"?"Попробовать ещё раз":"Проверить ещё раз"}</button>
++      </div>
++      <p className="owl-channel-stage-label">Тестовая версия OurWishlist. Данные основного приложения не используются.</p>
++    </section>
++  </main>;
++}
+diff --git a/react-preview/src/strict-channel-gate.mjs b/react-preview/src/strict-channel-gate.mjs
+new file mode 100644
+index 0000000..0fe8a96
+--- /dev/null
++++ b/react-preview/src/strict-channel-gate.mjs
+@@ -0,0 +1,96 @@
++// Source-only reference. This client barrier is not an authorization boundary.
++// check() must be a server-authenticated transport; principal is an opaque verified
++// session/identity binding, never Telegram initDataUnsafe or a user-selectable account.
++export const CHANNEL = 'https://t.me/dsad865';
++const MAX_LOCAL_WINDOW_MS = 300_000, DISABLED_REFRESH_MS = 60_000;
++// Called by trusted adapter after authenticated response + independently bound
++// session. Server time must be known within an explicit uncertainty window;
++// do not substitute local wall-clock for server time. For HTTP Date this
++// uncertainty includes protocol precision and any verified timing uncertainty.
++export function toGateReply({principal, body, serverTimeMs, uncertaintyMs}) {
++  if(body?.status==='disabled')return {principal,status:'disabled'};
++  if(body?.status!=='member')return {principal,status:body?.status==='not_member'?'not_member':'unavailable'};
++  const valid=Number.isSafeInteger(body.expiresAtMs)&&Number.isSafeInteger(serverTimeMs)&&Number.isSafeInteger(uncertaintyMs)&&uncertaintyMs>=0;
++  if(!valid)return {principal,status:'unavailable'};
++  return {principal,status:'member',remainingMs:body.expiresAtMs-serverTimeMs-uncertaintyMs};
++}
++const cleanInvite = s=>typeof s==='string' && /^[a-z0-9]{1,128}$/i.test(s.trim())?s.trim().toUpperCase():null;
++export function createGate({check, clear, mount, show, now=()=>performance.now(), schedule=setTimeout, cancel=clearTimeout}) {
++  let context=null, epoch=0, controller=null, timer=null, status='checking', deadline=0;
++  let suspended=false;
++  const display=(s)=>{status=s;show({status:s,invitePending:!!context?.invite});};
++  // CLOSED synchronously *before* any new async work. Detach all protected UI,
++  // invalidate caches and subscriptions; adapters must implement synchronous clear().
++  function close(next) {
++    epoch++;controller?.abort();controller=null;
++    if(timer!==null)cancel(timer);timer=null;deadline=0;
++    status=next;clear();display(next);
++  }
++  function tick() {
++    if((status==='member'||status==='disabled') && now()>=deadline)close('expired');
++  }
++  function valid(e,c) {
++    tick();
++    return epoch===e && controller===c && !c.signal.aborted && !suspended &&
++      (status==='member'||status==='disabled') && now()<deadline;
++  }
++  async function recheck() {
++    if(suspended)return;
++    close('checking');
++    if(!context){display('unavailable');return;}
++    const principal=context.principal, e=epoch, c=controller=new AbortController();
++    const began=now();
++    try {
++      const result=await check({principal,signal:c.signal});
++      if(e!==epoch||c.signal.aborted||suspended)return;
++      if(!result||result.principal!==principal){close('unavailable');return;}
++      if(result.status==='not_member'){close('not_member');return;}
++      if(result.status!=='member'&&result.status!=='disabled'){close('unavailable');return;}
++      const t=now();
++      // Authoritative disabled may have no expiry. Its short local refresh
++      // window is not a fabricated membership; it never extends a prior lease.
++      const duration=result.status==='disabled'&&result.remainingMs==null?DISABLED_REFRESH_MS:result.remainingMs;
++      if(!Number.isSafeInteger(duration)){close('unavailable');return;}
++      // Use monotonic time and the request START, not response receipt.
++      // Conservative even if transport or rendering consumed part of the grant.
++      deadline=began+Math.min(duration,MAX_LOCAL_WINDOW_MS);
++      if(deadline<=t){close('expired');return;}
++      display(result.status);
++      const lease={
++        principal,signal:c.signal,
++        get inviteDraft(){return valid(e,c)?context?.invite??null:null;},
++        isCurrent:()=>valid(e,c),
++        // task may receive a signal; late result from a request that ignores abort
++        // is deliberately discarded. Rendering/mutations must also check lease.
++        run:async task=>{
++          if(!valid(e,c))return undefined;
++          try{const x=await task(c.signal);return valid(e,c)?x:undefined;}
++          catch(error){if(valid(e,c))throw error;return undefined;}
++        },
++        // Server rejection/permission failure from protected endpoint revokes UI.
++        revoke:reason=>{if(valid(e,c))close(reason==='not_member'?'not_member':reason==='expired'?'expired':'unavailable');},
++      };
++      timer=schedule(tick,deadline-t);
++      mount(lease);
++    }catch(error){if(e===epoch&&!c.signal.aborted)close('unavailable');}
++  }
++  function start(next) {
++    // Every new verified launch invalidates the old lease, even for the same ID.
++    // Retry preserves invite context, but identity change or stop never inherits it.
++    context=typeof next?.principal==='string'&&next.principal.length>0&&next.principal.length<=256?Object.freeze({principal:next.principal,invite:cleanInvite(next.invite)}):null;
++    suspended=false;
++    return recheck();
++  }
++  return Object.freeze({
++    start,recheck,tick,
++    invalidate(reason='unavailable'){close(['not_member','expired','unavailable'].includes(reason)?reason:'unavailable');},
++    suspend(){suspended=true;close('checking');},
++    // Adapter re-verifies current identity and supplies new launch on change, not cached unchecked ID.
++    resume(verifiedContext){
++      if(!verifiedContext||verifiedContext.principal!==context?.principal)return start(verifiedContext);
++      // The adapter must supply the independently re-verified identity on wake.
++      suspended=false;return recheck();
++    },
++    stop(){suspended=false;context=null;close('unavailable');},
++  });
++}
+diff --git a/react-preview/src/strict-stage-transport.mjs b/react-preview/src/strict-stage-transport.mjs
+new file mode 100644
+index 0000000..f9918d6
+--- /dev/null
++++ b/react-preview/src/strict-stage-transport.mjs
+@@ -0,0 +1,50 @@
++// Strict route only. No fallback to a project's default production config.
++export const STAGE_URL='https://sjdypwutolbovmjkmcas.supabase.co';
++export const GATE_ENDPOINT='/api/strict-app/channel';
++export function readStageConfig(value) {
++  if(!value||value.environment!=='staging'||value.supabaseUrl!==STAGE_URL||
++    value.gateEndpoint!==GATE_ENDPOINT||typeof value.publishableKey!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(value.publishableKey))return null;
++  return Object.freeze({environment:'staging',supabaseUrl:STAGE_URL,gateEndpoint:GATE_ENDPOINT,publishableKey:value.publishableKey});
++}
++// Untrusted launch claim, solely namespaces local Stage auth cache. It never
++// grants rights: signed initData and bearer are verified on the server.
++export function localAuthNamespace(initData) {
++  try {
++    const id=JSON.parse(new URLSearchParams(initData).get('user')??'null')?.id;
++    const value=typeof id==='number'&&Number.isSafeInteger(id)?String(id):typeof id==='string'?id:'';
++    return /^[1-9][0-9]{0,15}$/.test(value)?'ourwishlist-strict-stage-auth-v1-'+value:null;
++  }catch{return null;}
++}
++export function inviteDraft(initData) {
++  const x=new URLSearchParams(initData).get('start_param')??'';
++  return /^(?:invite_|join_)([a-z0-9]{1,128})$/i.exec(x)?.[1]??(/^[a-f0-9]{10}$/i.test(x)?x:null);
++}
++export function guardedFetch(nativeFetch,getLease) {
++  return async(input,init={})=>{
++    const url=new URL(typeof input==='string'||input instanceof URL?String(input):input.url);
++    if(url.origin!==STAGE_URL)throw new Error('Strict stage endpoint denied');
++    // Auth only; it does not grant protected data access. Stage functions/Storage
++    // are denied until separately audited. SQL/RLS remains the data authority.
++    if(url.pathname.startsWith('/auth/v1/'))return nativeFetch(input,{...init,redirect:'error'});
++    if(!url.pathname.startsWith('/rest/v1/'))throw new Error('Strict stage path denied');
++    const lease=getLease();
++    if(!lease?.isCurrent())throw new Error('Strict stage access closed');
++    const original=init.signal??(input instanceof Request?input.signal:null), abort=new AbortController();
++    const stop=()=>abort.abort();
++    original?.addEventListener('abort',stop,{once:true});lease.signal.addEventListener('abort',stop,{once:true});
++    if(original?.aborted||lease.signal.aborted)stop();
++    try{
++      if(!lease.isCurrent())throw new Error('Strict stage access closed');
++      const response=await nativeFetch(input,{...init,signal:abort.signal,cache:'no-store',redirect:'error'});
++      if(!lease.isCurrent()){abort.abort();throw new Error('Strict stage access closed');}
++      if(response.status===401||response.status===403){lease.revoke('unavailable');throw new Error('Strict stage access closed');}
++      return response;
++    }finally{original?.removeEventListener('abort',stop);lease.signal.removeEventListener('abort',stop);}
++  };
++}
++export async function postStageChannelCheck({config,initData,session,signal,fetcher=window.fetch.bind(window)}) {
++  if(!config||typeof initData!=='string'||!initData||typeof session?.access_token!=='string'||!session.access_token)return null;
++  const r=await fetcher(config.gateEndpoint,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'channel_check',initData}),signal});
++  if(!r.ok)return null;
++  return r.json();
++}
+diff --git a/react-preview/src/strict-channel.css b/react-preview/src/strict-channel.css
+new file mode 100644
+index 0000000..16305ea
+--- /dev/null
++++ b/react-preview/src/strict-channel.css
+@@ -0,0 +1,17 @@
++.owl-channel-gate{box-sizing:border-box;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:var(--duet-fg);font:16px/1.48 var(--duet-font-ui)}
++body:has(.owl-channel-gate){background:var(--duet-bg)}
++.owl-channel-gate *{box-sizing:border-box}
++.owl-channel-header{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}.owl-channel-brand{display:flex;align-items:center;gap:6px;font-size:15px;letter-spacing:-.03em;font-weight:650}.owl-channel-header>span{font-size:.77rem;color:var(--duet-sub);white-space:nowrap}
++.owl-channel-content{padding-top:clamp(28px,6vh,60px)}.owl-channel-status{display:grid;justify-items:flex-start;gap:9px}.owl-channel-indicator{width:7px;height:7px;background:var(--duet-ink);border-radius:50%}
++.owl-channel-gate h1{margin:0;color:var(--duet-fg);font:var(--duet-type-page);letter-spacing:-.042em;line-height:1.04;overflow-wrap:anywhere}
++.owl-channel-gate p{margin:0;color:var(--duet-sub);font-size:.95rem;line-height:1.48}
++.owl-channel-row{margin-top:24px;padding:12px;min-height:68px;display:flex;gap:12px;align-items:center;background:var(--duet-surface);border-radius:var(--duet-radius-card)}
++.owl-channel-logo{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;color:var(--duet-ink);background:var(--duet-pink)}
++.owl-channel-row div{display:grid;gap:2px;min-width:0}.owl-channel-row div b{font:var(--duet-type-title)}.owl-channel-row div span{font-size:.8125rem;color:var(--duet-sub)}
++.owl-channel-content .owl-channel-note{margin-top:16px;font-size:.875rem;overflow-wrap:anywhere}
++.owl-channel-actions{display:grid;gap:6px;margin-top:24px}.owl-channel-gate .owl-channel-action{display:flex;justify-content:center;align-items:center;gap:8px;min-width:44px;min-height:48px;max-width:100%;padding:10px 14px;border:0;border-radius:var(--duet-radius-control);font:600 .9375rem/1.4 var(--duet-font-ui);text-align:center;text-decoration:none;box-shadow:none;white-space:normal;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
++.owl-channel-gate .owl-channel-primary{background:var(--duet-pink);color:var(--duet-ink)}.owl-channel-gate .owl-channel-secondary{background:var(--duet-field);color:var(--duet-fg)}
++.owl-channel-gate .owl-channel-primary+.owl-channel-secondary,.owl-channel-gate .owl-channel-secondary[aria-disabled=true]{background:transparent;color:var(--duet-sub)}.owl-channel-gate .owl-channel-secondary[aria-disabled=true]{cursor:default}
++.owl-channel-gate :focus-visible{outline:2px solid var(--duet-ink)!important;outline-offset:3px}
++.owl-channel-content .owl-channel-stage-label{margin-top:24px;font-size:.8125rem}
++@media(prefers-reduced-motion:no-preference){.owl-channel-gate[data-status=checking] .owl-channel-indicator{animation:owl-gate-pulse .9s alternate infinite}@keyframes owl-gate-pulse{to{opacity:.42}}}

@@ -1,0 +1,14 @@
+✔ exact isolated config, no unknown/legacy paths (1.05999ms)
+✔ signed invite draft parser does not join and only accepts expected shape (0.467969ms)
+✔ untrusted claim is only a local namespace; malformed launch cannot create an auth cache (0.23055ms)
+✔ strict SDK transport only allows Stage auth before admission; no path fallthrough (0.617449ms)
+✔ old inflight result discarded after revoke (0.304448ms)
+✔ 401/403 revoke; endpoint exact body and bearer, redirect forbidden (0.800529ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 113.796676

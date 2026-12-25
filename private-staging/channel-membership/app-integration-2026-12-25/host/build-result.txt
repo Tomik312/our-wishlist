@@ -1,0 +1,13 @@
+manifest 46 files, bytes 1032083 sha256 f4da42f467c2f40f2fdd37744b09b5116ef74fa82c543a81211586c0d4ec8dba
+new paths:
+public/strict-app/index.html
+public/strict-app/strict-config.js
+public/strict-app/react-assets/app-controller-XPEpft6d.js
+public/strict-app/react-assets/index-CIzXSlYd.css
+public/strict-app/react-assets/index-DC_tB2gQ.js
+api/strict-app/channel.mjs
+server/strict-app/channel-handler.mjs
+server/strict-app/lease-refresh.mjs
+server/strict-app/member-observation.mjs
+server/strict-app/probe.mjs
+server/strict-app/verified-miniapp-session.mjs

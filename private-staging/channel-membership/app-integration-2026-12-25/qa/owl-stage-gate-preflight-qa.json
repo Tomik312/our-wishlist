@@ -1,0 +1,1830 @@
+{
+  "provenance": {
+    "project": "sjdypwutolbovmjkmcas",
+    "date": "2026-12-25",
+    "scope": "catalog and aggregate counts only; no row content, no tokens",
+    "sourcePr155": "1d100e9c0ef86d98824ddd96cb54cc82ecb9a721"
+  },
+  "procs": [
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "bind_incarnation",
+      "owner": "postgres",
+      "schema": "owl_discussion_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "cc0421ac712676b59136b80742a3618f",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, token uuid, action text, entry uuid, p_value text, expected integer",
+      "name": "mutate",
+      "owner": "postgres",
+      "schema": "owl_discussion_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "0251469096b95db7042e5f184541d595",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, p_before timestamp with time zone, p_before_id uuid",
+      "name": "page",
+      "owner": "postgres",
+      "schema": "owl_discussion_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "9ed69233c39eb1193bd67ffc0c9a2d03",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "record_completion",
+      "owner": "postgres",
+      "schema": "owl_memory_private",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "90dff1185297660a3c4fdc9ffd0948ae",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "clock_s",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "a3a2990898ea8ba9a247999229e9acb7",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid",
+      "name": "current_selection",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "11909589c19cfc0241378162f686563f",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p text",
+      "name": "hex_ok",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "4b6d28acd6d9d1332decbb4e73e698fe",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid",
+      "name": "native_digest",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "ea32b0215d8e6d7c4eabe5ec061b9b8d",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_attempt_hash text, p_uid uuid, p_identity_id uuid, p_phrase_hash text",
+      "name": "operator_confirm",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "6f0ad429936c1f2336a24abdd8595b51",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid, p_phrase_hash text",
+      "name": "operator_lookup",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "a2e15a325f9e8d8d384ea8a611d44dca",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "operator_purge_expired",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "d3db0ba9501dc951734f069b28312006",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid, p_audience text",
+      "name": "operator_select",
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "99aee7a8f98a88a8c654c6465d8be8ea",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "b owl_owner_native_gate.binding, p_uid uuid, p_identity_id uuid, p_session_id uuid, p_actor uuid, p_digest text, p_aud text",
+      "name": "exact_native",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "8af55340505e3f206ffe38d2716ccf4f",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid, p_session_id uuid, p_actor uuid, p_proof_hash text",
+      "name": "operator_activate",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "c24263104dd39460cf64663d1754368e",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid, p_session_id uuid, p_actor uuid",
+      "name": "operator_prepare",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "442cc7ac04ea46064d3e113d99878e73",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "operator_revoke",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "6f1614a728653e39f8af00556a8d4791",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_aud text",
+      "name": "provider_ok",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "24d3e2ab00e820b636159964cfa6a3a7",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_uid uuid, p_session_id uuid",
+      "name": "session_created",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "3deb148d4f3974ba4c4b064bc4eb6e8a",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "p_iat bigint, p_exp bigint",
+      "name": "token_time_ok",
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "4046b30b214fd47ed3a0005c66ea8fe9",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "stamp_content_revision",
+      "owner": "postgres",
+      "schema": "owl_text_cas_private",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "5e3d6afdbf1b94cbcc7d5239e50a13c1",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "capture_move",
+      "owner": "postgres",
+      "schema": "owl_trash_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "aeecdae4b0464454647eba13320cbe16",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "name": "finish_restore",
+      "owner": "postgres",
+      "schema": "owl_trash_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "888ab2ef5a5dada92d68088d0ecdcfe3",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_entry uuid",
+      "name": "lock_entry",
+      "owner": "postgres",
+      "schema": "owl_trash_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "522ff66c38cd8343ca89ffb3b530b96c",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_before timestamp with time zone, p_before_id uuid",
+      "name": "read_page",
+      "owner": "postgres",
+      "schema": "owl_trash_private",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "3648dbd415c340d47532f35adc4017e3",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "args": "",
+      "name": "create_wishlist_room",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": true,
+      "auth_exec": true,
+      "fingerprint": "fa0e23cc15b077856fd68a9954a1e52f",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "args": "p_invite_code text",
+      "name": "join_wishlist_room",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": true,
+      "auth_exec": true,
+      "fingerprint": "164ee97d6b31f69766dd759abe6edc13",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_before timestamp with time zone, p_before_id uuid",
+      "name": "list_wish_trash",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "be9c18d67ff50ff515500aca6717c196",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, p_entry uuid, p_expected jsonb",
+      "name": "move_wish_to_trash",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "f90d9536c05315bff4699884dd7854e0",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid",
+      "name": "open_wish_discussion",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "f60be8639567534b22db09fe3f40f4aa",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_slot text, p_channel bigint, p_gen bigint, p_binder_sha256 text, p_nonce_sha256 text",
+      "name": "owl_stage_member_begin",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "d5ee66043f2c82f49c3eb4f04fdc0149",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_slot text, p_channel bigint, p_gen bigint, p_ticket uuid, p_subject_tag text",
+      "name": "owl_stage_member_claim",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "f42d910929136f17b68183c884330f72",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "",
+      "name": "owl_stage_member_cleanup",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "14c1a2e63938d088383832e6b0e96cb1",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_slot text, p_channel bigint, p_gen bigint, p_ticket uuid, p_binder_sha256 text",
+      "name": "owl_stage_member_consume",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "43f6a6b1f2535f23b1e5c820a876ecc9",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_flow_hash text",
+      "name": "owner_enrollment_proof_cancel",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "14d8d0070b005dda743802d5251bcb67",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_attempt_hash text, p_flow_hash text, p_uid uuid, p_identity_id uuid",
+      "name": "owner_enrollment_proof_consume",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "44f25a7568307d24c18cd41bc5051d2f",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_attempt_hash text, p_flow_hash text, p_uid uuid, p_identity_id uuid, p_nonce text, p_issued_at bigint, p_expires_at bigint, p_origin text, p_issuer text, p_audience text",
+      "name": "owner_enrollment_proof_create",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "2e1b9fca1074e19df71db454e5cf7f47",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_attempt_hash text, p_flow_hash text, p_uid uuid, p_identity_id uuid, p_subject_digest text, p_phrase_hash text, p_verified_at bigint, p_result_expires_at bigint",
+      "name": "owner_enrollment_proof_finish",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "0a298e6588f9c5787749ad8d689f918f",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid, p_session_id uuid, p_actor uuid, p_digest text, p_aud text, p_iat bigint, p_exp bigint",
+      "name": "owner_native_gate_observe",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "0e08cb477a3a32afe73ab8e67844d958",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "args": "p_uid uuid, p_identity_id uuid, p_session_id uuid, p_actor uuid, p_digest text, p_aud text, p_iat bigint, p_exp bigint",
+      "name": "owner_native_gate_probe",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "fingerprint": "981c93754ec8161eb36065fb021f0656",
+      "service_exec": true
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, p_thread uuid, p_comment uuid, p_expected_revision integer",
+      "name": "remove_wish_comment",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "0f6a09083655c5bd14b75ae9a4d907d3",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_entry uuid",
+      "name": "restore_trashed_wish",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "1d3701f056e619770f6fa4ffd5e5cfc4",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, p_thread uuid, p_comment uuid, p_body text, p_expected_revision integer",
+      "name": "save_wish_comment",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "943d9c5421957dbf81b45945858312bc",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, p_thread uuid, p_reaction text",
+      "name": "set_wish_reaction",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "ccb84f3f2c03345e6b54e824516a6812",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid, p_item uuid, p_before timestamp with time zone, p_before_id uuid",
+      "name": "wish_discussion_page",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "5ec1117c5b44f0c1c6d8ff305b36f9ad",
+      "service_exec": false
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "args": "p_room uuid",
+      "name": "wish_trash_available",
+      "owner": "postgres",
+      "schema": "public",
+      "definer": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "fingerprint": "c5e5f0e8338a2e935066b4f728beda9b",
+      "service_exec": false
+    }
+  ],
+  "server": "170012",
+  "schemas": [
+    {
+      "acl": "{postgres=UC/postgres,authenticated=U/postgres}",
+      "anon": false,
+      "auth": true,
+      "name": "owl_discussion_private",
+      "service": false
+    },
+    {
+      "acl": "{postgres=UC/postgres}",
+      "anon": false,
+      "auth": false,
+      "name": "owl_memory_private",
+      "service": false
+    },
+    {
+      "acl": "{postgres=UC/postgres}",
+      "anon": false,
+      "auth": false,
+      "name": "owl_owner_enrollment_proof",
+      "service": false
+    },
+    {
+      "acl": "{postgres=UC/postgres}",
+      "anon": false,
+      "auth": false,
+      "name": "owl_owner_native_gate",
+      "service": false
+    },
+    {
+      "acl": "{postgres=UC/postgres}",
+      "anon": false,
+      "auth": false,
+      "name": "owl_stage_member_private",
+      "service": false
+    },
+    {
+      "acl": "{postgres=UC/postgres}",
+      "anon": false,
+      "auth": false,
+      "name": "owl_text_cas_private",
+      "service": false
+    },
+    {
+      "acl": "{postgres=UC/postgres,authenticated=U/postgres}",
+      "anon": false,
+      "auth": true,
+      "name": "owl_trash_private",
+      "service": false
+    },
+    {
+      "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}",
+      "anon": true,
+      "auth": true,
+      "name": "public",
+      "service": true
+    },
+    {
+      "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,service_role=U/supabase_admin,supabase_realtime_admin=UC/supabase_admin,authenticated=U/supabase_admin}",
+      "anon": true,
+      "auth": true,
+      "name": "realtime",
+      "service": true
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "INSERT",
+      "roles": "{authenticated}",
+      "table": "wishlist_items",
+      "policy": "Members can add room items",
+      "schema": "public",
+      "permissive": "PERMISSIVE",
+      "fingerprint": "17cf84e107e04ac9fe8334b940a77514"
+    },
+    {
+      "cmd": "DELETE",
+      "roles": "{authenticated}",
+      "table": "wishlist_items",
+      "policy": "Members can delete room items",
+      "schema": "public",
+      "permissive": "PERMISSIVE",
+      "fingerprint": "395aaee8fcdeea0dad23fb58abb77111"
+    },
+    {
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "table": "wishlist_items",
+      "policy": "Members can read room items",
+      "schema": "public",
+      "permissive": "PERMISSIVE",
+      "fingerprint": "395aaee8fcdeea0dad23fb58abb77111"
+    },
+    {
+      "cmd": "UPDATE",
+      "roles": "{authenticated}",
+      "table": "wishlist_items",
+      "policy": "Members can update room items",
+      "schema": "public",
+      "permissive": "PERMISSIVE",
+      "fingerprint": "20aed408ec8e06293284247ed35ec721"
+    },
+    {
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "table": "wishlist_members",
+      "policy": "Users can read own membership",
+      "schema": "public",
+      "permissive": "PERMISSIVE",
+      "fingerprint": "8e7c19bbaafa43dcec4862992a440e25"
+    },
+    {
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "table": "wishlist_rooms",
+      "policy": "Members can read their rooms",
+      "schema": "public",
+      "permissive": "PERMISSIVE",
+      "fingerprint": "bc4433d5df2b7cf0863ee9f6687f9e67"
+    }
+  ],
+  "relations": [
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "comments",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_discussion_private",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "reactions",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_discussion_private",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "threads",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_discussion_private",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "attempt",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "selection",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_owner_enrollment_proof",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "binding",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_owner_native_gate",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "pilot",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_stage_member_private",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "slots",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_stage_member_private",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "entries",
+      "force": false,
+      "owner": "postgres",
+      "schema": "owl_trash_private",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "wishlist_device_identities",
+      "force": false,
+      "owner": "postgres",
+      "schema": "public",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=arwd/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "wishlist_items",
+      "force": false,
+      "owner": "postgres",
+      "schema": "public",
+      "anon_select": false,
+      "auth_delete": true,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "wishlist_members",
+      "force": false,
+      "owner": "postgres",
+      "schema": "public",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "wishlist_profiles",
+      "force": false,
+      "owner": "postgres",
+      "schema": "public",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": false,
+      "auth_update": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "rls": true,
+      "kind": "r",
+      "name": "wishlist_rooms",
+      "force": false,
+      "owner": "postgres",
+      "schema": "public",
+      "anon_select": false,
+      "auth_delete": false,
+      "auth_insert": false,
+      "auth_select": true,
+      "auth_update": false
+    },
+    {
+      "acl": "{supabase_realtime_admin=arwdDxtm/supabase_realtime_admin,postgres=a*r*wdDxtm/supabase_realtime_admin,dashboard_user=arwdDxtm/supabase_realtime_admin,anon=arw/supabase_realtime_admin,authenticated=arw/supabase_realtime_admin,service_role=arw/supabase_realtime_admin}",
+      "rls": true,
+      "kind": "p",
+      "name": "messages",
+      "force": false,
+      "owner": "supabase_realtime_admin",
+      "schema": "realtime",
+      "anon_select": true,
+      "auth_delete": false,
+      "auth_insert": true,
+      "auth_select": true,
+      "auth_update": true
+    }
+  ],
+  "publications": [
+    {
+      "name": "supabase_realtime",
+      "table": "wishlist_items",
+      "schema": "public"
+    },
+    {
+      "name": "supabase_realtime_messages_publication",
+      "table": "messages",
+      "schema": "realtime"
+    }
+  ],
+  "summary": {
+    "counts": {
+      "items": 0,
+      "rooms": 0,
+      "trash": 0,
+      "members": 0,
+      "bindings": 0,
+      "profiles": 0,
+      "auth_users": 1,
+      "discussion_threads": 0,
+      "discussion_comments": 0,
+      "discussion_reactions": 0
+    },
+    "columns": [
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "table": "wishlist_device_identities",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "telegram_id",
+        "type": "int8",
+        "table": "wishlist_device_identities",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "table": "wishlist_device_identities",
+        "nullable": "NO",
+        "default_md5": "75230039beb12ce952f24927f2bfa2f2"
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "table": "wishlist_device_identities",
+        "nullable": "NO",
+        "default_md5": "75230039beb12ce952f24927f2bfa2f2"
+      },
+      {
+        "name": "id",
+        "type": "uuid",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "f3b72bb359a50b640590970a2ab8e514"
+      },
+      {
+        "name": "room_id",
+        "type": "uuid",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "text",
+        "type": "text",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "done",
+        "type": "bool",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "68934a3e9455fa72420237eb05902327"
+      },
+      {
+        "name": "url",
+        "type": "text",
+        "table": "wishlist_items",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "75230039beb12ce952f24927f2bfa2f2"
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "table": "wishlist_items",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "priority",
+        "type": "int2",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "c81e728d9d4c2f636f067f89cc14862c"
+      },
+      {
+        "name": "category_id",
+        "type": "text",
+        "table": "wishlist_items",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "planned_for",
+        "type": "date",
+        "table": "wishlist_items",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "estimated_price_kopecks",
+        "type": "int4",
+        "table": "wishlist_items",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "completed_at",
+        "type": "timestamptz",
+        "table": "wishlist_items",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "content_revision",
+        "type": "uuid",
+        "table": "wishlist_items",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "room_id",
+        "type": "uuid",
+        "table": "wishlist_members",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "table": "wishlist_members",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "joined_at",
+        "type": "timestamptz",
+        "table": "wishlist_members",
+        "nullable": "NO",
+        "default_md5": "75230039beb12ce952f24927f2bfa2f2"
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "table": "wishlist_profiles",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "telegram_id",
+        "type": "int8",
+        "table": "wishlist_profiles",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "chat_id",
+        "type": "int8",
+        "table": "wishlist_profiles",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "display_name",
+        "type": "text",
+        "table": "wishlist_profiles",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "username",
+        "type": "text",
+        "table": "wishlist_profiles",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "photo_url",
+        "type": "text",
+        "table": "wishlist_profiles",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "active_room_id",
+        "type": "uuid",
+        "table": "wishlist_profiles",
+        "nullable": "YES",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamptz",
+        "table": "wishlist_profiles",
+        "nullable": "NO",
+        "default_md5": "75230039beb12ce952f24927f2bfa2f2"
+      },
+      {
+        "name": "id",
+        "type": "uuid",
+        "table": "wishlist_rooms",
+        "nullable": "NO",
+        "default_md5": "f3b72bb359a50b640590970a2ab8e514"
+      },
+      {
+        "name": "invite_code",
+        "type": "text",
+        "table": "wishlist_rooms",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "created_by",
+        "type": "uuid",
+        "table": "wishlist_rooms",
+        "nullable": "NO",
+        "default_md5": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamptz",
+        "table": "wishlist_rooms",
+        "nullable": "NO",
+        "default_md5": "75230039beb12ce952f24927f2bfa2f2"
+      }
+    ],
+    "pubdefs": [
+      {
+        "del": true,
+        "ins": true,
+        "upd": true,
+        "name": "supabase_realtime",
+        "trunc": true,
+        "alltables": false
+      },
+      {
+        "del": false,
+        "ins": true,
+        "upd": false,
+        "name": "supabase_realtime_messages_publication",
+        "trunc": false,
+        "alltables": false
+      }
+    ],
+    "triggers": [
+      {
+        "name": "owl_explicit_trash_move",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "capture_move",
+        "fingerprint": "56577415d899926192eddd61585ead77",
+        "function_schema": "owl_trash_private"
+      },
+      {
+        "name": "owl_explicit_trash_restore",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "finish_restore",
+        "fingerprint": "c32b8bff9c0eaf958bcfbbdc43271da8",
+        "function_schema": "owl_trash_private"
+      },
+      {
+        "name": "owl_record_completion",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "record_completion",
+        "fingerprint": "8662c1a2cef95bed57a6adb6cc1aeeb3",
+        "function_schema": "owl_memory_private"
+      },
+      {
+        "name": "owl_stamp_content_revision",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "stamp_content_revision",
+        "fingerprint": "4b3105bb3b957bea965f15569e30b021",
+        "function_schema": "owl_text_cas_private"
+      },
+      {
+        "name": "zz_discussion_archive",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "bind_incarnation",
+        "fingerprint": "0088d25a8af877eb8182aa8d81719015",
+        "function_schema": "owl_discussion_private"
+      },
+      {
+        "name": "zz_discussion_rekey",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "bind_incarnation",
+        "fingerprint": "e94367a16d7918dc32f1c07e047957fd",
+        "function_schema": "owl_discussion_private"
+      },
+      {
+        "name": "zz_discussion_restore",
+        "table": "wishlist_items",
+        "schema": "public",
+        "enabled": "O",
+        "function": "bind_incarnation",
+        "fingerprint": "6bd8cb60e4ca9dbafd0cb5fa4bd2bda6",
+        "function_schema": "owl_discussion_private"
+      }
+    ],
+    "constraints": [
+      {
+        "name": "comments_body_check",
+        "type": "c",
+        "table": "comments",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "311156714aafffa3127e13ac3c1646ab"
+      },
+      {
+        "name": "comments_check",
+        "type": "c",
+        "table": "comments",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "9930f131dc5810afa1d2f171fa06a345"
+      },
+      {
+        "name": "comments_pkey",
+        "type": "p",
+        "table": "comments",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "115d66a85354bfefa3949eadc032ab08"
+      },
+      {
+        "name": "comments_revision_check",
+        "type": "c",
+        "table": "comments",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "27243795341cf9da4287f90413a06c79"
+      },
+      {
+        "name": "comments_thread_id_fkey",
+        "type": "f",
+        "table": "comments",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "407ea2010db241f1b2665046b4f0b590"
+      },
+      {
+        "name": "reactions_pkey",
+        "type": "p",
+        "table": "reactions",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "7a4538310fba43916163718de03961c8"
+      },
+      {
+        "name": "reactions_reaction_check",
+        "type": "c",
+        "table": "reactions",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "da83a8868d291be83962faa5f51028a8"
+      },
+      {
+        "name": "reactions_thread_id_fkey",
+        "type": "f",
+        "table": "reactions",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "407ea2010db241f1b2665046b4f0b590"
+      },
+      {
+        "name": "threads_pkey",
+        "type": "p",
+        "table": "threads",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+      },
+      {
+        "name": "threads_room_id_archive_entry_fkey",
+        "type": "f",
+        "table": "threads",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "c8f40c5050064bf364461ac619769edd"
+      },
+      {
+        "name": "threads_room_id_fkey",
+        "type": "f",
+        "table": "threads",
+        "schema": "owl_discussion_private",
+        "validated": true,
+        "fingerprint": "7678d1d2a2424add3a7ce98f20e8d909"
+      },
+      {
+        "name": "attempt_attempt_hash_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "adbbdf4a1803ef022f7504d0c5a267ab"
+      },
+      {
+        "name": "attempt_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "0255cda9affaf0cdc7c9f60514b7b087"
+      },
+      {
+        "name": "attempt_check1",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "224d6565ce15c518b00cb3082c85ce49"
+      },
+      {
+        "name": "attempt_check2",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "956ddc38a14fae1b5a7aa78318939962"
+      },
+      {
+        "name": "attempt_check3",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "38e38a9249bcdcfc5a0487b19b6fec6c"
+      },
+      {
+        "name": "attempt_check4",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "1b26abe6376a57d526a8b31bfb406995"
+      },
+      {
+        "name": "attempt_check5",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "350b4fd5faea55b037575c06f6d9d42c"
+      },
+      {
+        "name": "attempt_check6",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "568ce7a7f41f4265a7f8ff7abae685df"
+      },
+      {
+        "name": "attempt_flow_hash_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "18b85c08a90c0f9ad83b744369de8b59"
+      },
+      {
+        "name": "attempt_flow_hash_key",
+        "type": "u",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "9381de628ba60e51a73f3f02cc95ed39"
+      },
+      {
+        "name": "attempt_nonce_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "feec2e0c036bbdc5075a0aff092e48b0"
+      },
+      {
+        "name": "attempt_nonce_hash_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "5fcd62c3fc388f1d8331440c31dd203a"
+      },
+      {
+        "name": "attempt_nonce_hash_key",
+        "type": "u",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "586f9c66690957ac6280a44cd6056430"
+      },
+      {
+        "name": "attempt_phrase_hash_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "424a4651277547bdd5b4098b7cfd1725"
+      },
+      {
+        "name": "attempt_phrase_hash_key",
+        "type": "u",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "0e700fbb985780b7da750d1b86a085e0"
+      },
+      {
+        "name": "attempt_pkey",
+        "type": "p",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "a775713aaf1a66a477f286d9d883e502"
+      },
+      {
+        "name": "attempt_state_check",
+        "type": "c",
+        "table": "attempt",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "32363e0aee033bf58e8ab3b7c6fbb85e"
+      },
+      {
+        "name": "selection_audience_check",
+        "type": "c",
+        "table": "selection",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "e4d36043090db20be1e6a4151c1d9bd4"
+      },
+      {
+        "name": "selection_check",
+        "type": "c",
+        "table": "selection",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "6845b66cb25f9992d2bdd110e202b375"
+      },
+      {
+        "name": "selection_pkey",
+        "type": "p",
+        "table": "selection",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "7511e9a8e50c073e1d6eff73afcc0f24"
+      },
+      {
+        "name": "selection_singleton_check",
+        "type": "c",
+        "table": "selection",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "ae6f6dfbe38290d5bfa8f3e96d1aff91"
+      },
+      {
+        "name": "selection_subject_digest_check",
+        "type": "c",
+        "table": "selection",
+        "schema": "owl_owner_enrollment_proof",
+        "validated": true,
+        "fingerprint": "4728a13be495ae7776b13f5264aae3c8"
+      },
+      {
+        "name": "binding_audience_check",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "e4d36043090db20be1e6a4151c1d9bd4"
+      },
+      {
+        "name": "binding_check",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "14befed9c5cd1a72b91a93d940190882"
+      },
+      {
+        "name": "binding_check1",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "d4791d8f44a30284840c17dc070ef7cb"
+      },
+      {
+        "name": "binding_check2",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "48510fa24049a2bdedd21a5a18d48305"
+      },
+      {
+        "name": "binding_check3",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "c31a980b09a43294a8d693328aba6ff9"
+      },
+      {
+        "name": "binding_check4",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "6df58c38ae81092847fe38c2373d5e4f"
+      },
+      {
+        "name": "binding_pkey",
+        "type": "p",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "7511e9a8e50c073e1d6eff73afcc0f24"
+      },
+      {
+        "name": "binding_proof_hash_check",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "d4ad8e0b6b565a866fc5bccfa8f234ce"
+      },
+      {
+        "name": "binding_singleton_check",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "ae6f6dfbe38290d5bfa8f3e96d1aff91"
+      },
+      {
+        "name": "binding_state_check",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "3108cfe415934218b8ac0ae9f1fede15"
+      },
+      {
+        "name": "binding_subject_digest_check",
+        "type": "c",
+        "table": "binding",
+        "schema": "owl_owner_native_gate",
+        "validated": true,
+        "fingerprint": "4728a13be495ae7776b13f5264aae3c8"
+      },
+      {
+        "name": "pilot_channel_check",
+        "type": "c",
+        "table": "pilot",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "9750c094d0ec7e954b2aae6101e1b82f"
+      },
+      {
+        "name": "pilot_pkey",
+        "type": "p",
+        "table": "pilot",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "7511e9a8e50c073e1d6eff73afcc0f24"
+      },
+      {
+        "name": "pilot_singleton_check",
+        "type": "c",
+        "table": "pilot",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "ae6f6dfbe38290d5bfa8f3e96d1aff91"
+      },
+      {
+        "name": "slots_attempts_check",
+        "type": "c",
+        "table": "slots",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "fb63483a0561e910c8e8791830629335"
+      },
+      {
+        "name": "slots_check",
+        "type": "c",
+        "table": "slots",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "ecf93009e22aa8c7aa389987f7a42b4b"
+      },
+      {
+        "name": "slots_check1",
+        "type": "c",
+        "table": "slots",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "f88ac9827fec2df5af1391721f88bba8"
+      },
+      {
+        "name": "slots_pkey",
+        "type": "p",
+        "table": "slots",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "22b1c31f4c4614fa0bdb16aa55cbf96e"
+      },
+      {
+        "name": "slots_slot_check",
+        "type": "c",
+        "table": "slots",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "bd5564c222cc273590a642a3e7aa5979"
+      },
+      {
+        "name": "slots_tag_key",
+        "type": "u",
+        "table": "slots",
+        "schema": "owl_stage_member_private",
+        "validated": true,
+        "fingerprint": "fd4e9fcd23d38a32eaba509f5b452634"
+      },
+      {
+        "name": "entries_pkey",
+        "type": "p",
+        "table": "entries",
+        "schema": "owl_trash_private",
+        "validated": true,
+        "fingerprint": "96591708f46ca9a8824440036e66dcd2"
+      },
+      {
+        "name": "entries_room_id_fkey",
+        "type": "f",
+        "table": "entries",
+        "schema": "owl_trash_private",
+        "validated": true,
+        "fingerprint": "7678d1d2a2424add3a7ce98f20e8d909"
+      },
+      {
+        "name": "wishlist_device_identities_pkey",
+        "type": "p",
+        "table": "wishlist_device_identities",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "0a0db78b5fb70bf8475b3bd434e6842b"
+      },
+      {
+        "name": "wishlist_device_identities_user_id_fkey",
+        "type": "f",
+        "table": "wishlist_device_identities",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "85d8b2f5f0c0f6b4dcb854efb61a8cb1"
+      },
+      {
+        "name": "wishlist_items_category_id_check",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "177c9f84fd1b1064fa060caa5cbbf0d7"
+      },
+      {
+        "name": "wishlist_items_description_length_check",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "515911d46dc476b0f92d8cf9ad12dec5"
+      },
+      {
+        "name": "wishlist_items_estimated_price_range",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "894ee5ee8dc5742d9501bed63e9545a8"
+      },
+      {
+        "name": "wishlist_items_pkey",
+        "type": "p",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+      },
+      {
+        "name": "wishlist_items_planned_for_supported",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "3fe930e1f2431009cdb70d6164e55cc2"
+      },
+      {
+        "name": "wishlist_items_priority_check",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "8b764f25cf870d85caed89b53405f8e1"
+      },
+      {
+        "name": "wishlist_items_room_id_fkey",
+        "type": "f",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "7678d1d2a2424add3a7ce98f20e8d909"
+      },
+      {
+        "name": "wishlist_items_text_check",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "306c55e9796883903448a2826131dfa9"
+      },
+      {
+        "name": "wishlist_items_url_http_check",
+        "type": "c",
+        "table": "wishlist_items",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "d212c8b002d466a87dd9765870b9db61"
+      },
+      {
+        "name": "wishlist_members_pkey",
+        "type": "p",
+        "table": "wishlist_members",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "666ab2a12dc241f6078ba898d18bcecd"
+      },
+      {
+        "name": "wishlist_members_room_id_fkey",
+        "type": "f",
+        "table": "wishlist_members",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "7678d1d2a2424add3a7ce98f20e8d909"
+      },
+      {
+        "name": "wishlist_members_user_id_fkey",
+        "type": "f",
+        "table": "wishlist_members",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "85d8b2f5f0c0f6b4dcb854efb61a8cb1"
+      },
+      {
+        "name": "wishlist_profiles_active_room_id_fkey",
+        "type": "f",
+        "table": "wishlist_profiles",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "142217bddee540dd613bfb696fde616a"
+      },
+      {
+        "name": "wishlist_profiles_pkey",
+        "type": "p",
+        "table": "wishlist_profiles",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "0a0db78b5fb70bf8475b3bd434e6842b"
+      },
+      {
+        "name": "wishlist_profiles_telegram_id_key",
+        "type": "u",
+        "table": "wishlist_profiles",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "407a3e8fb34dc2c7156047b4d023dc51"
+      },
+      {
+        "name": "wishlist_profiles_user_id_fkey",
+        "type": "f",
+        "table": "wishlist_profiles",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "85d8b2f5f0c0f6b4dcb854efb61a8cb1"
+      },
+      {
+        "name": "wishlist_rooms_created_by_fkey",
+        "type": "f",
+        "table": "wishlist_rooms",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "3214344ec189c7c23717be13bdbc0640"
+      },
+      {
+        "name": "wishlist_rooms_invite_code_key",
+        "type": "u",
+        "table": "wishlist_rooms",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "ae8e2f700eef147327f4a1b1e380b685"
+      },
+      {
+        "name": "wishlist_rooms_pkey",
+        "type": "p",
+        "table": "wishlist_rooms",
+        "schema": "public",
+        "validated": true,
+        "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+      }
+    ],
+    "pgrst_schemas": null
+  }
+}
